@@ -576,3 +576,124 @@ Silhoutte: 0.9415001835853932
 DB: 0.08249600137982026
 
 #################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 5 | Variaveis cortadas: 1
+
+Resultados do filtro:
+ARI: 1.0
+NMI: 1.0
+Silhoutte: 0.9403090145130122
+DB: 0.08330667274674956
+
+#################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 50 | Variaveis cortadas: 1
+
+Resultados do filtro:
+ARI: 0.5028048450572419
+NMI: 0.5844604365471816
+Silhoutte: 0.4246953909625564
+DB: 0.7753215741282107
+
+#################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 50 | Variaveis cortadas: 1
+
+Resultados do filtro:
+ARI: 0.4939652412374274
+NMI: 0.576419235036108
+Silhoutte: 0.39808785782304545
+DB: 0.7699794091015357
+
+#################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 50 | Variaveis cortadas: 1
+
+Resultados do filtro:
+ARI: 0.4903831717637727
+NMI: 0.5753517075484222
+Silhoutte: 0.4763184700026404
+DB: 0.7430611809258202
+
+#################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 50
+
+Resultados do filtro:
+ARI: 0.493482604791894
+NMI: 0.5715478655343258
+Silhoutte: 0.47628066027611266
+DB: 0.7143752554699812
+
+#################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 50
+
+Resultados do filtro:
+ARI: 0.5062289451868182
+NMI: 0.5911327641122839
+Silhoutte: 0.4753891863308334
+DB: 0.7983238397251975
+
+#################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 50
+
+Resultados do filtro:
+ARI: 0.5690721649484536
+NMI: 0.7336804366512105
+Silhoutte: 0.8698022709503676
+DB: 0.1773788199253877
+
+#################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 50
+
+Resultados do filtro:
+ARI: 0.5690721649484536
+NMI: 0.7336804366512105
+Silhoutte: 0.8955611178158206
+DB: 0.14576125987602412
+
+#################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 50
+
+Resultados do filtro:
+ARI: 0.5690721649484536
+NMI: 0.7336804366512105
+Silhoutte: 0.7656775810781479
+DB: 0.31280018788248765
+
+#################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 50
+
+Resultados do filtro:
+ARI: 1.0
+NMI: 1.0
+Silhoutte: 0.9744658845383427
+DB: 0.03609109089640122
+
+#################################################################
+
+Dataset: Spherical Gaussian Distribution - 3 Classes | N_samples: 210 | N_variaveis: 2 | N_clusters: 3
+Metodo: mean | MC: 5 | MFCM_Rep: 50
+
+Resultados do filtro:
+ARI: 0.8206171910673697
+NMI: 0.8746500200558393
+Silhoutte: 0.7909276971119964
+DB: 0.2732230890239688
+
+#################################################################

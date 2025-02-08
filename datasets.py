@@ -295,13 +295,13 @@ def selectDataset(id):
 
 		mu = np.array([
 		[0, 0],
-		[0, 15],
-		[0, 60]])
+		[10, 10],
+		[20, 20]])
 
 		sigma = np.array([
-		[10, 1],
-		[10, 1],
-		[10, 1]])
+		[1, 1],
+		[1, 1],
+		[1, 1]])
 
 		sigma = [np.diag(sigma[i]) for i in range(3)]
 
