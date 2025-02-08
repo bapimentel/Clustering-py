@@ -46,7 +46,7 @@ def MFCM(data, centers, parM):
 
   end = timer()
 
-  resp = [J, L, Ubefore, count, end - start, memb]
+  resp = [J, L, memb, count, end - start, Ubefore]
 
   return resp
 	
@@ -67,72 +67,99 @@ def initializePrototypes(data,centers):
   return P
 
 #@jit(target_backend='cuda')
-def updatePrototypes(data, memberships, parM):
+# def updatePrototypes(data, memberships, parM):
   
-  nObj = data.shape[0]
-  nVar = data.shape[1]
-  nProt = memberships[0].shape[1]
+#   nObj = data.shape[0]
+#   nVar = data.shape[1]
+#   nProt = memberships[0].shape[1]
   
-  P = np.arange(nProt * nVar)
-  P = P.reshape((nProt, nVar))
-  P = (np.zeros_like(P)).astype('float64')
+#   P = np.arange(nProt * nVar)
+#   P = P.reshape((nProt, nVar))
+#   P = (np.zeros_like(P)).astype('float64')
 
-  for i in range(0, nVar):
+#   for i in range(0, nVar):
   
-    for k in range(0, nProt):
+#     for k in range(0, nProt):
         
-      s = 0
-      ss = 0
+#       s = 0
+#       ss = 0
       
-      for j in range(0, nObj):
+#       for j in range(0, nObj):
           
-        delta = pow(memberships[i][j, k], parM)
-        obj = data[j,i]
+#         delta = pow(memberships[i][j, k], parM)
+#         obj = data[j,i]
         
-        s += delta*obj
-        ss += delta
+#         s += delta*obj
+#         ss += delta
       
-      s = s/ss
-      P[k,i] = s
+#       s = s/ss
+#       P[k,i] = s
   
-  return P
+#   return P
+
+def updatePrototypes(data, memberships, parM):
+    nObj, nVar = data.shape
+    nProt = memberships[0].shape[1]
+
+    P = np.zeros((nProt, nVar), dtype=np.float64)
+
+    for i in range(nVar):
+        # Eleva os valores de membership à potência parM
+        delta = np.power(memberships[i], parM)  # (nObj, nProt)
+
+        # Cálculo otimizado das somas ponderadas
+        s = np.einsum('jk,j->k', delta, data[:, i])  # Soma ponderada por delta
+        ss = np.sum(delta, axis=0)  # Soma dos pesos
+
+        P[:, i] = s / ss  # Atualiza os protótipos
+
+    return P
 
 #@jit(target_backend='cuda')
-def updateDistances(data, prototypes):
+# def updateDistances(data, prototypes):
   
-  nObj = data.shape[0]
-  nProt = prototypes.shape[0]
-  nVar = data.shape[1]
+#   nObj = data.shape[0]
+#   nProt = prototypes.shape[0]
+#   nVar = data.shape[1]
   
-  D = np.arange(nVar * nObj * nProt)
-  D = D.reshape((nVar, nObj, nProt))
+#   D = np.arange(nVar * nObj * nProt)
+#   D = D.reshape((nVar, nObj, nProt))
   
-  D = (np.zeros_like(D)).astype('float64')
+#   D = (np.zeros_like(D)).astype('float64')
   
-  Dvar = np.arange(nObj * nProt)
-  Dvar = Dvar.reshape((nObj, nProt))
+#   Dvar = np.arange(nObj * nProt)
+#   Dvar = Dvar.reshape((nObj, nProt))
 
-  for i in range(0, nVar):
+#   for i in range(0, nVar):
     
-    Dvar = (np.zeros_like(Dvar)).astype('float64')
+#     Dvar = (np.zeros_like(Dvar)).astype('float64')
   
-    for j in range(0, nObj):
+#     for j in range(0, nObj):
         
-      obj = data[j, i]
+#       obj = data[j, i]
       
-      for k in range(0, nProt):
-        prot = prototypes[k,i]
-        distance = pow(obj-prot, 2)
-        # distance = np.sum(np.square(np.subtract(obj, prot)))
-        Dvar[j,k] = distance
+#       for k in range(0, nProt):
+#         prot = prototypes[k,i]
+#         distance = pow(obj-prot, 2)
+#         # distance = np.sum(np.square(np.subtract(obj, prot)))
+#         Dvar[j,k] = distance
 
 
-    D[i] = Dvar.copy()
-      
-  # print(f'D dim: {D.ndim}')
-  # print(D)
+#     D[i] = Dvar.copy()
 
-  return D
+#   return D
+
+def updateDistances(data, prototypes):
+    nVar, nObj, nProt = data.shape[1], data.shape[0], prototypes.shape[0]
+
+    # Inicializando D diretamente com zeros no formato correto
+    D = np.zeros((nVar, nObj, nProt), dtype=np.float64)
+
+    for i in range(nVar):
+        # Expande data e prototypes para permitir broadcasting e computar distâncias quadradas sem loop explícito
+        D[i] = np.square(data[:, i, np.newaxis] - prototypes[:, i])
+
+    return D
 
 #@jit(target_backend='cuda')
 def updateMembership(distances, parM):
@@ -179,6 +206,37 @@ def updateMembership(distances, parM):
   # print(f'U: {U}')
   
   return U
+
+
+# def updateMembership(distances, parM):
+#     """
+#     Atualiza a matriz de pertinência baseada nas distâncias e no parâmetro de fuzzificação.
+
+#     Parâmetros:
+#     - distances: array (nVar, nObj, nProt) com as distâncias.
+#     - parM: parâmetro de fuzzificação (>1).
+
+#     Retorna:
+#     - U: array (nVar, nObj, nProt) com os graus de pertinência.
+#     """
+#     nVar, nObj, nProt = distances.shape
+
+#     # Evita divisão por zero
+#     epsilon = 1e-7
+#     distances = distances + epsilon  
+
+#     # Calcula a matriz de pertinência U
+#     power_term = 1.0 / (parM - 1.0)
+    
+#     # Expande dimensões para broadcasting
+#     frac = distances[:, :, :, np.newaxis] / distances[:, :, np.newaxis, :]
+#     frac = np.power(frac, power_term)
+
+#     # Soma ao longo da dimensão dos protótipos e inverte
+#     U = np.power(np.sum(frac, axis=3), -1.0)
+
+#     return U
+
 
 #@jit(target_backend='cuda')
 def updateCriterion(memberships,distances,parM):

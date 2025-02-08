@@ -295,13 +295,13 @@ def selectDataset(id):
 
 		mu = np.array([
 		[0, 0],
-		[10, 10],
-		[20, 20]])
+		[20, 5],
+		[40, 10]])
 
 		sigma = np.array([
-		[1, 1],
-		[1, 1],
-		[1, 1]])
+		[70, 1],
+		[70, 1],
+		[70, 1]])
 
 		sigma = [np.diag(sigma[i]) for i in range(3)]
 
@@ -319,7 +319,7 @@ def selectDataset(id):
 		synthetic = X
 		data_ref = y
 
-		synthetic = scaler.fit_transform(synthetic)
+# 		synthetic = scaler.fit_transform(synthetic)
 
 		mu_str = repr(mu).replace('array', 'np.array')
 		sigma_str = repr(sigma).replace('array', 'np.array')

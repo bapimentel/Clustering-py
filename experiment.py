@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import seaborn as sns
 from metrics import FR_Index
 from sklearn.metrics import f1_score, davies_bouldin_score, silhouette_score, normalized_mutual_info_score
 from sklearn.metrics.cluster import adjusted_rand_score
@@ -16,7 +17,7 @@ SEED = 42
 np.random.seed(SEED)
 random.seed(SEED)
 
-def execute(nRep, dataset, centersAll, exec_time):
+def execute(nRep, dataset, centersAll, exec_time, method):
     Jmin = 2147483647    # int_max do R
     bestL = 0            # melhor valor de L_resp
     bestM = 0            # melhor valor de M_resp
@@ -26,7 +27,10 @@ def execute(nRep, dataset, centersAll, exec_time):
         #print(f'Rep: {r+1}/{nRep}')
         centers = list(map(int, centersAll[r,].tolist()))
 
-        resp = MFCM(dataset, centers, 2)
+        if method=='MFCM':
+            resp = MFCM(dataset, centers, 2)
+        elif method=='FCM':
+            resp = FCM(dataset, centers, 2)
 
         J = resp[0]
         L_resp = resp[1]
@@ -40,87 +44,20 @@ def execute(nRep, dataset, centersAll, exec_time):
 
         exec_time += resp[4]
 
-    dict = {'Jmin': Jmin, 'bestL': bestL, 'bestM': bestM, 'exec_time': exec_time, 'best_centers': centersAll}
+    dict = {'Jmin': Jmin, 'bestL': bestL, 'bestM': bestM, 'exec_time': exec_time, 'best_centers': best_centers}
     # Retorna os centers de todas as iterações para o KMeans (mudar para criar uma nova lista exclusiva para o KMeans)
 
     return dict
 
-def exec_mfcm(indexData, mc, nRep):
-
-    ## Inicializando variáveis
-    exec_time = 0
-    result = {}
-    Jmin = 2147483647
-    centers = 0
-
-    ## Monte Carlo
-    for i in range(mc):
-        SEED = int(time.time())
-        np.random.seed(SEED)
-        random.seed(SEED)
-
-        synthetic = selectDataset(indexData)
-        dataset = synthetic[0]
-        ref = synthetic[1]
-        nClusters = synthetic[2]
-        dataName = synthetic[3]
-
-        centersMC = np.zeros((nRep, nClusters))
-
-        for c in range(nRep):
-            centersMC[c] = random.sample(range(1, len(dataset)), nClusters)
-
-        clustering = execute(nRep, dataset, centersMC, exec_time)
-        exec_time += clustering['exec_time']
-
-        if clustering['Jmin'] < Jmin:
-            Jmin = clustering['Jmin']
-            result = clustering
-            centers = clustering['best_centers']
-
-    return (result, exec_time, centers)
-
-def exec_kmeans(K, nRep, dataset, centers):
-
-    bestResult = 0
-    Jmin = 2147483647
-
-    for r in range(nRep):
-        centersRep = list(map(int, centers[r,].tolist()))
-        k = KMeans(K, nRep,)
-        result, time, J = k.predict(dataset, SEED, centersRep)
-
-        if J < Jmin:
-            Jmin = J
-            bestResult = result
-
-    return [bestResult, time]
-
-def run_filter(method, dataset, result, numVar, numClusters):
-
-    if method == 'mean':
-        resultado_filtro = sum_filter(dataset, result['bestM'], numClusters)
-    elif method == 'var':
-        resultado_filtro = variance_filter(dataset, result['bestM'], numClusters)
-    elif method == 'mean_image':
-        resultado_filtro = sum_filter(dataset, result['bestM'], numClusters)
-        dataset = apply_image_filter(dataset, resultado_filtro, numVar, method)
-        return dataset
-    elif method == 'var_image':
-        resultado_filtro = variance_filter(dataset, result['bestM'], numClusters)
-        dataset = apply_image_filter(dataset, resultado_filtro, numVar, method)
-        return dataset
-    dataset = apply_filter(dataset, resultado_filtro, numVar, method)
-
-    return dataset
 
 def calculate_accuracy(L, ref, U, dataset):
     ari = adjusted_rand_score(L, ref)
     nmi = normalized_mutual_info_score(ref, L)
     silhouette = silhouette_score(dataset, L)
     db = davies_bouldin_score(dataset, L)
+    fr = FR_Index(U, ref)
 
-    return [ari, nmi, silhouette, db]
+    return [ari, nmi, silhouette, db, fr]
 
 def experiment(indexData, mc, nRep, method):
 
@@ -131,6 +68,7 @@ def experiment(indexData, mc, nRep, method):
     nmi_scores = []
     silhouette_scores = []
     db_scores = []
+    fr_scores = []
 
     for i in range(mc):
         np.random.seed(i + int(time.time()))
@@ -143,29 +81,33 @@ def experiment(indexData, mc, nRep, method):
         dataName = synthetic[3]
         # parameters = synthetic[4]
 
-        i == 0 and print(f'Dataset escolhido: {dataName}')
+        if i == 0:
+            print('----------------------------------------------------')
+            print(f'Dataset escolhido: {dataName}')
+            print(f'Metodo: {method}')
+            plot_scatter_ieee(dataset, ref)
+        
 
         centersMC = np.zeros((nRep, nClusters))
 
         for c in range(nRep):
             centersMC[c] = random.sample(range(1, len(dataset)), nClusters)
 
-        mfcm_result = execute(nRep, dataset, centersMC, exec_time)
-        centers = mfcm_result['best_centers']
-        exec_time += mfcm_result['exec_time']
+        result = execute(nRep, dataset, centersMC, exec_time, method)
+        centers = result['best_centers']
+        exec_time += result['exec_time']
 
-        #filtered_data = run_filter(method, dataset, mfcm_result, nVar, nClusters)
+        L = result['bestL']
+        U = result['bestM']
 
-        #filtered_result, filtered_time = exec_kmeans(nClusters, nRep, filtered_data, centers)
-
-        filtered_result = mfcm_result['bestL']
-
-        metrics = calculate_accuracy(filtered_result, ref, None, dataset)
+        metrics = calculate_accuracy(L, ref, U, dataset)
 
         ari_scores.append(metrics[0])
         nmi_scores.append(metrics[1])
         silhouette_scores.append(metrics[2])
         db_scores.append(metrics[3])
+        fr_scores.append(metrics[4])
+        
 
         print(f'MC: {i+1}/{mc}')
 
@@ -179,11 +121,14 @@ def experiment(indexData, mc, nRep, method):
     sd_silhouette = np.std((silhouette_scores))
     mean_db = np.mean(db_scores)
     sd_db = np.std(db_scores)
+    mean_fr = np.mean(fr_scores)
+    sd_fr = np.std(fr_scores)
 
     print(f'Média ARI: {mean_ari} ({sd_ari})')
     print(f'Média NMI: {mean_nmi} ({sd_nmi})')
     print(f'Média Silhouette: {mean_silhouette} ({sd_silhouette})')
     print(f'Média Davies-Bouldin: {mean_db} ({sd_db})')
+    print(f'Média FR: {mean_fr} ({sd_fr})')
 
     data_info = (f'\nDataset: {dataName} | N_samples: {len(dataset)} | N_variaveis: {len(dataset[0])} | N_clusters: {nClusters}\nMetodo: {method} | MC: {mc} | MFCM_Rep: {nRep}\n')
     metrics_info = (f'Resultados do filtro:\nARI: {mean_ari}\nNMI: {mean_nmi}\nSilhoutte: {mean_silhouette}\nDB: {mean_db}\n')
@@ -196,7 +141,30 @@ def experiment(indexData, mc, nRep, method):
 
     # PLOT A SEGUIR:
 
-    return (mfcm_result, centers)
+    return (result, centers)
+
+
+def plot_scatter_ieee(synthetic, data_ref):
+    # Configuração do gráfico
+    plt.figure(figsize=(8, 6))
+    sns.set_style("darkgrid")  # Estilo semelhante ao IEEE
+    
+    # Scatter Plot com clusters definidos por data_ref
+    scatter = sns.scatterplot(x=synthetic[:, 0], y=synthetic[:, 1], hue=data_ref, palette="deep", edgecolor="black")
+    
+    # Ajustar os rótulos da legenda para 1, 2, 3
+    handles, labels = scatter.get_legend_handles_labels()
+    labels = [str(int(float(label))+1) for label in labels]  # Converte de float para int e depois para string
+    scatter.legend(handles, labels, title="Clusters")
+
+    # Ajustes finais no gráfico
+    plt.xlabel("Feature 1")
+    plt.ylabel("Feature 2")
+    plt.title("Scatter Plot")
+    plt.grid(True, linestyle="--", alpha=0.6)
+    
+    plt.show()
+    
 
 def plot_results(plot_info, ref, dataset_name, exec_time, U, dataset, dataset_antigo, datasetName):
     fig, axes = plt.subplots(2, 2, figsize=(10, 8))
@@ -261,10 +229,11 @@ def atualizaTxt(nome, lista):
     arquivo.close()
 
 if __name__ == "__main__":
-    mc = 5
+    mc = 10
     nRep = 50
     indexData = 23
     numVar = 1
 
-    # result, ref, centers = experiment(indexData, mc, nRep, numVar, 'mean')
-    result, centers = experiment(indexData, mc, nRep, 'mean')
+    methods = ['MFCM']
+    for m in methods:
+        result, centers = experiment(indexData, mc, nRep, m)
