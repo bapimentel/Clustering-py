@@ -1,16 +1,13 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Sat Feb  8 22:11:49 2025
+# Fuzzy clustering with a fuzzy covariance matrix
+# https://ieeexplore.ieee.org/abstract/document/4046215
 
-@author: bappi
-"""
 
 import numpy as np
 
 
 def GK(data, centers, parM):
     
-    maxIteration = 100
+    maxIteration = 150
     J = np.iinfo(np.int32).max
     count = 0
     P = initialize_prototypes(data, centers)

@@ -1,15 +1,12 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Sat Feb  8 21:38:55 2025
+# Fuzzy C-means clustering algorithms with weighted membership and distance
+# https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143
 
-@author: bappi
-"""
 
 import numpy as np
 
 
 def FCM_WD(data, centers, parM):
-    maxIteration = 100
+    maxIteration = 150
     J = np.iinfo(np.int32).max
     count = 0
     P = initialize_prototypes(data, centers)

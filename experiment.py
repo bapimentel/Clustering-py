@@ -14,6 +14,7 @@ from methods.FCM_D import FCM_D
 from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
 from methods.GK import GK
+from methods.FCM_MFCM import FCM_MFCM
 
 
 SEED = 42
@@ -42,6 +43,8 @@ def execute(nRep, dataset, centersAll, exec_time, method):
             resp = IMFCM(dataset, centers, 2)
         elif method=='GK':
             resp = GK(dataset, centers, 2)
+        elif method=='FCM_MFCM':
+            resp = FCM_MFCM(dataset, centers, 2, 0.5)
 
         J = resp[0]
         L_resp = resp[1]
@@ -83,8 +86,8 @@ def experiment(indexData, mc, nRep, method):
     fr_scores = []
 
     for i in range(mc):
-        np.random.seed(i + int(time.time()))
-        random.seed(i + int(time.time()))
+        # np.random.seed(i + int(time.time()))
+        # random.seed(i + int(time.time()))
 
         synthetic = selectDataset(indexData)
         dataset = synthetic[0]
@@ -113,6 +116,8 @@ def experiment(indexData, mc, nRep, method):
         U = result['bestM']
 
         metrics = calculate_accuracy(L, ref, U, dataset)
+        
+        # print(metrics[0])
 
         ari_scores.append(metrics[0])
         nmi_scores.append(metrics[1])
@@ -173,9 +178,7 @@ def plot_scatter(synthetic, data_ref):
 if __name__ == "__main__":
     mc = 10
     nRep = 50
-    indexData = 23
-    numVar = 1
-
-    methods = ['GK', 'MFCM', 'FCM_D', 'FCM_WD','IMFCM', 'FCM']
+    indexData = 31
+    methods = ['IMFCM', 'FCM_D', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
     for m in methods:
         result, centers = experiment(indexData, mc, nRep, m)

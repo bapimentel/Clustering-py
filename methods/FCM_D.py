@@ -1,9 +1,6 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Sat Feb  8 21:10:22 2025
+# Partitional fuzzy clustering methods based on adaptive quadratic distances
+# https://www.sciencedirect.com/science/article/abs/pii/S0165011406002557
 
-@author: bappi
-"""
 
 import numpy as np
 
@@ -11,7 +8,7 @@ import numpy as np
 
 def FCM_D(data, centers, parM):
     
-    maxIteration = 100
+    maxIteration = 150
     J = np.iinfo(np.int32).max
     
     count = 0

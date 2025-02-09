@@ -1,15 +1,12 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Sat Feb  8 21:48:55 2025
 
-@author: bappi
-"""
+
+
 
 import numpy as np
 
 
 def IMFCM(data, centers, parM):
-    maxIteration = 100
+    maxIteration = 150
     J = np.iinfo(np.int32).max
     count = 0
     P = initialize_prototypes(data, centers)

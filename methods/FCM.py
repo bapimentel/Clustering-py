@@ -1,3 +1,7 @@
+# FCM: The fuzzy c-means clustering algorithm
+# https://www.sciencedirect.com/science/article/abs/pii/0098300484900207
+
+
 import numpy as np
 from timeit import default_timer as timer
 
@@ -5,7 +9,7 @@ def FCM(data, centers, parM):
   
   start = timer()
   
-  maxIteration = 100
+  maxIteration = 150
   J = 1000
  
   count = 0
