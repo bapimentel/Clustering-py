@@ -13,6 +13,7 @@ from methods.MFCM import MFCM
 from methods.FCM_D import FCM_D
 from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
+from methods.GK import GK
 
 
 SEED = 42
@@ -39,6 +40,8 @@ def execute(nRep, dataset, centersAll, exec_time, method):
             resp = FCM_WD(dataset, centers, 2)
         elif method=='IMFCM':
             resp = IMFCM(dataset, centers, 2)
+        elif method=='GK':
+            resp = GK(dataset, centers, 2)
 
         J = resp[0]
         L_resp = resp[1]
@@ -173,6 +176,6 @@ if __name__ == "__main__":
     indexData = 23
     numVar = 1
 
-    methods = ['MFCM', 'FCM_D', 'FCM_WD','IMFCM', 'FCM']
+    methods = ['GK', 'MFCM', 'FCM_D', 'FCM_WD','IMFCM', 'FCM']
     for m in methods:
         result, centers = experiment(indexData, mc, nRep, m)
