@@ -207,92 +207,110 @@ def updateMembership(distances, parM):
   
   return U
 
-
 # def updateMembership(distances, parM):
-#     """
-#     Atualiza a matriz de pertinência baseada nas distâncias e no parâmetro de fuzzificação.
-
-#     Parâmetros:
-#     - distances: array (nVar, nObj, nProt) com as distâncias.
-#     - parM: parâmetro de fuzzificação (>1).
-
-#     Retorna:
-#     - U: array (nVar, nObj, nProt) com os graus de pertinência.
-#     """
-#     nVar, nObj, nProt = distances.shape
-
-#     # Evita divisão por zero
-#     epsilon = 1e-7
-#     distances = distances + epsilon  
-
-#     # Calcula a matriz de pertinência U
-#     power_term = 1.0 / (parM - 1.0)
+#     nVar, nObj, nProt = distances.shape[0], distances.shape[1], distances[0].shape[1]
     
-#     # Expande dimensões para broadcasting
-#     frac = distances[:, :, :, np.newaxis] / distances[:, :, np.newaxis, :]
-#     frac = np.power(frac, power_term)
-
-#     # Soma ao longo da dimensão dos protótipos e inverte
-#     U = np.power(np.sum(frac, axis=3), -1.0)
-
+#     # Adiciona uma pequena constante para evitar divisão por zero
+#     epsilon = 1e-7
+#     distances = distances + epsilon
+    
+#     # Inicializa a matriz U com zeros
+#     U = np.zeros((nVar, nObj, nProt), dtype=np.float64)
+    
+#     # Calcula a matriz U de forma vetorizada
+#     for v in range(nVar):
+#         d = distances[v][np.newaxis, :, :]  # Shape: (1, nObj, nProt)
+#         ratio = (d / distances)  # Shape: (nVar, nObj, nProt)
+#         ratio = np.power(ratio, 1.0 / (parM - 1.0))
+#         soma = np.sum(ratio, axis=(0, 2))  # Soma sobre nVar e nProt
+#         U[v] = np.power(soma[:, np.newaxis], -1.0)  # Shape: (nObj, nProt)
+    
 #     return U
 
 
+
+
 #@jit(target_backend='cuda')
-def updateCriterion(memberships,distances,parM):
+# def updateCriterion(memberships,distances,parM):
   
-  J = 0
+#   J = 0
   
-  nObj = distances.shape[1]
-  nProt = distances[0].shape[1]
-  nVar = len(distances)
+#   nObj = distances.shape[1]
+#   nProt = distances[0].shape[1]
+#   nVar = len(distances)
 
-  # print('Criterio')
-  # print(memberships.size)
-  # print(memberships)
+#   # print('Criterio')
+#   # print(memberships.size)
+#   # print(memberships)
 
-  # print(memberships)
+#   # print(memberships)
 
-  for i in range(0, nVar):
+#   for i in range(0, nVar):
   
-    for j in range(0, nObj):
+#     for j in range(0, nObj):
         
-      for k in range(0, nProt):
-        delta = pow(memberships[i][j,k], parM)
-        distance = distances[i][j,k]
+#       for k in range(0, nProt):
+#         delta = pow(memberships[i][j,k], parM)
+#         distance = distances[i][j,k]
         
-        J += delta*distance
+#         J += delta*distance
     
-  return J
+#   return J
+
+def updateCriterion(memberships, distances, parM):
+    # Eleva os valores de pertinência à potência parM
+    delta = np.power(memberships, parM)
+    
+    # Multiplica os valores de pertinência elevados pelas distâncias
+    J = np.sum(delta * distances)
+    
+    return J
+
+
+# def aggregateMatrix(memberships, M):
+    
+#   nObj = memberships.shape[1]
+#   nProt = memberships[0].shape[1]
+#   nVar = len(memberships)
+
+#   memb = np.arange(nObj * nProt)
+#   memb = memb.reshape((nObj, nProt))
+  
+#   memb = (np.zeros_like(memb)).astype('float64')	
+
+#   for j in range(0, nObj):
+#     soma0 = 0
+    
+#     for k in range(0,nProt):
+#       soma = 0
+      
+#       for i in range(0, nVar):
+#           soma += M[k,i]*memberships[i][j,k]
+#           soma0 += M[k,i]*memberships[i][j,k]
+      
+#       memb[j,k] = soma
+    
+#     for k in range(0,nProt):
+#       memb[j,k] = memb[j,k]/soma0
+
+#   return memb
 
 
 def aggregateMatrix(memberships, M):
+    nVar, nObj, nProt = memberships.shape[0], memberships.shape[1], memberships[0].shape[1]
     
-  nObj = memberships.shape[1]
-  nProt = memberships[0].shape[1]
-  nVar = len(memberships)
-
-  memb = np.arange(nObj * nProt)
-  memb = memb.reshape((nObj, nProt))
-  
-  memb = (np.zeros_like(memb)).astype('float64')	
-
-  for j in range(0, nObj):
-    soma0 = 0
+    # Inicializa a matriz de agregação
+    memb = np.zeros((nObj, nProt), dtype=np.float64)
     
-    for k in range(0,nProt):
-      soma = 0
-      
-      for i in range(0, nVar):
-          soma += M[k,i]*memberships[i][j,k]
-          soma0 += M[k,i]*memberships[i][j,k]
-      
-      memb[j,k] = soma
+    # Calcula a soma ponderada das pertinências
+    for k in range(nProt):
+        memb[:, k] = np.sum(M[k, :][:, np.newaxis] * memberships[:, :, k], axis=0)
     
-    for k in range(0,nProt):
-      memb[j,k] = memb[j,k]/soma0
-
-  return memb
+    # Normaliza a matriz de agregação
+    soma0 = np.sum(memb, axis=1, keepdims=True)
+    memb /= soma0
+    
+    return memb
 
 
 def computeAij(memberships):
