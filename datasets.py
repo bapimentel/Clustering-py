@@ -4,6 +4,8 @@ import pandas as pd
 from scipy.io import arff
 from sklearn.preprocessing import StandardScaler
 from PIL import Image
+from scipy.stats import arcsine
+
 
 current_dir = os.getcwd()
 
@@ -444,16 +446,16 @@ def selectDataset(id):
         
         # Gerando os dados para cada classe
         # Classe 1: Normal para x1 e y1
-        x1 = np.random.normal(0.5, 0.3, n1)  # Média 0.5, Desvio padrão 0.1
+        x1 = np.random.normal(0.5, 0.25, n1)  # Média 0.5, Desvio padrão 0.1
         y1 = np.random.normal(0, 0.03, n1)   # Média 0, Desvio padrão 0.03
         
         # Classe 2: Normal para x2 e y2
-        x2 = np.random.normal(0.65, 0.3, n2)  # Média 0.65, Desvio padrão 0.1
+        x2 = np.random.normal(0.65, 0.25, n2)  # Média 0.65, Desvio padrão 0.1
         y2 = np.random.normal(-0.15, 0.03, n2)  # Média -0.15, Desvio padrão 0.03
         
         # Classe 3: Normal para x3 e y3
         x3 = np.random.normal(0.85, 0.05, n3)  # Média 0.85, Desvio padrão 0.05
-        y3 = np.random.normal(-0.2, 0.2, n3)   # Média -0.5, Desvio padrão 0.1
+        y3 = np.random.normal(-0.3, 0.2, n3)   # Média -0.5, Desvio padrão 0.1
         
         # Concatenando os dados
         class1 = np.column_stack((x1, y1))
@@ -471,119 +473,38 @@ def selectDataset(id):
         
         # Retornando valores principais
         return [synthetic, data_ref, nClusters, "3 normais"]
-    elif id == 29:
-        """
-        Gera um dataset que varia de uma distribuição esférica para uma estrela de 4 braços
-        conforme o parâmetro shape_factor varia de 0 (esfera) para 1 (estrela).
-        """
-        n1, n2, n3 = 150, 150, 150
-        n = n1 + n2 + n3
-        nClusters = 3
-        
-        angles = np.random.uniform(0, 2 * np.pi, n)
-        radius = 3 * np.cos(2 * angles)  # Fórmula ajustada para estrela
-        
-        x = radius * np.cos(angles)
-        y = radius * np.sin(angles)
-        
-        noise_x = np.random.normal(0, 0.1, n)
-        noise_y = np.random.normal(0, 0.1, n)
-        
-        x += noise_x
-        y += noise_y
-        
-        # Deslocando os clusters
-        cluster_offsets = [(0, 0), (2, 2), (-2, -2)]
-        x1, y1 = x[:n1] + cluster_offsets[0][0], y[:n1] + cluster_offsets[0][1]
-        x2, y2 = x[n1:n1+n2] + cluster_offsets[1][0], y[n1:n1+n2] + cluster_offsets[1][1]
-        x3, y3 = x[n1+n2:] + cluster_offsets[2][0], y[n1+n2:] + cluster_offsets[2][1]
-        
-        class1 = np.column_stack((x1, y1))
-        class2 = np.column_stack((x2, y2))
-        class3 = np.column_stack((x3, y3))
-        
-        synthetic = np.vstack((class1, class2, class3))
-        data_ref = np.concatenate([
-            np.full(n1, 0),
-            np.full(n2, 1),
-            np.full(n3, 2)
-        ])
-        
-        return [synthetic, data_ref, nClusters, "Custom Dataset - 3 Classes"]
-
-    elif id == 30:
-        """
-        Gera um dataset com formato semelhante à distância de Minkowski,
-        controlado pelo parâmetro p.
-        """
-        p = 0.2
-        n1, n2, n3 = 50, 50, 50
-        n = n1 + n2 + n3
-        nClusters = 3
-        
-        angles = np.random.uniform(0, 2 * np.pi, n)
-        radius = np.random.uniform(-7, 7, n)
-        
-        x = radius * np.cos(angles) ** (2 / p)
-        y = radius * np.sin(angles) ** (2 / p)
-        
-        noise_x = np.random.normal(0, 0.05, n)
-        noise_y = np.random.normal(0, 0.05, n)
-        
-        x += noise_x
-        y += noise_y
-        
-        # Deslocando os clusters
-        cluster_offsets = [(0, 0), (1, 1), (-1, -1)]
-        x1, y1 = x[:n1] + cluster_offsets[0][0], y[:n1] + cluster_offsets[0][1]
-        x2, y2 = x[n1:n1+n2] + cluster_offsets[1][0], y[n1:n1+n2] + cluster_offsets[1][1]
-        x3, y3 = x[n1+n2:] + cluster_offsets[2][0], y[n1+n2:] + cluster_offsets[2][1]
-        
-        class1 = np.column_stack((x1, y1))
-        class2 = np.column_stack((x2, y2))
-        class3 = np.column_stack((x3, y3))
-        
-        synthetic = np.vstack((class1, class2, class3))
-        data_ref = np.concatenate([
-            np.full(n1, 0),
-            np.full(n2, 1),
-            np.full(n3, 2)
-        ])
-        
-        return [synthetic, data_ref, nClusters, "Custom Dataset - Minkowski Distance"]
-    
-    elif id == 31:  # Beta + Normal
+    elif id == 29: # Arcsine + Normal
         # Definição do número de pontos por classe
         n1, n2, n3 = 100, 100, 100
         n = n1 + n2 + n3
         nClusters = 3
-        
-        # Gerando os dados para cada classe
-        x1 = np.random.chisquare(1, n1)
-        y1 = np.random.normal(0, 0.5, n1)
-        
-        x2 = 0.5 + np.random.chisquare(1, n2)
-        y2 = -1 + np.random.normal(0, 0.5, n2)
-        
-        x3 = 3 + np.random.normal(0, 0.2, n3)
-        y3 = -3 + np.random.chisquare(2, n3)
-        
+    
+        # Gerando os dados para cada classe usando a distribuição Arcsine
+        x1 = arcsine.rvs(size=n1)  # Arcsine(0,1)
+        y1 = np.random.normal(0, 0.03, n1)
+    
+        x2 = 0.15 + arcsine.rvs(size=n2)
+        y2 = -0.15 + np.random.normal(0, 0.03, n2)
+    
+        x3 = 0.85 + np.random.normal(0, 0.05, n3)
+        y3 = -0.5 + arcsine.rvs(size=n3)  # Substituindo Beta(2,7) por Arcsine
+    
         # Concatenando os dados
         class1 = np.column_stack((x1, y1))
         class2 = np.column_stack((x2, y2))
         class3 = np.column_stack((x3, y3))
-        
+    
         synthetic = np.vstack((class1, class2, class3))
-        
+    
         # Criando referência de classes
         data_ref = np.concatenate([
             np.full(n1, 0),
             np.full(n2, 1),
             np.full(n3, 2)
         ])
-        
+    
         # Retornando valores principais
-        return [synthetic, data_ref, nClusters, "Beta + Normal"]
+        return [synthetic, data_ref, nClusters, "Arcsine + Normal"]
     
 def normalize(dataset):
     nRows = dataset.shape[0]

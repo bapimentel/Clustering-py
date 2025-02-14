@@ -6,6 +6,7 @@ from sklearn.metrics import davies_bouldin_score, silhouette_score, normalized_m
 from sklearn.metrics.cluster import adjusted_rand_score
 import random
 import time
+import os
 
 from datasets import selectDataset
 from methods.FCM import FCM
@@ -84,6 +85,8 @@ def experiment(indexData, mc, nRep, method):
     silhouette_scores = []
     db_scores = []
     fr_scores = []
+    
+    results_list = []
 
     for i in range(mc):
         # np.random.seed(i + int(time.time()))
@@ -125,10 +128,13 @@ def experiment(indexData, mc, nRep, method):
         db_scores.append(metrics[3])
         fr_scores.append(metrics[4])
         
+        results_list.append(metrics)        
 
         print(f'MC: {i+1}/{mc}')
 
     #print(f'Labels previstos: {filtered_result}\nLabels reais: {ref}')
+    
+    save_metrics_to_file(indexData, method, results_list)
 
     mean_ari = np.mean(ari_scores)
     sd_ari = np.std(ari_scores)
@@ -172,13 +178,23 @@ def plot_scatter(synthetic, data_ref):
     
     plt.show()
     
+def save_metrics_to_file(indexData, method, results_list):
+    filename = f"results/{indexData}/{method}.txt"
+    os.makedirs(os.path.dirname(filename), exist_ok=True)
+    with open(filename, "w") as f:
+        f.write("ARI\tNMI\tSilhouette\tDavies-Bouldin\tFR\n")
+        for metrics in results_list:
+            f.write("\t".join(map(str, metrics)) + "\n")
+    print(f"Métricas salvas em {filename}")
+    
     
     
 
 if __name__ == "__main__":
-    mc = 10
-    nRep = 50
-    indexData = 31
-    methods = ['IMFCM', 'FCM_D', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
+    mc = 100
+    nRep = 100
+    indexData = 29
+    # methods = ['IMFCM', 'FCM_D', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
+    methods = ['FCM_WD']
     for m in methods:
         result, centers = experiment(indexData, mc, nRep, m)

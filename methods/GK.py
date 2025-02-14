@@ -7,7 +7,7 @@ import numpy as np
 
 def GK(data, centers, parM):
     
-    maxIteration = 150
+    maxIteration = 100
     J = np.iinfo(np.int32).max
     count = 0
     P = initialize_prototypes(data, centers)

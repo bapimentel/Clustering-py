@@ -8,7 +8,7 @@ import numpy as np
 
 def FCM_D(data, centers, parM):
     
-    maxIteration = 150
+    maxIteration = 100
     J = np.iinfo(np.int32).max
     
     count = 0

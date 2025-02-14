@@ -9,7 +9,7 @@ def FCM(data, centers, parM):
   
   start = timer()
   
-  maxIteration = 150
+  maxIteration = 100
   J = 1000
  
   count = 0
