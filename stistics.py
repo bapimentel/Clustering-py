@@ -9,7 +9,7 @@ import os
 import pandas as pd
 import numpy as np
 from scipy.stats import wilcoxon
-from autorank import autorank, plot_stats
+#from autorank import autorank, plot_stats
 
 
 def coletar_txt(dataset):
@@ -86,6 +86,7 @@ def teste_wilcoxon(resultados):
     return p_valores_metricas
 
 
-resultados = coletar_txt('27')
-#resultados = coletar_estatisticas_txt('27')
+dataset = '29'
+resultados = coletar_txt(dataset)
+estatisticas = coletar_estatisticas_txt(dataset)
 p_valores = teste_wilcoxon(resultados)
