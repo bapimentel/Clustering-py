@@ -9,7 +9,8 @@ import os
 import pandas as pd
 import numpy as np
 from scipy.stats import wilcoxon
-#from autorank import autorank, plot_stats
+from autorank import autorank, plot_stats
+import matplotlib.pyplot as plt
 
 
 def coletar_txt(dataset):
@@ -63,11 +64,11 @@ def coletar_estatisticas_txt(dataset):
     
     return resultados
 
-def teste_wilcoxon(resultados):
+def teste_wilcoxon(resultados, metodo='IMFCM'):
     if "IMFCM" not in resultados:
         raise ValueError("O algoritmo IMFCM não foi encontrado nos resultados.")
     
-    df_imfcm = resultados["IMFCM"]
+    df_imfcm = resultados[metodo]
     metricas = df_imfcm.columns
     
     p_valores_metricas = {}
@@ -77,7 +78,7 @@ def teste_wilcoxon(resultados):
         referencia = df_imfcm[metrica]
         
         for algoritmo, df in resultados.items():
-            if algoritmo != "IMFCM" and metrica in df.columns:
+            if algoritmo != metodo and metrica in df.columns:
                 stat, p = wilcoxon(referencia, df[metrica])
                 p_valores[algoritmo] = p
         
@@ -85,8 +86,30 @@ def teste_wilcoxon(resultados):
     
     return p_valores_metricas
 
+def consolidar_metrica(resultados, metrica):
+    dados = {}
+    for algoritmo, df in resultados.items():
+        dados[algoritmo] = df[metrica].values
+    return pd.DataFrame(dados)
+
+def plot_nemenyi_test(resultados):
+    metricas = set()
+    for df in resultados.values():
+        metricas.update(df.columns)
+
+    for metrica in metricas:  
+        df_metrica = consolidar_metrica(resultados, metrica)
+        order = "descending"
+        if metrica == 'Davies-Bouldin':
+            order = 'ascending'
+        result = autorank(df_metrica, alpha=0.05, verbose=False, order=order)
+        plot_stats(result)
+        plt.title(f"Teste de Nemenyi - {metrica}")
+        plt.show()
+
 
 dataset = '29'
 resultados = coletar_txt(dataset)
 estatisticas = coletar_estatisticas_txt(dataset)
 p_valores = teste_wilcoxon(resultados)
+plot_nemenyi_test(resultados)
