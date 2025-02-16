@@ -7,6 +7,7 @@ from sklearn.metrics.cluster import adjusted_rand_score
 import random
 import time
 import os
+from itertools import combinations
 
 from datasets import selectDataset
 from methods.FCM import FCM
@@ -158,24 +159,52 @@ def experiment(indexData, mc, nRep, method):
 
 
 def plot_scatter(synthetic, data_ref):
-    # Configuração do gráfico
-    plt.figure(figsize=(8, 6))
-    sns.set_style("darkgrid")  # Estilo semelhante ao IEEE
-    
-    # Scatter Plot com clusters definidos por data_ref
-    scatter = sns.scatterplot(x=synthetic[:, 0], y=synthetic[:, 1], hue=data_ref, palette="deep", edgecolor="black")
-    
-    # Ajustar os rótulos da legenda para 1, 2, 3
-    handles, labels = scatter.get_legend_handles_labels()
-    labels = [str(int(float(label))+1) for label in labels]  # Converte de float para int e depois para string
-    scatter.legend(handles, labels, title="Clusters")
 
-    # Ajustes finais no gráfico
-    plt.xlabel("Feature 1")
-    plt.ylabel("Feature 2")
-    plt.title("Scatter Plot")
-    plt.grid(True, linestyle="--", alpha=0.6)
+    feature_names = [f"Feature {i+1}" for i in range(synthetic.shape[1])]
+
+    num_features = synthetic.shape[1]
     
+    # Gera todas as combinações possíveis de pares de variáveis
+    pairs = list(combinations(range(num_features), 2))
+    
+    # Configuração do layout do subplot
+    num_plots = len(pairs)
+    cols = min(3, num_plots)  # Máximo de 3 colunas por linha
+    rows = -(-num_plots // cols)  # Cálculo para ajustar as linhas (arredondando para cima)
+    
+    fig, axes = plt.subplots(rows, cols, figsize=(cols * 5, rows * 5))
+    axes = np.array(axes).flatten()  # Garante que podemos iterar mesmo com 1 linha apenas
+
+    sns.set_style("darkgrid")
+
+    # Criar os scatter plots para cada par
+    for idx, (x_idx, y_idx) in enumerate(pairs):
+        ax = axes[idx]
+        scatter = sns.scatterplot(
+            x=synthetic[:, x_idx], 
+            y=synthetic[:, y_idx], 
+            hue=data_ref, 
+            palette="deep", 
+            edgecolor="black",
+            ax=ax
+        )
+
+        # Ajustar os rótulos da legenda para 1, 2, 3...
+        handles, labels = scatter.get_legend_handles_labels()
+        if labels:
+            labels = [str(int(float(label)) + 1) for label in labels]
+            ax.legend(handles, labels, title="Clusters")
+
+        ax.set_xlabel(feature_names[x_idx])
+        ax.set_ylabel(feature_names[y_idx])
+        ax.set_title(f"Scatter Plot: {feature_names[x_idx]} vs {feature_names[y_idx]}")
+        ax.grid(True, linestyle="--", alpha=0.6)
+
+    # Remove eixos vazios se houver
+    for ax in axes[num_plots:]:
+        ax.remove()
+    
+    plt.tight_layout()
     plt.show()
     
 def save_metrics_to_file(indexData, method, results_list):
@@ -193,7 +222,7 @@ def save_metrics_to_file(indexData, method, results_list):
 if __name__ == "__main__":
     mc = 100
     nRep = 100
-    indexData = 29
+    indexData = 31
     # methods = ['IMFCM', 'FCM_D', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
     methods = ['FCM_WD']
     for m in methods:

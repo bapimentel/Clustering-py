@@ -541,6 +541,49 @@ def selectDataset(id):
         # Retornando valores principais
         return [synthetic, data_ref, nClusters, "Mistura de gaussinas"]
     
+    elif id == 31:  # Mistura de gaussianas(3D)
+        # Definição do número de pontos por classe
+        n1, n2, n3, n4 = 100, 100, 100, 100
+        n = n1 + n2 + n3 + n4
+        nClusters = 4
+        
+        # Gerando os dados para cada classe
+        x1 = np.random.normal(-0.05, 0.02, n1)
+        y1 = list(np.random.normal(-0.3, 0.12, n1//2)) + list(np.random.normal(0.3, 0.12, n1//2))  
+        z1 = np.random.normal(-0.15, 0.01, n1)
+        
+        x2 = np.random.normal(0.05, 0.02, n2)
+        y2 = list(np.random.normal(-0.3, 0.12, n2//2)) + list(np.random.normal(0.3, 0.12, n2//2))  
+        z2 = np.random.normal(-0.1, 0.01, n2)
+        
+        x3 = list(np.random.normal(-0.3, 0.12, n3//2)) + list(np.random.normal(0.3, 0.12, n3//2))  
+        y3 = np.random.normal(0.05, 0.02, n3) 
+        z3 = np.random.normal(0.15, 0.01, n3)
+        
+        x4 = list(np.random.normal(-0.3, 0.12, n1//2)) + list(np.random.normal(0.3, 0.12, n1//2))  
+        y4 = np.random.normal(-0.05, 0.02, n1) 
+        z4 = np.random.normal(0.1, 0.01, n1)
+         
+        
+        # Concatenando os dados
+        class1 = np.column_stack((x1, y1, z1))
+        class2 = np.column_stack((x2, y2, z2))
+        class3 = np.column_stack((x3, y3, z3))
+        class4 = np.column_stack((x4, y4, z4))
+        
+        synthetic = np.vstack((class1, class2, class3, class4))
+        
+        # Criando referência de classes
+        data_ref = np.concatenate([
+            np.full(n1, 0),  # Classe 0
+            np.full(n2, 1),  # Classe 1
+            np.full(n3, 2),  # Classe 2
+            np.full(n4, 3)   # Classe 3
+        ])
+        
+        # Retornando valores principais
+        return [synthetic, data_ref, nClusters, "Mistura de gaussinas (3D)"]
+    
 def normalize(dataset):
     nRows = dataset.shape[0]
     nCol = dataset.shape[1]
