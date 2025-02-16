@@ -108,7 +108,7 @@ def plot_nemenyi_test(resultados):
         plt.show()
 
 
-dataset = '30'
+dataset = '31'
 resultados = coletar_txt(dataset)
 estatisticas = coletar_estatisticas_txt(dataset)
 p_valores = teste_wilcoxon(resultados)
