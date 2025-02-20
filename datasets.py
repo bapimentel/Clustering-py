@@ -548,21 +548,21 @@ def selectDataset(id):
         nClusters = 4
         
         # Gerando os dados para cada classe
-        x1 = np.random.normal(-0.05, 0.02, n1)
-        y1 = list(np.random.normal(-0.3, 0.12, n1//2)) + list(np.random.normal(0.3, 0.12, n1//2))  
-        z1 = np.random.normal(-0.15, 0.01, n1)
+        x1 = np.random.normal(0.2, 0.02, n1)
+        y1 = list(np.random.normal(-0.5, 0.12, n1//2)) + list(np.random.normal(0.1, 0.12, n1//2))
+        z1 = list(np.random.normal(-0.5, 0.12, n1//2)) + list(np.random.normal(0.1, 0.12, n1//2))
         
-        x2 = np.random.normal(0.05, 0.02, n2)
-        y2 = list(np.random.normal(-0.3, 0.12, n2//2)) + list(np.random.normal(0.3, 0.12, n2//2))  
-        z2 = np.random.normal(-0.1, 0.01, n2)
+        x2 = np.random.normal(0.35, 0.02, n2)
+        y2 = list(np.random.normal(-0.5, 0.12, n2//2)) + list(np.random.normal(0.1, 0.12, n2//2))
+        z2 = list(np.random.normal(-0.5, 0.12, n2//2)) + list(np.random.normal(0.1, 0.12, n2//2))
         
-        x3 = list(np.random.normal(-0.3, 0.12, n3//2)) + list(np.random.normal(0.3, 0.12, n3//2))  
-        y3 = np.random.normal(0.05, 0.02, n3) 
-        z3 = np.random.normal(0.15, 0.01, n3)
+        x3 = list(np.random.normal(-0.3, 0.08, n3//2)) + list(np.random.normal(0.3, 0.1, n3//2))
+        y3 = np.random.normal(0, 0.03, n3)
+        z3 = np.random.normal(0, 0.03, n3)
         
-        x4 = list(np.random.normal(-0.3, 0.12, n1//2)) + list(np.random.normal(0.3, 0.12, n1//2))  
-        y4 = np.random.normal(-0.05, 0.02, n1) 
-        z4 = np.random.normal(0.1, 0.01, n1)
+        x4 = list(np.random.normal(-0.15, 0.08, n4//2)) + list(np.random.normal(0.45, 0.12, n4//2))
+        y4 = np.random.normal(-0.1, 0.03, n4)
+        z4 = np.random.normal(-0.1, 0.03, n4)
          
         
         # Concatenando os dados
