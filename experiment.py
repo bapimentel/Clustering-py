@@ -8,6 +8,7 @@ import random
 import time
 import os
 from itertools import combinations
+from mpl_toolkits.mplot3d import Axes3D
 
 from datasets import selectDataset
 from methods.FCM import FCM
@@ -135,7 +136,7 @@ def experiment(indexData, mc, nRep, method):
 
     #print(f'Labels previstos: {filtered_result}\nLabels reais: {ref}')
     
-    save_metrics_to_file(indexData, method, results_list)
+    # save_metrics_to_file(indexData, method, results_list)
 
     mean_ari = np.mean(ari_scores)
     sd_ari = np.std(ari_scores)
@@ -159,15 +160,57 @@ def experiment(indexData, mc, nRep, method):
 
 
 def plot_scatter(synthetic, data_ref):
-
     feature_names = [f"Feature {i+1}" for i in range(synthetic.shape[1])]
-
     num_features = synthetic.shape[1]
     
-    # Gera todas as combinações possíveis de pares de variáveis
-    pairs = list(combinations(range(num_features), 2))
+    unique_labels = np.unique(data_ref)
+    palette = sns.color_palette("deep", n_colors=len(unique_labels))
+    color_mapping = {label: palette[i] for i, label in enumerate(unique_labels)}
+    colors = [color_mapping[label] for label in data_ref]
     
-    # Configuração do layout do subplot
+    fig = plt.figure(figsize=(10, 8))
+    
+    if num_features == 3:
+        # Criar subplot com 3D e 2D scatter plots
+        ax3d = fig.add_subplot(221, projection='3d')
+        scatter_3d = ax3d.scatter(
+            synthetic[:, 0], synthetic[:, 1], synthetic[:, 2], 
+            c=colors, edgecolor="black"
+        )
+        ax3d.set_xlabel(feature_names[0])
+        ax3d.set_ylabel(feature_names[1])
+        ax3d.set_zlabel(feature_names[2])
+        ax3d.set_title("3D Scatter Plot")
+        
+        # Gera todas as combinações possíveis de pares de variáveis para 2D
+        pairs = list(combinations(range(num_features), 2))
+        for idx, (x_idx, y_idx) in enumerate(pairs):
+            ax = fig.add_subplot(2, 2, idx + 2)
+            scatter = sns.scatterplot(
+                x=synthetic[:, x_idx], 
+                y=synthetic[:, y_idx], 
+                hue=data_ref, 
+                palette=color_mapping, 
+                edgecolor="black",
+                ax=ax
+            )
+            
+            handles, labels = scatter.get_legend_handles_labels()
+            if labels:
+                labels = [str(int(float(label)) + 1) for label in labels]
+                ax.legend(handles, labels, title="Clusters")
+            
+            ax.set_xlabel(feature_names[x_idx])
+            ax.set_ylabel(feature_names[y_idx])
+            ax.set_title(f"Scatter Plot: {feature_names[x_idx]} vs {feature_names[y_idx]}")
+            ax.grid(True, linestyle="--", alpha=0.6)
+        
+        plt.tight_layout()
+        plt.show()
+        return
+    
+    # Gera todas as combinações possíveis de pares de variáveis para 2D apenas
+    pairs = list(combinations(range(num_features), 2))
     num_plots = len(pairs)
     cols = min(3, num_plots)  # Máximo de 3 colunas por linha
     rows = -(-num_plots // cols)  # Cálculo para ajustar as linhas (arredondando para cima)
@@ -176,20 +219,18 @@ def plot_scatter(synthetic, data_ref):
     axes = np.array(axes).flatten()  # Garante que podemos iterar mesmo com 1 linha apenas
 
     sns.set_style("darkgrid")
-
-    # Criar os scatter plots para cada par
+    
     for idx, (x_idx, y_idx) in enumerate(pairs):
         ax = axes[idx]
         scatter = sns.scatterplot(
             x=synthetic[:, x_idx], 
             y=synthetic[:, y_idx], 
             hue=data_ref, 
-            palette="deep", 
+            palette=color_mapping, 
             edgecolor="black",
             ax=ax
         )
 
-        # Ajustar os rótulos da legenda para 1, 2, 3...
         handles, labels = scatter.get_legend_handles_labels()
         if labels:
             labels = [str(int(float(label)) + 1) for label in labels]
@@ -200,12 +241,12 @@ def plot_scatter(synthetic, data_ref):
         ax.set_title(f"Scatter Plot: {feature_names[x_idx]} vs {feature_names[y_idx]}")
         ax.grid(True, linestyle="--", alpha=0.6)
 
-    # Remove eixos vazios se houver
     for ax in axes[num_plots:]:
         ax.remove()
     
     plt.tight_layout()
     plt.show()
+
     
 def save_metrics_to_file(indexData, method, results_list):
     filename = f"results/{indexData}/{method}.txt"
@@ -220,10 +261,10 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 100
-    nRep = 100
+    mc = 1
+    nRep = 1
     indexData = 31
     # methods = ['IMFCM', 'FCM_D', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['FCM_WD']
+    methods = ['FCM']
     for m in methods:
         result, centers = experiment(indexData, mc, nRep, m)
