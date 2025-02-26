@@ -14,6 +14,7 @@ from datasets import selectDataset
 from methods.FCM import FCM
 from methods.MFCM import MFCM
 from methods.FCM_D import FCM_D
+from methods.FCM_S import FCM_S
 from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
 from methods.GK import GK
@@ -40,6 +41,8 @@ def execute(nRep, dataset, centersAll, exec_time, method):
             resp = FCM(dataset, centers, 2)
         elif method=='FCM_D':
             resp = FCM_D(dataset, centers, 2)
+        elif method=='FCM_S':
+            resp = FCM_S(dataset, centers, 2)
         elif method=='FCM_WD':
             resp = FCM_WD(dataset, centers, 2)
         elif method=='IMFCM':
@@ -136,7 +139,7 @@ def experiment(indexData, mc, nRep, method):
 
     #print(f'Labels previstos: {filtered_result}\nLabels reais: {ref}')
     
-    # save_metrics_to_file(indexData, method, results_list)
+    save_metrics_to_file(indexData, method, results_list)
 
     mean_ari = np.mean(ari_scores)
     sd_ari = np.std(ari_scores)
@@ -261,10 +264,10 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 1
-    nRep = 1
+    mc = 100
+    nRep = 100
     indexData = 31
-    # methods = ['IMFCM', 'FCM_D', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['FCM']
+    # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
+    methods = ['FCM_S']
     for m in methods:
         result, centers = experiment(indexData, mc, nRep, m)
