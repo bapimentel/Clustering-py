@@ -583,6 +583,41 @@ def selectDataset(id):
         
         # Retornando valores principais
         return [synthetic, data_ref, nClusters, "Mistura de gaussinas (3D)"]
+    elif id == 32:  # Apenas Normal
+        # Definição do número de pontos por classe
+        n1, n2, n3 = 150, 100, 50
+        n = n1 + n2 + n3
+        nClusters = 3
+        
+        # Gerando os dados para cada classe
+        # Classe 1: Normal para x1 e y1
+        x1 = np.random.normal(0, 0.22, n1)  # Média 0.5, Desvio padrão 0.1
+        y1 = np.random.normal(0, 0.22, n1)   # Média 0, Desvio padrão 0.03
+        
+        # Classe 2: Normal para x2 e y2
+        x2 = np.random.normal(0.5, 0.16, n2)  # Média 0.65, Desvio padrão 0.1
+        y2 = np.random.normal(0.5, 0.16, n2)  # Média -0.15, Desvio padrão 0.03
+        
+        # Classe 3: Normal para x3 e y3
+        x3 = np.random.normal(-0.25, 0.09, n3)  # Média 0.85, Desvio padrão 0.05
+        y3 = np.random.normal(0.4, 0.09, n3)   # Média -0.5, Desvio padrão 0.1
+        
+        # Concatenando os dados
+        class1 = np.column_stack((x1, y1))
+        class2 = np.column_stack((x2, y2))
+        class3 = np.column_stack((x3, y3))
+        
+        synthetic = np.vstack((class1, class2, class3))
+        
+        # Criando referência de classes
+        data_ref = np.concatenate([
+            np.full(n1, 0),  # Classe 0
+            np.full(n2, 1),  # Classe 1
+            np.full(n3, 2)   # Classe 2
+        ])
+        
+        # Retornando valores principais
+        return [synthetic, data_ref, nClusters, "3 normais"]
     
 def normalize(dataset):
     nRows = dataset.shape[0]

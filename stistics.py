@@ -13,27 +13,28 @@ from autorank import autorank, plot_stats
 import matplotlib.pyplot as plt
 
 
-def coletar_txt(dataset):
+def coletar_txt(dataset, methods):
     base_dir = "results/" + dataset
     resultados = {}    
     
     for arquivo in os.listdir(base_dir):
         if arquivo.endswith(".txt"):
             algoritmo = os.path.splitext(arquivo)[0]  # Nome do arquivo é o nome do algoritmo
-            file_path = os.path.join(base_dir, arquivo)
-            with open(file_path, "r") as f:
-                linhas = f.readlines()
-            
-            # Extrai as métricas e os valores
-            metricas = linhas[0].strip().split()
-            valores = np.loadtxt(file_path, delimiter="\t", skiprows=1)
-            
-            # Garante que valores seja bidimensional
-            if valores.ndim == 1:
-                valores = valores.reshape(1, -1)
-            
-            # Salva no dicionário
-            resultados[algoritmo] = pd.DataFrame(valores, columns=metricas)
+            if algoritmo in methods:
+                file_path = os.path.join(base_dir, arquivo)
+                with open(file_path, "r") as f:
+                    linhas = f.readlines()
+                
+                # Extrai as métricas e os valores
+                metricas = linhas[0].strip().split()
+                valores = np.loadtxt(file_path, delimiter="\t", skiprows=1)
+                
+                # Garante que valores seja bidimensional
+                if valores.ndim == 1:
+                    valores = valores.reshape(1, -1)
+                
+                # Salva no dicionário
+                resultados[algoritmo] = pd.DataFrame(valores, columns=metricas)
     
     return resultados
 
@@ -108,8 +109,9 @@ def plot_nemenyi_test(resultados):
         plt.show()
 
 
-dataset = '30'
-resultados = coletar_txt(dataset)
+dataset = '32'
+methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
+resultados = coletar_txt(dataset, methods)
 estatisticas = coletar_estatisticas_txt(dataset)
 p_valores = teste_wilcoxon(resultados)
 plot_nemenyi_test(resultados)

@@ -266,8 +266,8 @@ def save_metrics_to_file(indexData, method, results_list):
 if __name__ == "__main__":
     mc = 100
     nRep = 100
-    indexData = 31
+    indexData = 32
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['FCM_S']
+    methods = ['FCM_WD']
     for m in methods:
         result, centers = experiment(indexData, mc, nRep, m)
