@@ -27,13 +27,15 @@ random.seed(SEED)
 
 def execute(nRep, dataset, centersAll, exec_time, method):
     Jmin = 2147483647    # int_max do R
-    bestL = 0            # melhor valor de L_resp
-    bestM = 0            # melhor valor de M_resp
-    best_centers = 0
+    # bestL = 0            # melhor valor de L_resp
+    # bestM = 0            # melhor valor de M_resp
+    # best_centers = 0
+    best_resp = 0
 
     for r in range(nRep):
-        #print(f'Rep: {r+1}/{nRep}')
+        print(f'Rep: {r+1}/{nRep}')
         centers = list(map(int, centersAll[r,].tolist()))
+        indices = None
 
         if method=='MFCM':
             resp = MFCM(dataset, centers, 2)
@@ -53,18 +55,23 @@ def execute(nRep, dataset, centersAll, exec_time, method):
             resp = FCM_MFCM(dataset, centers, 2, 0.5)
 
         J = resp[0]
-        L_resp = resp[1]
-        M_resp = resp[2]
+        # L_resp = resp[1]
+        # M_resp = resp[2]
 
         if (Jmin > J):
             Jmin = J
-            bestL = L_resp
-            bestM = M_resp
-            best_centers = centers
+            best_resp = resp
+            if method=='IMFCM':
+                indices = resp[5]
+            # Jmin = J
+            # bestL = L_resp
+            # bestM = M_resp
+            # best_centers = centers
 
-        exec_time += resp[4]
+        # exec_time += resp[4]
 
-    dict = {'Jmin': Jmin, 'bestL': bestL, 'bestM': bestM, 'exec_time': exec_time, 'best_centers': best_centers}
+    print(indices)
+    dict = {'Jmin': best_resp[0], 'bestL': best_resp[1], 'bestM': best_resp[2], 'exec_time': best_resp[4], 'indices': indices}
     # Retorna os centers de todas as iterações para o KMeans (mudar para criar uma nova lista exclusiva para o KMeans)
 
     return dict
@@ -83,7 +90,7 @@ def calculate_accuracy(L, ref, U, dataset):
 def experiment(indexData, mc, nRep, method):
 
     exec_time = 0
-    centers = 0
+    # centers = 0
 
     ari_scores = []
     nmi_scores = []
@@ -117,7 +124,7 @@ def experiment(indexData, mc, nRep, method):
             centersMC[c] = random.sample(range(1, len(dataset)), nClusters)
 
         result = execute(nRep, dataset, centersMC, exec_time, method)
-        centers = result['best_centers']
+        # centers = result['best_centers']
         exec_time += result['exec_time']
 
         L = result['bestL']
@@ -159,7 +166,7 @@ def experiment(indexData, mc, nRep, method):
     print(f'Média FR: {mean_fr} ({sd_fr})')
 
 
-    return (result, centers)
+    return result
 
 
 def plot_scatter(synthetic, data_ref):
@@ -264,10 +271,10 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 100
-    nRep = 100
-    indexData = 32
+    mc = 1
+    nRep = 10
+    indexData = 14
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['FCM_WD']
+    methods = ['IMFCM']
     for m in methods:
-        result, centers = experiment(indexData, mc, nRep, m)
+        result = experiment(indexData, mc, nRep, m)

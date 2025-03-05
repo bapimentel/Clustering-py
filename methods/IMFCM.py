@@ -28,7 +28,9 @@ def IMFCM(data, centers, parM):
     memb = aggregate_matrix(Ubefore, M)
     L = get_partition(memb)
     
-    result = [J, L, memb, count, 0]
+    indices = compute_interpretation_indices(Ubefore, data, P, parM)
+    
+    result = [J, L, memb, count, 0, indices]
     return result
 
 
@@ -160,3 +162,204 @@ def get_partition(memb):
     for i in range(nObj):
         L[i] = np.argmax(memb[i, :])
     return L
+
+
+
+
+
+
+#######################################################################
+#   INTEPRETATION
+#######################################################################
+
+
+def compute_overall_centroid(u, x, m):
+    """
+    Compute the overall centroid z.
+    
+    Parameters:
+    u (list of np.ndarray): List of membership matrices, one for each variable.
+    x (np.ndarray): Data matrix of shape (nObj, nVar).
+    m (float): Fuzziness parameter.
+    
+    Returns:
+    z (np.ndarray): Overall centroid of shape (nVar,).
+    """
+    nObj, nVar = x.shape
+    nProt = u[0].shape[1]
+    
+    z = np.zeros(nVar)
+    for j in range(nVar):
+        numerator = 0.0
+        denominator = 0.0
+        for i in range(nProt):
+            numerator += np.sum((u[j][:, i] ** m) * x[:, j])
+            denominator += np.sum(u[j][:, i] ** m)
+        z[j] = numerator / denominator
+    return z
+
+
+def compute_overall_dispersion(u, x, z, M, m):
+    """
+    Compute the overall dispersion T.
+    
+    Parameters:
+    u (list of np.ndarray): List of membership matrices, one for each variable.
+    x (np.ndarray): Data matrix of shape (nObj, nVar).
+    z (np.ndarray): Overall centroid of shape (nVar,).
+    M (np.ndarray): Relative contribution matrix of shape (nProt, nVar).
+    m (float): Fuzziness parameter.
+    
+    Returns:
+    T (float): Overall dispersion.
+    """
+    nObj = x.shape[0]
+    nProt = M.shape[0]
+    nVar = x.shape[1]
+    
+    T = 0.0
+    for k in range(nObj):
+        for i in range(nProt):
+            for j in range(nVar):
+                term1 = (x[k, j] - z[j]) ** 2
+                term2 = 0.0
+                for l in range(nVar):
+                    term2 += np.exp(1 - M[i, j] / M[i, l]) * (x[k, l] - z[l]) ** 2
+                T += (u[j][k, i] ** m) * (term1 + term2)
+    return T
+
+
+def compute_within_cluster_dispersion(u, x, y, M, m):
+    """
+    Compute the within-cluster dispersion J.
+    
+    Parameters:
+    u (list of np.ndarray): List of membership matrices, one for each variable.
+    x (np.ndarray): Data matrix of shape (nObj, nVar).
+    y (np.ndarray): Cluster prototypes of shape (nProt, nVar).
+    M (np.ndarray): Relative contribution matrix of shape (nProt, nVar).
+    m (float): Fuzziness parameter.
+    
+    Returns:
+    J (float): Within-cluster dispersion.
+    """
+    nObj = x.shape[0]
+    nProt = M.shape[0]
+    nVar = x.shape[1]
+    
+    J = 0.0
+    for k in range(nObj):
+        for i in range(nProt):
+            for j in range(nVar):
+                term1 = (x[k, j] - y[i, j]) ** 2
+                term2 = 0.0
+                for l in range(nVar):
+                    term2 += np.exp(1 - M[i, j] / M[i, l]) * (x[k, l] - y[i, l]) ** 2
+                J += (u[j][k, i] ** m) * (term1 + term2)
+    return J
+
+
+def compute_between_cluster_dispersion(u, y, z, M, m):
+    """
+    Compute the between-cluster dispersion B.
+    
+    Parameters:
+    u (list of np.ndarray): List of membership matrices, one for each variable.
+    y (np.ndarray): Cluster prototypes of shape (nProt, nVar).
+    z (np.ndarray): Overall centroid of shape (nVar,).
+    M (np.ndarray): Relative contribution matrix of shape (nProt, nVar).
+    m (float): Fuzziness parameter.
+    
+    Returns:
+    B (float): Between-cluster dispersion.
+    """
+    nObj = u[0].shape[0]
+    nProt = M.shape[0]
+    nVar = len(u)
+    
+    B = 0.0
+    for k in range(nObj):
+        for i in range(nProt):
+            for j in range(nVar):
+                term1 = (y[i, j] - z[j]) ** 2
+                term2 = 0.0
+                for l in range(nVar):
+                    term2 += np.exp(1 - M[i, j] / M[i, l]) * (y[i, l] - z[l]) ** 2
+                B += (u[j][k, i] ** m) * (term1 + term2)
+    return B
+
+
+def compute_interpretation_indices(u, x, y, m):
+    """
+    Compute all interpretation indices.
+    
+    Parameters:
+    u (list of np.ndarray): List of membership matrices, one for each variable.
+    x (np.ndarray): Data matrix of shape (nObj, nVar).
+    y (np.ndarray): Cluster prototypes of shape (nProt, nVar).
+    m (float): Fuzziness parameter.
+    
+    Returns:
+    indices (dict): Dictionary containing all interpretation indices.
+    """
+    # Compute the overall centroid z
+    z = compute_overall_centroid(u, x, m)
+    
+    # Compute the relative contribution matrix M
+    M = compute_aij(u)
+    
+    # Compute overall, within-cluster, and between-cluster dispersions
+    T = compute_overall_dispersion(u, x, z, M, m)
+    J = compute_within_cluster_dispersion(u, x, y, M, m)
+    B = compute_between_cluster_dispersion(u, y, z, M, m)
+    
+    # Partition interpretation indices
+    R = B / T  # Overall heterogeneity index
+    
+    # Variable-specific indices
+    COR_j = np.zeros(x.shape[1])
+    CTR_j = np.zeros(x.shape[1])
+    for j in range(x.shape[1]):
+        T_j = compute_overall_dispersion([u[j]], x[:, j:j+1], z[j:j+1], M[:, j:j+1], m)
+        B_j = compute_between_cluster_dispersion([u[j]], y[:, j:j+1], z[j:j+1], M[:, j:j+1], m)
+        COR_j[j] = B_j / T_j
+        CTR_j[j] = B_j / B
+    
+    # Cluster interpretation indices
+    T_i = np.zeros(y.shape[0])
+    J_i = np.zeros(y.shape[0])
+    B_i = np.zeros(y.shape[0])
+    for i in range(y.shape[0]):
+        T_i[i] = compute_overall_dispersion(u, x, z, M[i:i+1, :], m)
+        J_i[i] = compute_within_cluster_dispersion(u, x, y[i:i+1, :], M[i:i+1, :], m)
+        B_i[i] = compute_between_cluster_dispersion(u, y[i:i+1, :], z, M[i:i+1, :], m)
+    
+    T_rel = T_i / T
+    J_rel = J_i / J
+    B_rel = B_i / B
+    
+    # Variable and cluster-specific indices
+    COR_ij = np.zeros((y.shape[0], x.shape[1]))
+    CTR_ij = np.zeros((y.shape[0], x.shape[1]))
+    CE_ij = np.zeros((y.shape[0], x.shape[1]))
+    for i in range(y.shape[0]):
+        for j in range(x.shape[1]):
+            T_ij = compute_overall_dispersion([u[j]], x[:, j:j+1], z[j:j+1], M[i:i+1, j:j+1], m)
+            B_ij = compute_between_cluster_dispersion([u[j]], y[i:i+1, j:j+1], z[j:j+1], M[i:i+1, j:j+1], m)
+            COR_ij[i, j] = B_ij / T_ij
+            CTR_ij[i, j] = B_ij / B_i[i]
+            CE_ij[i, j] = B_ij / B
+    
+    # Return all indices
+    indices = {
+        'R': R,
+        'COR_j': COR_j,
+        'CTR_j': CTR_j,
+        'T_rel': T_rel,
+        'J_rel': J_rel,
+        'B_rel': B_rel,
+        'COR_ij': COR_ij,
+        'CTR_ij': CTR_ij,
+        'CE_ij': CE_ij
+    }
+    return indices
