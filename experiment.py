@@ -31,11 +31,11 @@ def execute(nRep, dataset, centersAll, exec_time, method):
     # bestM = 0            # melhor valor de M_resp
     # best_centers = 0
     best_resp = 0
+    indices = None
 
     for r in range(nRep):
-        print(f'Rep: {r+1}/{nRep}')
-        centers = list(map(int, centersAll[r,].tolist()))
-        indices = None
+        # print(f'Rep: {r+1}/{nRep}')
+        centers = list(map(int, centersAll[r,].tolist()))        
 
         if method=='MFCM':
             resp = MFCM(dataset, centers, 2)
@@ -70,7 +70,6 @@ def execute(nRep, dataset, centersAll, exec_time, method):
 
         # exec_time += resp[4]
 
-    print(indices)
     dict = {'Jmin': best_resp[0], 'bestL': best_resp[1], 'bestM': best_resp[2], 'exec_time': best_resp[4], 'indices': indices}
     # Retorna os centers de todas as iterações para o KMeans (mudar para criar uma nova lista exclusiva para o KMeans)
 
@@ -145,6 +144,8 @@ def experiment(indexData, mc, nRep, method):
         print(f'MC: {i+1}/{mc}')
 
     #print(f'Labels previstos: {filtered_result}\nLabels reais: {ref}')
+    
+    if method=='IMFCM' and mc==1: print(result['indices'])
     
     save_metrics_to_file(indexData, method, results_list)
 
@@ -272,7 +273,7 @@ def save_metrics_to_file(indexData, method, results_list):
 
 if __name__ == "__main__":
     mc = 1
-    nRep = 10
+    nRep = 5
     indexData = 14
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
     methods = ['IMFCM']
