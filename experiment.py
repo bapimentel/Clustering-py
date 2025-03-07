@@ -34,7 +34,7 @@ def execute(nRep, dataset, centersAll, exec_time, method):
     indices = None
 
     for r in range(nRep):
-        # print(f'Rep: {r+1}/{nRep}')
+        print(f'Rep: {r+1}/{nRep}')
         centers = list(map(int, centersAll[r,].tolist()))        
 
         if method=='MFCM':
@@ -273,9 +273,9 @@ def save_metrics_to_file(indexData, method, results_list):
 
 if __name__ == "__main__":
     mc = 1
-    nRep = 5
-    indexData = 14
+    nRep = 20
+    indexData = 9
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['IMFCM']
+    methods = ['GK']
     for m in methods:
         result = experiment(indexData, mc, nRep, m)
