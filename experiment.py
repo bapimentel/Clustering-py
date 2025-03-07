@@ -273,9 +273,9 @@ def save_metrics_to_file(indexData, method, results_list):
 
 if __name__ == "__main__":
     mc = 1
-    nRep = 20
-    indexData = 9
+    nRep = 200
+    indexData = 10
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['GK']
+    methods = ['FCM_WD']
     for m in methods:
         result = experiment(indexData, mc, nRep, m)
