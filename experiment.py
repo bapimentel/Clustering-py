@@ -25,7 +25,7 @@ SEED = 42
 np.random.seed(SEED)
 random.seed(SEED)
 
-def execute(nRep, dataset, centersAll, exec_time, method):
+def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
     Jmin = 2147483647    # int_max do R
     # bestL = 0            # melhor valor de L_resp
     # bestM = 0            # melhor valor de M_resp
@@ -34,25 +34,25 @@ def execute(nRep, dataset, centersAll, exec_time, method):
     indices = None
 
     for r in range(nRep):
-        print(f'Rep: {r+1}/{nRep}')
+        # print(f'Rep: {r+1}/{nRep}')
         centers = list(map(int, centersAll[r,].tolist()))        
 
         if method=='MFCM':
-            resp = MFCM(dataset, centers, 2)
+            resp = MFCM(dataset, centers, parM)
         elif method=='FCM':
-            resp = FCM(dataset, centers, 2)
+            resp = FCM(dataset, centers, parM)
         elif method=='FCM_D':
-            resp = FCM_D(dataset, centers, 2)
+            resp = FCM_D(dataset, centers, parM)
         elif method=='FCM_S':
-            resp = FCM_S(dataset, centers, 2)
+            resp = FCM_S(dataset, centers, parM)
         elif method=='FCM_WD':
-            resp = FCM_WD(dataset, centers, 2)
+            resp = FCM_WD(dataset, centers, parM)
         elif method=='IMFCM':
-            resp = IMFCM(dataset, centers, 2)
+            resp = IMFCM(dataset, centers, parM)
         elif method=='GK':
-            resp = GK(dataset, centers, 2)
+            resp = GK(dataset, centers, parM)
         elif method=='FCM_MFCM':
-            resp = FCM_MFCM(dataset, centers, 2, 0.5)
+            resp = FCM_MFCM(dataset, centers, parM, 0.5)
 
         J = resp[0]
         # L_resp = resp[1]
@@ -114,7 +114,7 @@ def experiment(indexData, mc, nRep, method):
             print('----------------------------------------------------')
             print(f'Dataset escolhido: {dataName}')
             print(f'Metodo: {method}')
-            plot_scatter(dataset, ref)
+            # plot_scatter(dataset, ref)
         
 
         centersMC = np.zeros((nRep, nClusters))
@@ -166,6 +166,86 @@ def experiment(indexData, mc, nRep, method):
     print(f'Média Davies-Bouldin: {mean_db} ({sd_db})')
     print(f'Média FR: {mean_fr} ({sd_fr})')
 
+
+    return result
+
+
+def experiment_parM(indexData, mc, nRep, method, list_m):
+
+    exec_time = 0
+    # centers = 0
+    
+    results_list_m = []
+    
+    for m in list_m:
+        
+        print(f'parM={m}')
+
+        ari_scores = []
+        nmi_scores = []
+        silhouette_scores = []
+        db_scores = []
+        fr_scores = []        
+        results_list = []
+    
+        for i in range(mc):
+            # np.random.seed(i + int(time.time()))
+            # random.seed(i + int(time.time()))
+    
+            synthetic = selectDataset(indexData)
+            dataset = synthetic[0]
+            ref = synthetic[1]
+            nClusters = synthetic[2]
+            dataName = synthetic[3]
+            # parameters = synthetic[4]
+    
+            if i == 0:
+                print('----------------------------------------------------')
+                print(f'Dataset escolhido: {dataName}')
+                print(f'Metodo: {method}')
+                # plot_scatter(dataset, ref)
+            
+    
+            centersMC = np.zeros((nRep, nClusters))
+    
+            for c in range(nRep):
+                centersMC[c] = random.sample(range(1, len(dataset)), nClusters)
+    
+            result = execute(nRep, dataset, centersMC, exec_time, method, m)
+            # centers = result['best_centers']
+            exec_time += result['exec_time']
+    
+            L = result['bestL']
+            U = result['bestM']
+    
+            metrics = calculate_accuracy(L, ref, U, dataset)
+            
+            # print(metrics[0])
+    
+            ari_scores.append(metrics[0])
+            nmi_scores.append(metrics[1])
+            silhouette_scores.append(metrics[2])
+            db_scores.append(metrics[3])
+            fr_scores.append(metrics[4])
+            
+            results_list.append(metrics)        
+    
+            print(f'MC: {i+1}/{mc}')       
+    
+        mean_ari = np.mean(ari_scores)
+        # sd_ari = np.std(ari_scores)
+        mean_nmi = np.mean(nmi_scores)
+        # sd_nmi = np.std(nmi_scores)
+        mean_silhouette = np.mean(silhouette_scores)
+        # sd_silhouette = np.std((silhouette_scores))
+        mean_db = np.mean(db_scores)
+        # sd_db = np.std(db_scores)
+        mean_fr = np.mean(fr_scores)
+        # sd_fr = np.std(fr_scores)
+        
+        results_list_m.append([mean_ari, mean_nmi, mean_silhouette, mean_db, mean_fr])
+    
+    save_metrics_to_file(str(indexData)+'_m', method, results_list_m)
 
     return result
 
@@ -272,10 +352,11 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 1
-    nRep = 200
-    indexData = 10
+    mc = 100
+    nRep = 100
+    indexData = 31
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['FCM_WD']
+    methods = ['IMFCM']
     for m in methods:
-        result = experiment(indexData, mc, nRep, m)
+        # experiment(indexData, mc, nRep, m)
+        experiment_parM(indexData, mc, nRep, m, [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5])

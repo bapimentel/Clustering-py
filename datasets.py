@@ -30,7 +30,7 @@ def selectDataset(id):
 
         nClusters = 2
         
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Heart Statlog Dataset"]
     elif id == 6:
@@ -47,7 +47,7 @@ def selectDataset(id):
         
         # dataset_unlabeled = normalize(dataset_unlabeled)        # Normalização está quebrando o dataset
 
-        print(dataset_unlabeled)
+        # print(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Ionosphere Dataset"]
     elif id == 7:
@@ -63,7 +63,7 @@ def selectDataset(id):
 
         nClusters = 2
         
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Liver Disorders Dataset"]
     elif id == 9:
@@ -79,7 +79,7 @@ def selectDataset(id):
 
         nClusters = 4
         
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Lymphography Dataset"]
     elif id == 10:
@@ -95,7 +95,7 @@ def selectDataset(id):
 
         nClusters = 2
         
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Monks Problem Dataset"]
     elif id == 11:
@@ -110,7 +110,7 @@ def selectDataset(id):
 
         nClusters = 2
         
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Sonar Dataset"]
     elif id == 13:
@@ -125,7 +125,7 @@ def selectDataset(id):
 
         nClusters = 2
         
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Breast Cancer Wisconsin (Diagnostic) Dataset"]
     elif id == 14:
@@ -142,7 +142,7 @@ def selectDataset(id):
 
         nClusters = 3
         
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Wine Dataset"]
     elif id == 15:
@@ -158,7 +158,7 @@ def selectDataset(id):
 
         nClusters = 7
         
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Zoo Dataset"]
     elif id == 16:
@@ -173,7 +173,7 @@ def selectDataset(id):
             
         nClusters = 3
 
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
         
         return [dataset_unlabeled, dataset_ref, nClusters, "Iris Dataset"]
         
@@ -191,7 +191,7 @@ def selectDataset(id):
 
         nClusters = 6
         
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Glass Dataset"]
     elif id == 18:
@@ -205,7 +205,7 @@ def selectDataset(id):
             
         nClusters = 2
 
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
         
         return [dataset_unlabeled, dataset_ref, nClusters, "KC2 Dataset"]
     elif id == 16:
@@ -221,7 +221,7 @@ def selectDataset(id):
 
         nClusters = 3
         
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Balance Dataset"]
     elif id == 19:
@@ -239,7 +239,7 @@ def selectDataset(id):
         dataset_unlabeled = dataset_unlabeled.to_numpy()
             
         nClusters = 2
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
         
         return [dataset_unlabeled, dataset_ref, nClusters, "Scene Dataset"]
     elif id == 20:
@@ -255,7 +255,7 @@ def selectDataset(id):
         dataset_unlabeled = dataset_unlabeled.to_numpy()
             
         nClusters = 2
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
                 
         return [dataset_unlabeled, dataset_ref, nClusters, "Madelon Dataset"]
     elif id == 21:
@@ -271,7 +271,7 @@ def selectDataset(id):
         dataset_unlabeled = dataset_unlabeled.to_numpy()
             
         nClusters = 2
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
         
         return [dataset_unlabeled, dataset_ref, nClusters, "Hiva Agnostic Dataset"]
     elif id == 22:
@@ -286,7 +286,7 @@ def selectDataset(id):
         dataset_unlabeled = dataset_unlabeled.to_numpy()
             
         nClusters = 2
-        dataset_unlabeled = normalize(dataset_unlabeled)
+        # dataset_unlabeled = normalize(dataset_unlabeled)
         
         # print("Dataset selecionado: Musk (Version 1)\n")
         
