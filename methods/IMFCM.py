@@ -23,7 +23,7 @@ def IMFCM(data, centers, parM):
         Jbefore = J
         J = update_criterion(U, D, parM)
         Ubefore = U
-    
+
     M = np.ones((len(centers), data.shape[1]))
     memb = aggregate_matrix(Ubefore, M)
     L = get_partition(memb)

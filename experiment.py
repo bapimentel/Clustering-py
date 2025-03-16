@@ -17,6 +17,7 @@ from methods.FCM_D import FCM_D
 from methods.FCM_S import FCM_S
 from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
+from methods.IMFCM_PSO import IMFCM_PSO
 from methods.GK import GK
 from methods.FCM_MFCM import FCM_MFCM
 
@@ -34,7 +35,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
     indices = None
 
     for r in range(nRep):
-        # print(f'Rep: {r+1}/{nRep}')
+        print(f'Rep: {r+1}/{nRep}')
         centers = list(map(int, centersAll[r,].tolist()))        
 
         if method=='MFCM':
@@ -49,6 +50,8 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = FCM_WD(dataset, centers, parM)
         elif method=='IMFCM':
             resp = IMFCM(dataset, centers, parM)
+        elif method=='IMFCM_PSO':
+             resp = IMFCM_PSO(dataset, centers)
         elif method=='GK':
             resp = GK(dataset, centers, parM)
         elif method=='FCM_MFCM':
@@ -69,6 +72,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             # best_centers = centers
 
         # exec_time += resp[4]
+    # print(Jmin)
 
     dict = {'Jmin': best_resp[0], 'bestL': best_resp[1], 'bestM': best_resp[2], 'exec_time': best_resp[4], 'indices': indices}
     # Retorna os centers de todas as iterações para o KMeans (mudar para criar uma nova lista exclusiva para o KMeans)
@@ -96,6 +100,7 @@ def experiment(indexData, mc, nRep, method):
     silhouette_scores = []
     db_scores = []
     fr_scores = []
+    J_scores = []
     
     results_list = []
 
@@ -130,6 +135,7 @@ def experiment(indexData, mc, nRep, method):
         U = result['bestM']
 
         metrics = calculate_accuracy(L, ref, U, dataset)
+        metrics = metrics + [result['Jmin']]
         
         # print(metrics[0])
 
@@ -138,6 +144,7 @@ def experiment(indexData, mc, nRep, method):
         silhouette_scores.append(metrics[2])
         db_scores.append(metrics[3])
         fr_scores.append(metrics[4])
+        J_scores.append(result['Jmin'])
         
         results_list.append(metrics)        
 
@@ -159,12 +166,15 @@ def experiment(indexData, mc, nRep, method):
     sd_db = np.std(db_scores)
     mean_fr = np.mean(fr_scores)
     sd_fr = np.std(fr_scores)
+    mean_J = np.mean(J_scores)
+    sd_J = np.std(J_scores)
 
     print(f'Média ARI: {mean_ari} ({sd_ari})')
     print(f'Média NMI: {mean_nmi} ({sd_nmi})')
     print(f'Média Silhouette: {mean_silhouette} ({sd_silhouette})')
     print(f'Média Davies-Bouldin: {mean_db} ({sd_db})')
     print(f'Média FR: {mean_fr} ({sd_fr})')
+    print(f'Média J: {mean_J} ({sd_J})')
 
 
     return result
@@ -179,13 +189,15 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
     
     for m in list_m:
         
+        print('----------------------------------------------------')
         print(f'parM={m}')
 
         ari_scores = []
         nmi_scores = []
         silhouette_scores = []
         db_scores = []
-        fr_scores = []        
+        fr_scores = []      
+        J_scores = []
         results_list = []
     
         for i in range(mc):
@@ -200,7 +212,6 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
             # parameters = synthetic[4]
     
             if i == 0:
-                print('----------------------------------------------------')
                 print(f'Dataset escolhido: {dataName}')
                 print(f'Metodo: {method}')
                 # plot_scatter(dataset, ref)
@@ -219,6 +230,7 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
             U = result['bestM']
     
             metrics = calculate_accuracy(L, ref, U, dataset)
+            metrics = metrics + [result['Jmin']]
             
             # print(metrics[0])
     
@@ -227,6 +239,7 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
             silhouette_scores.append(metrics[2])
             db_scores.append(metrics[3])
             fr_scores.append(metrics[4])
+            J_scores.append(result['Jmin'])
             
             results_list.append(metrics)        
     
@@ -242,8 +255,10 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
         # sd_db = np.std(db_scores)
         mean_fr = np.mean(fr_scores)
         # sd_fr = np.std(fr_scores)
+        mean_J = np.mean(J_scores)
+        # sd_J = np.std(J_scores)
         
-        results_list_m.append([mean_ari, mean_nmi, mean_silhouette, mean_db, mean_fr])
+        results_list_m.append([mean_ari, mean_nmi, mean_silhouette, mean_db, mean_fr, mean_J])
     
     save_metrics_to_file(str(indexData)+'_m', method, results_list_m)
 
@@ -343,7 +358,7 @@ def save_metrics_to_file(indexData, method, results_list):
     filename = f"results/{indexData}/{method}.txt"
     os.makedirs(os.path.dirname(filename), exist_ok=True)
     with open(filename, "w") as f:
-        f.write("ARI\tNMI\tSilhouette\tDavies-Bouldin\tFR\n")
+        f.write("ARI\tNMI\tSilhouette\tDavies-Bouldin\tFR\tJ\n")
         for metrics in results_list:
             f.write("\t".join(map(str, metrics)) + "\n")
     print(f"Métricas salvas em {filename}")
@@ -352,11 +367,11 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 100
-    nRep = 100
-    indexData = 31
+    mc = 1
+    nRep = 10
+    indexData = 27
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['IMFCM']
+    methods = ['IMFCM_PSO']
     for m in methods:
-        # experiment(indexData, mc, nRep, m)
-        experiment_parM(indexData, mc, nRep, m, [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5])
+        experiment(indexData, mc, nRep, m)
+        # experiment_parM(indexData, mc, nRep, m, [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5])
