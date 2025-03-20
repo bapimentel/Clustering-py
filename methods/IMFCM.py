@@ -48,44 +48,102 @@ def initialize_pesos(data, centers):
     A = np.ones((nProt, nVar))
     return A
 
-def update_prototypes(data, memberships, parM):
-    nObj = data.shape[0]
-    nVar = data.shape[1]
-    nProt = memberships[0].shape[1]
-    P = np.zeros((nProt, nVar))
+# def update_prototypes(data, memberships, parM):
+#     nObj = data.shape[0]
+#     nVar = data.shape[1]
+#     nProt = memberships[0].shape[1]
+#     P = np.zeros((nProt, nVar))
     
+#     for i in range(nVar):
+#         for k in range(nProt):
+#             s = 0
+#             ss = 0
+#             for j in range(nObj):
+#                 delta = memberships[i][j, k] ** (parM + 0.0)
+#                 obj = data[j, i]
+#                 s += delta * obj
+#                 ss += delta
+#             s = s / ss
+#             P[k, i] = s
+#     return P
+
+def update_prototypes(data, memberships, parM):
+    # nObj = data.shape[0]  # Number of objects
+    nVar = data.shape[1]  # Number of variables
+    nProt = memberships[0].shape[1]  # Number of prototypes
+    P = np.zeros((nProt, nVar))
     for i in range(nVar):
-        for k in range(nProt):
-            s = 0
-            ss = 0
-            for j in range(nObj):
-                delta = memberships[i][j, k] ** (parM + 0.0)
-                obj = data[j, i]
-                s += delta * obj
-                ss += delta
-            s = s / ss
-            P[k, i] = s
+        membership = memberships[i]  # Shape: (nObj, nProt)
+        weighted_memberships = membership ** parM  # Shape: (nObj, nProt)
+        numerator = np.sum(data[:, i, np.newaxis] * weighted_memberships, axis=0)  # Shape: (nProt,)
+        denominator = np.sum(weighted_memberships, axis=0)  # Shape: (nProt,)
+        P[:, i] = numerator / denominator
     return P
 
-def update_distances(data, prototypes, pesos):
-    nObj = data.shape[0]
-    nProt = prototypes.shape[0]
-    nVar = data.shape[1]
-    D = []
+# def update_distances(data, prototypes, pesos):
+#     nObj = data.shape[0]
+#     nProt = prototypes.shape[0]
+#     nVar = data.shape[1]
+#     D = []
     
+#     for i in range(nVar):
+#         Dvar = np.zeros((nObj, nProt))
+#         for j in range(nObj):
+#             obj = data[j, i]
+#             for k in range(nProt):
+#                 prot = prototypes[k, i]
+#                 distance = (obj - prot) ** 2.0
+#                 soma = 0.0
+#                 for ii in range(nVar):
+#                     soma += (np.exp(1.0 - pesos[k, i] / pesos[k, ii])) * ((data[j, ii] - prototypes[k, ii]) ** 2.0)
+#                 Dvar[j, k] = distance + soma
+#         D.append(Dvar)
+#     return D
+
+def update_distances(data, prototypes, pesos):
+    nObj = data.shape[0]  # Number of objects
+    nProt = prototypes.shape[0]  # Number of prototypes
+    nVar = data.shape[1]  # Number of variables
+
+    # Initialize the distance array
+    D = np.zeros((nVar, nObj, nProt))
+
+    # Precompute the weight factors
+    weight_factors = np.exp(1.0 - pesos[:, :, np.newaxis] / pesos[:, np.newaxis, :])
+
     for i in range(nVar):
-        Dvar = np.zeros((nObj, nProt))
-        for j in range(nObj):
-            obj = data[j, i]
-            for k in range(nProt):
-                prot = prototypes[k, i]
-                distance = (obj - prot) ** 2.0
-                soma = 0.0
-                for ii in range(nVar):
-                    soma += (np.exp(1.0 - pesos[k, i] / pesos[k, ii])) * ((data[j, ii] - prototypes[k, ii]) ** 2.0)
-                Dvar[j, k] = distance + soma
-        D.append(Dvar)
+        # Compute the squared differences between data and prototypes for the i-th variable
+        diff = data[:, i, np.newaxis] - prototypes[np.newaxis, :, i]
+        distance = diff ** 2.0
+
+        # Compute the weighted sum of squared differences for all variables
+        weighted_sum = np.sum(weight_factors[:, i, :] * (data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]) ** 2.0, axis=2)
+
+        # Combine the distance and weighted sum
+        D[i] = distance + weighted_sum
+
     return D
+
+# def update_membership(distances, parM):
+#     nObj = distances[0].shape[0]
+#     nProt = distances[0].shape[1]
+#     nVar = len(distances)
+#     U = []
+    
+#     for v in range(nVar):
+#         Uvar = np.zeros((nObj, nProt))
+#         for i in range(nObj):
+#             for k in range(nProt):
+#                 d = distances[v][i, k]
+#                 soma = 0
+#                 for vv in range(nVar):
+#                     for kk in range(nProt):
+#                         dd = distances[vv][i, kk]
+#                         soma += ((d + 1e-7) / (dd + 1e-7)) ** (1.0 / (parM - 1.0))
+#                 soma = soma ** (-1.0)
+#                 Uvar[i, k] = soma
+#         U.append(Uvar)
+#     return U
 
 def update_membership(distances, parM):
     nObj = distances[0].shape[0]
@@ -93,33 +151,61 @@ def update_membership(distances, parM):
     nVar = len(distances)
     U = []
     
+    # Stack all distances into a single 3D array for efficient computation
+    distances_stacked = np.stack(distances)  # Shape: (nVar, nObj, nProt)
+    
+    # Precompute the exponent term
+    exponent = 1.0 / (parM - 1.0)
+    
     for v in range(nVar):
         Uvar = np.zeros((nObj, nProt))
         for i in range(nObj):
-            for k in range(nProt):
-                d = distances[v][i, k]
-                soma = 0
-                for vv in range(nVar):
-                    for kk in range(nProt):
-                        dd = distances[vv][i, kk]
-                        soma += ((d + 1e-7) / (dd + 1e-7)) ** (1.0 / (parM - 1.0))
-                soma = soma ** (-1.0)
-                Uvar[i, k] = soma
+            # Extract the distance for the current object i and variable v
+            d = distances_stacked[v, i, :]  # Shape: (nProt,)
+            
+            # Reshape d to (nProt, 1, 1) for broadcasting
+            d_reshaped = d[:, None, None]  # Shape: (nProt, 1, 1)
+            
+            # Reshape distances_stacked[:, i, :] to (1, nVar, nProt) for broadcasting
+            dd_reshaped = distances_stacked[:, i, :][None, :, :]  # Shape: (1, nVar, nProt)
+            
+            # Compute the ratio (d + 1e-7) / (dd + 1e-7) for all vv and kk
+            ratio = (d_reshaped + 1e-7) / (dd_reshaped + 1e-7)  # Shape: (nProt, nVar, nProt)
+            
+            # Raise the ratio to the power of the exponent
+            ratio_pow = ratio ** exponent  # Shape: (nProt, nVar, nProt)
+            
+            # Sum over vv and kk
+            soma = np.sum(ratio_pow, axis=(1, 2))  # Shape: (nProt,)
+            
+            # Compute the final membership value
+            Uvar[i, :] = soma ** (-1.0)
+        
         U.append(Uvar)
+    
     return U
+
+# def update_criterion(memberships, distances, parM):
+#     J = 0
+#     nObj = distances[0].shape[0]
+#     nProt = distances[0].shape[1]
+#     nVar = len(distances)
+    
+#     for i in range(nVar):
+#         for j in range(nObj):
+#             for k in range(nProt):
+#                 delta = memberships[i][j, k] ** (parM + 0.0)
+#                 distance = distances[i][j, k]
+#                 J += delta * distance
+#     return J
 
 def update_criterion(memberships, distances, parM):
     J = 0
-    nObj = distances[0].shape[0]
-    nProt = distances[0].shape[1]
     nVar = len(distances)
     
     for i in range(nVar):
-        for j in range(nObj):
-            for k in range(nProt):
-                delta = memberships[i][j, k] ** (parM + 0.0)
-                distance = distances[i][j, k]
-                J += delta * distance
+        J += np.sum((memberships[i] ** parM) * distances[i])
+    
     return J
 
 def aggregate_matrix(memberships, M):
@@ -140,20 +226,26 @@ def aggregate_matrix(memberships, M):
             memb[j, k] /= soma0
     return memb
 
-def compute_aij(memberships):
-    nObj = memberships[0].shape[0]
-    nProt = memberships[0].shape[1]
-    nVar = len(memberships)
-    M = np.ones((nProt, nVar))
+# def compute_aij(memberships):
+#     nObj = memberships[0].shape[0]
+#     nProt = memberships[0].shape[1]
+#     nVar = len(memberships)
+#     M = np.ones((nProt, nVar))
     
-    for j in range(nProt):
-        for k in range(nVar):
-            M[j, k] = np.sum(memberships[k][:, j])
-            soma = 0
-            for kk in range(nVar):
-                soma += np.sum(memberships[kk][:, j])
-            M[j, k] /= soma
-    return M
+#     for j in range(nProt):
+#         for k in range(nVar):
+#             M[j, k] = np.sum(memberships[k][:, j])
+#             soma = 0
+#             for kk in range(nVar):
+#                 soma += np.sum(memberships[kk][:, j])
+#             M[j, k] /= soma
+#     return M
+
+def compute_aij(memberships):
+    memberships = np.stack(memberships)  # Stack list of arrays into a 3D array
+    soma = np.sum(memberships, axis=(0, 1))  # Sum over objects and variables for each prototype
+    M = np.sum(memberships, axis=1) / soma  # Normalize
+    return M.T  # Transpose to match the original shape
 
 def get_partition(memb):
     nObj = memb.shape[0]
