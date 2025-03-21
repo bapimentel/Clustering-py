@@ -13,10 +13,9 @@ from autorank import autorank, plot_stats
 import matplotlib.pyplot as plt
 
 
-def coletar_txt(dataset, methods):
+def coletar_txt(dataset, methods, metricas_desejadas = {"ARI", "NMI", "FR"}):
     base_dir = "results/" + dataset
     resultados = {}    
-    
     for arquivo in os.listdir(base_dir):
         if arquivo.endswith(".txt"):
             algoritmo = os.path.splitext(arquivo)[0]  # Nome do arquivo é o nome do algoritmo
@@ -33,37 +32,30 @@ def coletar_txt(dataset, methods):
                 if valores.ndim == 1:
                     valores = valores.reshape(1, -1)
                 
+                # Filtra apenas as métricas desejadas
+                colunas_filtradas = [m for m in metricas if m in metricas_desejadas]
+                indices = [metricas.index(m) for m in colunas_filtradas]
+                valores_filtrados = valores[:, indices]
+                
                 # Salva no dicionário
-                resultados[algoritmo] = pd.DataFrame(valores, columns=metricas)
+                resultados[algoritmo] = pd.DataFrame(valores_filtrados, columns=colunas_filtradas)
     
     return resultados
 
-def coletar_estatisticas_txt(dataset):
-    base_dir="results/"+dataset
-#    print(base_dir)
-    resultados = {}
+def coletar_estatisticas_resultados(resultados):
+    estatisticas_resultados = {}
     
-    for arquivo in os.listdir(base_dir):
-        if arquivo.endswith(".txt"):
-            algoritmo = os.path.splitext(arquivo)[0]  # Nome do arquivo é o nome do algoritmo
-            file_path = os.path.join(base_dir, arquivo)
-            with open(file_path, "r") as f:
-                linhas = f.readlines()
-            
-            # Extrai as métricas e os valores
-            metricas = linhas[0].strip().split()
-            valores = np.loadtxt(linhas[1:], delimiter="\t")
-            
-            # Calcula estatísticas
-            estatisticas = {
-                "Média": np.mean(valores, axis=0),
-                "Desvio Padrão": np.std(valores, axis=0)
-            }
-            
-            # Salva no dicionário
-            resultados[algoritmo] = pd.DataFrame(estatisticas, index=metricas)
+    for algoritmo, df in resultados.items():
+        # Calcula estatísticas
+        estatisticas = {
+            "Média": df.mean(),
+            "Desvio Padrão": df.std()
+        }
+        
+        # Salva no dicionário
+        estatisticas_resultados[algoritmo] = pd.DataFrame(estatisticas)
     
-    return resultados
+    return estatisticas_resultados
 
 def teste_wilcoxon(resultados, metodo='IMFCM'):
     if "IMFCM" not in resultados:
@@ -109,9 +101,11 @@ def plot_nemenyi_test(resultados):
         plt.show()
 
 
-dataset = '32'
-methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-resultados = coletar_txt(dataset, methods)
-estatisticas = coletar_estatisticas_txt(dataset)
-p_valores = teste_wilcoxon(resultados)
+dataset = '28'
+methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO']
+metricas_desejadas = {"ARI", "FR"}
+resultados = coletar_txt(dataset, methods, metricas_desejadas)
+estatisticas = coletar_estatisticas_resultados(resultados)
+p_valores_imfcm = teste_wilcoxon(resultados, metodo='IMFCM')
+p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO')
 plot_nemenyi_test(resultados)
