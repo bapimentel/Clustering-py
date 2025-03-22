@@ -99,13 +99,50 @@ def plot_nemenyi_test(resultados):
         plot_stats(result)
         plt.title(f"Teste de Nemenyi - {metrica}")
         plt.show()
+        
+def print_latex_tables(estatisticas, methods, dataset):
+    # Função para formatar a média e o desvio padrão
+    def format_mean(mean):
+        return f"{mean:.4f}"
+    
+    def format_std(std):
+        return f"({std:.4f})"
+    
+    # Verifica se todos os métodos estão presentes nos dados
+    for method in methods:
+        if method not in estatisticas:
+            raise ValueError(f"O método {method} não foi encontrado nos dados de entrada.")
+    
+    # Extrai as métricas disponíveis (ex: ARI, FR, etc.)
+    # Assumimos que todas as métricas estão presentes no primeiro método
+    metricas = estatisticas[methods[0]].index.tolist()
+    
+    # Itera sobre cada métrica para gerar uma tabela
+    for metrica in metricas:
+        print(f"% Tabela para {metrica}")
+        print("\\begin{adjustbox}{width=\\textwidth}")
+        print("\\begin{tabular}{|l|" + "c|" * len(methods) + "}")
+        print("\\hline")
+        print("Dataset & " + " & ".join(methods) + " \\\\")
+        print("\\hline")
+        # Linha da média
+        print(f"\\multirow{{2}}{{*}}{{{dataset}}} & " + " & ".join([format_mean(estatisticas[method].loc[metrica, 'Média']) for method in methods]) + " \\\\")
+        # Linha do desvio padrão
+        print(" & " + " & ".join([format_std(estatisticas[method].loc[metrica, 'Desvio Padrão']) for method in methods]) + " \\\\")
+        print("\\hline")
+        print("\\end{tabular}")
+        print("\\end{adjustbox}")
+        print("\n")  # Espaço entre tabelas
 
 
-dataset = '27'
-methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO']
-metricas_desejadas = {"ARI", "FR"}
+
+
+dataset = '32'
+methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM', 'IMFCM_PSO']
+metricas_desejadas = {"ARI", "NMI", "FR"}
 resultados = coletar_txt(dataset, methods, metricas_desejadas)
 estatisticas = coletar_estatisticas_resultados(resultados)
 p_valores_imfcm = teste_wilcoxon(resultados, metodo='IMFCM')
 p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO')
 plot_nemenyi_test(resultados)
+print_latex_tables(estatisticas, methods, dataset)
