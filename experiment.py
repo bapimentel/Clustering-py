@@ -375,11 +375,11 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 100
-    nRep = 100
+    mc = 1
+    nRep = 10
     indexData = 33
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO']
-    methods = ['FCM']
+    methods = ['FCM_D']
     # inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m)

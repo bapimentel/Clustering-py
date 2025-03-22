@@ -651,7 +651,7 @@ def selectDataset(id):
     # Parâmetros das distribuições de Gumbel para cada classe
     # Classe 1: Duas distribuições de Gumbel
     loc1_1, scale1_1 = 10.0, 1.8  # Primeira distribuição de Gumbel
-    loc1_2, scale1_2 = 25.0, 2.0  # Segunda distribuição de Gumbel
+    loc1_2, scale1_2 = 25.0, 2.2  # Segunda distribuição de Gumbel
     
     # Classe 2: Duas distribuições de Gumbel
     loc2_1, scale2_1 = 12.0, 1.0  # Primeira distribuição de Gumbel
@@ -666,12 +666,12 @@ def selectDataset(id):
     nClusters = 3
     
     # Gerar x1, x2, x3 com mistura de duas distribuições de Gumbel
-    x1 = generate_mixed_gumbel(n1, loc1_1, scale1_1, loc1_2, scale1_2, mix_ratio=0.5)
-    x2 = generate_mixed_gumbel(n2, loc2_1, scale2_1, loc2_2, scale2_2, mix_ratio=0.5)
+    x1 = generate_mixed_gumbel(n1, loc1_1, scale1_1, loc1_2, scale1_2, mix_ratio=0.4)
+    x2 = generate_mixed_gumbel(n2, loc2_1, scale2_1, loc2_2, scale2_2, mix_ratio=0.6)
     x3 = generate_mixed_gumbel(n3, loc3_1, scale3_1, loc3_2, scale3_2, mix_ratio=0.5)
     
     # Gerar y1, y2, y3 como no exemplo original
-    y1 = np.random.normal(0.1, 1, n1)
+    y1 = np.random.normal(0.2, 1, n1)
     y2 = np.random.normal(0.2, 0.2, n2)
     y3 = np.random.normal(1, 0.1, n3)
     
