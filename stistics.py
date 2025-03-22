@@ -101,7 +101,7 @@ def plot_nemenyi_test(resultados):
         plt.show()
 
 
-dataset = '28'
+dataset = '27'
 methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO']
 metricas_desejadas = {"ARI", "FR"}
 resultados = coletar_txt(dataset, methods, metricas_desejadas)
