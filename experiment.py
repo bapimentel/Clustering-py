@@ -36,7 +36,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
     bestParM = parM
 
     for r in range(nRep):
-        print(f'Rep: {r+1}/{nRep}')
+        # print(f'Rep: {r+1}/{nRep}')
         centers = list(map(int, centersAll[r,].tolist()))        
 
         if method=='MFCM':
@@ -159,7 +159,7 @@ def experiment(indexData, mc, nRep, method):
     
     if method=='IMFCM' and mc==1: print(result['indices'])
     
-    # save_metrics_to_file(indexData, method, results_list)
+    save_metrics_to_file(indexData, method, results_list)
 
     mean_ari = np.mean(ari_scores)
     sd_ari = np.std(ari_scores)
@@ -375,11 +375,11 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 1
-    nRep = 10
+    mc = 100
+    nRep = 100
     indexData = 33
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO']
-    methods = ['FCM_D']
+    methods = ['FCM_MFCM']
     # inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m)

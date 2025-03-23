@@ -6,7 +6,7 @@ import numpy as np
 
 
 def IMFCM(data, centers, parM):
-    maxIteration = 100
+    maxIteration = 10
     J = np.iinfo(np.int32).max
     count = 0
     P = initialize_prototypes(data, centers)
