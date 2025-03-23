@@ -379,7 +379,7 @@ if __name__ == "__main__":
     nRep = 100
     indexData = 33
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO']
-    methods = ['FCM_MFCM']
+    methods = ['FCM_WD']
     # inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m)
