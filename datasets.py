@@ -621,76 +621,150 @@ def selectDataset(id):
         # Retornando valores principais
         return [synthetic, data_ref, nClusters, "3 normais"]
     
-    # Função para gerar valores de x a partir de uma mistura de duas distribuições de Gumbel
-    def generate_mixed_gumbel(n, loc1, scale1, loc2, scale2, mix_ratio=0.5):
-        """
-        Gera valores de x a partir de uma mistura de duas distribuições de Gumbel.
+   
+    elif id == 33:
+        # Função para gerar valores de x a partir de uma mistura de duas distribuições de Gumbel
+        def generate_mixed_gumbel(n, loc1, scale1, loc2, scale2, mix_ratio=0.5):
+            """
+            Gera valores de x a partir de uma mistura de duas distribuições de Gumbel.
+            
+            Parâmetros:
+                n: Número de valores a gerar.
+                loc1, scale1: Parâmetros da primeira distribuição de Gumbel.
+                loc2, scale2: Parâmetros da segunda distribuição de Gumbel.
+                mix_ratio: Proporção da mistura (0.5 significa 50% de cada distribuição).
+            
+            Retorna:
+                Valores gerados a partir da mistura das duas distribuições.
+            """
+            # Gerar valores da primeira distribuição de Gumbel
+            n1 = int(n * mix_ratio)
+            x1 = gumbel_r.rvs(loc=loc1, scale=scale1, size=n1)
+            
+            # Gerar valores da segunda distribuição de Gumbel
+            n2 = n - n1
+            x2 = gumbel_r.rvs(loc=loc2, scale=scale2, size=n2)
+            
+            # Combinar os valores
+            x = np.concatenate([x1, x2])
+            np.random.shuffle(x)  # Embaralhar para misturar as distribuições
+            return x
+    
+        # Parâmetros das distribuições de Gumbel para cada classe
+        # Classe 1: Duas distribuições de Gumbel
+        loc1_1, scale1_1 = 10.0, 1.8  # Primeira distribuição de Gumbel
+        loc1_2, scale1_2 = 25.0, 2.2  # Segunda distribuição de Gumbel
         
-        Parâmetros:
-            n: Número de valores a gerar.
-            loc1, scale1: Parâmetros da primeira distribuição de Gumbel.
-            loc2, scale2: Parâmetros da segunda distribuição de Gumbel.
-            mix_ratio: Proporção da mistura (0.5 significa 50% de cada distribuição).
+        # Classe 2: Duas distribuições de Gumbel
+        loc2_1, scale2_1 = 12.0, 1.0  # Primeira distribuição de Gumbel
+        loc2_2, scale2_2 = 18.0, 1.5  # Segunda distribuição de Gumbel
         
-        Retorna:
-            Valores gerados a partir da mistura das duas distribuições.
-        """
-        # Gerar valores da primeira distribuição de Gumbel
-        n1 = int(n * mix_ratio)
-        x1 = gumbel_r.rvs(loc=loc1, scale=scale1, size=n1)
+        # Classe 3: Duas distribuições de Gumbel
+        loc3_1, scale3_1 = 8.0, 1.7   # Primeira distribuição de Gumbel
+        loc3_2, scale3_2 = 20.0, 2.5  # Segunda distribuição de Gumbel
         
-        # Gerar valores da segunda distribuição de Gumbel
-        n2 = n - n1
-        x2 = gumbel_r.rvs(loc=loc2, scale=scale2, size=n2)
+        # Número de pontos por classe
+        n1, n2, n3 = 100, 100, 100
+        nClusters = 3
         
-        # Combinar os valores
-        x = np.concatenate([x1, x2])
-        np.random.shuffle(x)  # Embaralhar para misturar as distribuições
-        return x
-
-    # Parâmetros das distribuições de Gumbel para cada classe
-    # Classe 1: Duas distribuições de Gumbel
-    loc1_1, scale1_1 = 10.0, 1.8  # Primeira distribuição de Gumbel
-    loc1_2, scale1_2 = 25.0, 2.2  # Segunda distribuição de Gumbel
+        # Gerar x1, x2, x3 com mistura de duas distribuições de Gumbel
+        x1 = generate_mixed_gumbel(n1, loc1_1, scale1_1, loc1_2, scale1_2, mix_ratio=0.4)
+        x2 = generate_mixed_gumbel(n2, loc2_1, scale2_1, loc2_2, scale2_2, mix_ratio=0.6)
+        x3 = generate_mixed_gumbel(n3, loc3_1, scale3_1, loc3_2, scale3_2, mix_ratio=0.5)
+        
+        # Gerar y1, y2, y3 como no exemplo original
+        y1 = np.random.normal(0.2, 1, n1)
+        y2 = np.random.normal(0.2, 0.2, n2)
+        y3 = np.random.normal(1, 0.1, n3)
+        
+        # Concatenando os dados
+        class1 = np.column_stack((x1, y1))
+        class2 = np.column_stack((x2, y2))
+        class3 = np.column_stack((x3, y3))
+        
+        synthetic = np.vstack((class1, class2, class3))
+        
+        # Criando referência de classes
+        data_ref = np.concatenate([
+            np.full(n1, 0),  # Classe 0
+            np.full(n2, 1),  # Classe 1
+            np.full(n3, 2)   # Classe 2
+        ])
+        
+        # Retornando valores principais
+        return [synthetic, data_ref, nClusters, "Cada classe com duas distribuições de Gumbel para X e Normal para Y"]
     
-    # Classe 2: Duas distribuições de Gumbel
-    loc2_1, scale2_1 = 12.0, 1.0  # Primeira distribuição de Gumbel
-    loc2_2, scale2_2 = 18.0, 1.5  # Segunda distribuição de Gumbel
+    elif id == 34:
+        # Função para gerar valores de x a partir de uma mistura de duas distribuições de Gumbel
+        def generate_mixed_gumbel(n, loc1, scale1, loc2, scale2, mix_ratio=0.5):
+            """
+            Gera valores de x a partir de uma mistura de duas distribuições de Gumbel.
+            
+            Parâmetros:
+                n: Número de valores a gerar.
+                loc1, scale1: Parâmetros da primeira distribuição de Gumbel.
+                loc2, scale2: Parâmetros da segunda distribuição de Gumbel.
+                mix_ratio: Proporção da mistura (0.5 significa 50% de cada distribuição).
+            
+            Retorna:
+                Valores gerados a partir da mistura das duas distribuições.
+            """
+            # Gerar valores da primeira distribuição de Gumbel
+            n1 = int(n * mix_ratio)
+            x1 = gumbel_r.rvs(loc=loc1, scale=scale1, size=n1)
+            
+            # Gerar valores da segunda distribuição de Gumbel
+            n2 = n - n1
+            x2 = gumbel_r.rvs(loc=loc2, scale=scale2, size=n2)
+            
+            # Combinar os valores
+            x = np.concatenate([x1, x2])
+            np.random.shuffle(x)  # Embaralhar para misturar as distribuições
+            return x
     
-    # Classe 3: Duas distribuições de Gumbel
-    loc3_1, scale3_1 = 8.0, 1.7   # Primeira distribuição de Gumbel
-    loc3_2, scale3_2 = 20.0, 2.5  # Segunda distribuição de Gumbel
-    
-    # Número de pontos por classe
-    n1, n2, n3 = 100, 100, 100
-    nClusters = 3
-    
-    # Gerar x1, x2, x3 com mistura de duas distribuições de Gumbel
-    x1 = generate_mixed_gumbel(n1, loc1_1, scale1_1, loc1_2, scale1_2, mix_ratio=0.4)
-    x2 = generate_mixed_gumbel(n2, loc2_1, scale2_1, loc2_2, scale2_2, mix_ratio=0.6)
-    x3 = generate_mixed_gumbel(n3, loc3_1, scale3_1, loc3_2, scale3_2, mix_ratio=0.5)
-    
-    # Gerar y1, y2, y3 como no exemplo original
-    y1 = np.random.normal(0.2, 1, n1)
-    y2 = np.random.normal(0.2, 0.2, n2)
-    y3 = np.random.normal(1, 0.1, n3)
-    
-    # Concatenando os dados
-    class1 = np.column_stack((x1, y1))
-    class2 = np.column_stack((x2, y2))
-    class3 = np.column_stack((x3, y3))
-    
-    synthetic = np.vstack((class1, class2, class3))
-    
-    # Criando referência de classes
-    data_ref = np.concatenate([
-        np.full(n1, 0),  # Classe 0
-        np.full(n2, 1),  # Classe 1
-        np.full(n3, 2)   # Classe 2
-    ])
-    
-    # Retornando valores principais
-    return [synthetic, data_ref, nClusters, "Cada classe com duas distribuições de Gumbel para X e Normal para Y"]
+        # Parâmetros das distribuições de Gumbel para cada classe
+        # Classe 1: Duas distribuições de Gumbel
+        loc1_1, scale1_1 = 10.0, 1.8  # Primeira distribuição de Gumbel
+        loc1_2, scale1_2 = 25.0, 2.2  # Segunda distribuição de Gumbel
+        
+        # Classe 2: Duas distribuições de Gumbel
+        loc2_1, scale2_1 = 12.0, 2.0  # Primeira distribuição de Gumbel
+        loc2_2, scale2_2 = 28.0, 1.5  # Segunda distribuição de Gumbel
+        
+        # Classe 3: Duas distribuições de Gumbel
+        loc3_1, scale3_1 = -8.0, 2.7   # Primeira distribuição de Gumbel
+        loc3_2, scale3_2 = 10.0, 2.5  # Segunda distribuição de Gumbel
+        
+        # Número de pontos por classe
+        n1, n2, n3 = 100, 100, 100
+        nClusters = 3
+        
+        # Gerar x1, x2, x3 com mistura de duas distribuições de Gumbel
+        x1 = generate_mixed_gumbel(n1, loc1_1, scale1_1, loc1_2, scale1_2, mix_ratio=0.5)  
+        x2 = generate_mixed_gumbel(n2, loc2_1, scale2_1, loc2_2, scale2_2, mix_ratio=0.6)
+        x3 = np.random.normal(25, 1, n1)        
+        
+        # Gerar y1, y2, y3 como no exemplo original
+        y1 = np.random.normal(8, 1, n1)
+        y2 = np.random.normal(0, 1, n2)
+        y3 = generate_mixed_gumbel(n3, loc3_1, scale3_1, loc3_2, scale3_2, mix_ratio=0.4)             
+        
+        # Concatenando os dados
+        class1 = np.column_stack((x1, y1))
+        class2 = np.column_stack((x2, y2))
+        class3 = np.column_stack((x3, y3))
+        
+        synthetic = np.vstack((class1, class2, class3))
+        
+        # Criando referência de classes
+        data_ref = np.concatenate([
+            np.full(n1, 0),  # Classe 0
+            np.full(n2, 1),  # Classe 1
+            np.full(n3, 2)   # Classe 2
+        ])
+        
+        # Retornando valores principais
+        return [synthetic, data_ref, nClusters, "Cada classe com duas distribuições de Gumbel para X e Normal para Y"]
     
 def normalize(dataset):
     nRows = dataset.shape[0]
