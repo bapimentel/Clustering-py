@@ -18,6 +18,7 @@ from methods.FCM_S import FCM_S
 from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
 from methods.IMFCM_PSO import IMFCM_PSO
+from methods.IMFCM_PSO2 import IMFCM_PSO2
 from methods.GK import GK
 from methods.FCM_MFCM import FCM_MFCM
 
@@ -33,7 +34,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
     # best_centers = 0
     best_resp = 0
     indices = None
-    bestParM = parM
+    bestPar = parM
 
     for r in range(nRep):
         # print(f'Rep: {r+1}/{nRep}')
@@ -53,6 +54,8 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = IMFCM(dataset, centers, parM)
         elif method=='IMFCM_PSO':
              resp = IMFCM_PSO(dataset, centers)
+        elif method=='IMFCM_PSO2':
+             resp = IMFCM_PSO2(dataset, centers)
         elif method=='GK':
             resp = GK(dataset, centers, parM)
         elif method=='FCM_MFCM':
@@ -67,8 +70,8 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             best_resp = resp
             if method=='IMFCM' or method=='IMFCM_PSO':
                 indices = resp[5]
-            if method=='IMFCM_PSO':
-                bestParM = resp[6]
+            if method=='IMFCM_PSO' or method=='IMFCM_PSO2':
+                bestPar = resp[6]
             # Jmin = J
             # bestL = L_resp
             # bestM = M_resp
@@ -77,7 +80,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
         # exec_time += resp[4]
     # print(Jmin)
 
-    dict = {'Jmin': best_resp[0], 'bestL': best_resp[1], 'bestM': best_resp[2], 'exec_time': best_resp[4], 'indices': indices, 'bestParM':bestParM}
+    dict = {'Jmin': best_resp[0], 'bestL': best_resp[1], 'bestM': best_resp[2], 'exec_time': best_resp[4], 'indices': indices, 'bestPar':bestPar}
     # Retorna os centers de todas as iterações para o KMeans (mudar para criar uma nova lista exclusiva para o KMeans)
 
     return dict
@@ -139,7 +142,7 @@ def experiment(indexData, mc, nRep, method):
         U = result['bestM']
 
         metrics = calculate_accuracy(L, ref, U, dataset)
-        metrics = metrics + [result['Jmin']] + [result['bestParM']]
+        metrics = metrics + [result['Jmin']] + [result['bestPar']]
         
         # print(metrics[0])
 
@@ -149,7 +152,7 @@ def experiment(indexData, mc, nRep, method):
         db_scores.append(metrics[3])
         fr_scores.append(metrics[4])
         J_scores.append(result['Jmin'])
-        m_scores.append(result['bestParM'])
+        m_scores.append(result['bestPar'])
         
         results_list.append(metrics)        
 
@@ -182,7 +185,7 @@ def experiment(indexData, mc, nRep, method):
     print(f'Média Davies-Bouldin: {mean_db} ({sd_db})')
     print(f'Média FR: {mean_fr} ({sd_fr})')
     print(f'Média J: {mean_J} ({sd_J})')
-    print(f'Média m: {mean_m} ({sd_m})')
+    print(f'Média par: {mean_m} ({sd_m})')
 
 
     return result
@@ -379,7 +382,7 @@ if __name__ == "__main__":
     nRep = 100
     indexData = 34
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO']
-    methods = ['FCM_WD']
+    methods = ['IMFCM_PSO2']
     # inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m)

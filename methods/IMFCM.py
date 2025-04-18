@@ -5,7 +5,7 @@
 import numpy as np
 
 
-def IMFCM(data, centers, parM):
+def IMFCM(data, centers, parM, parAlpha=1.0):
     maxIteration = 10
     J = np.iinfo(np.int32).max
     count = 0
@@ -16,7 +16,7 @@ def IMFCM(data, centers, parM):
     
     while abs(Jbefore - J) > 0.0001 and count < maxIteration:
         count += 1
-        D = update_distances(data, P, A)
+        D = update_distances(data, P, A, parAlpha)
         U = update_membership(D, parM)
         A = compute_aij(U)
         P = update_prototypes(data, U, parM)
@@ -100,7 +100,7 @@ def update_prototypes(data, memberships, parM):
 #         D.append(Dvar)
 #     return D
 
-def update_distances(data, prototypes, pesos):
+def update_distances(data, prototypes, pesos, parAlpha):
     nObj = data.shape[0]  # Number of objects
     nProt = prototypes.shape[0]  # Number of prototypes
     nVar = data.shape[1]  # Number of variables
@@ -120,7 +120,7 @@ def update_distances(data, prototypes, pesos):
         weighted_sum = np.sum(weight_factors[:, i, :] * (data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]) ** 2.0, axis=2)
 
         # Combine the distance and weighted sum
-        D[i] = distance + weighted_sum
+        D[i] = parAlpha*distance + (1.0/parAlpha)*weighted_sum
 
     return D
 
