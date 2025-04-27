@@ -2,15 +2,15 @@ import numpy as np
 from methods.IMFCM import IMFCM
 
 
-def IMFCM_PSO2(data, centers, parAlpha_range=(0.01, 100), n_particles=5, max_iter=10):
+def IMFCM_PSO2(data, centers, parAlpha_range=(0.1, 10), n_particles=5, max_iter=10):
     def objective_function(parAlpha):
         return IMFCM(data, centers, 2.0, parAlpha)[0]  # Retorna apenas J
 
 
-    print("\nComecou IMFCM_PSO2")
+    # print("\nComecou IMFCM_PSO2")
     # Inicialização do PSO
     particles = np.random.uniform(*parAlpha_range, n_particles)
-    velocities = np.random.uniform(-50, 50, n_particles)
+    velocities = np.random.uniform(-5, 5, n_particles)
     
     personal_best_positions = particles.copy()
     personal_best_scores = np.array([objective_function(p) for p in particles])
@@ -19,7 +19,7 @@ def IMFCM_PSO2(data, centers, parAlpha_range=(0.01, 100), n_particles=5, max_ite
     global_best_position = personal_best_positions[best_idx]
     global_best_score = personal_best_scores[best_idx]
     
-    print(f'J={global_best_score}, alpha={global_best_position}')
+    # print(f'J={global_best_score}, alpha={global_best_position}')
 
     # Parâmetros do PSO
     w, c1, c2 = 1, 2, 2  
@@ -49,7 +49,7 @@ def IMFCM_PSO2(data, centers, parAlpha_range=(0.01, 100), n_particles=5, max_ite
             global_best_score = personal_best_scores[new_best_idx]
             global_best_position = personal_best_positions[new_best_idx]
             J = global_best_score
-            print(f'J={global_best_score}, alpha={global_best_position}')
+            # print(f'J={global_best_score}, alpha={global_best_position}')
             if abs(Jbefore - J) < 0.0001:
                 break
 

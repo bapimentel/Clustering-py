@@ -185,19 +185,8 @@ def update_membership(distances, parM):
     
     return U
 
-# def update_criterion(memberships, distances, parM):
-#     J = 0
-#     nObj = distances[0].shape[0]
-#     nProt = distances[0].shape[1]
-#     nVar = len(distances)
-    
-#     for i in range(nVar):
-#         for j in range(nObj):
-#             for k in range(nProt):
-#                 delta = memberships[i][j, k] ** (parM + 0.0)
-#                 distance = distances[i][j, k]
-#                 J += delta * distance
-#     return J
+
+
 
 def update_criterion(memberships, distances, parM):
     J = 0

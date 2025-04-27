@@ -137,12 +137,12 @@ def print_latex_tables(estatisticas, methods, dataset):
 
 
 
-dataset = '34'
-methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM', 'IMFCM_PSO2']
+dataset = '31'
+methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
 metricas_desejadas = {"ARI", "NMI", "FR"}
 resultados = coletar_txt(dataset, methods, metricas_desejadas)
 estatisticas = coletar_estatisticas_resultados(resultados)
 p_valores_imfcm = teste_wilcoxon(resultados, metodo='IMFCM')
-p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
+# p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
 plot_nemenyi_test(resultados)
 print_latex_tables(estatisticas, methods, dataset)
