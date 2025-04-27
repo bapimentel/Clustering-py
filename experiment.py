@@ -17,6 +17,7 @@ from methods.FCM_D import FCM_D
 from methods.FCM_S import FCM_S
 from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
+from methods.IMFCM_g import IMFCM_g
 from methods.IMFCM_PSO import IMFCM_PSO
 from methods.IMFCM_PSO2 import IMFCM_PSO2
 from methods.GK import GK
@@ -51,7 +52,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
         elif method=='FCM_WD':
             resp = FCM_WD(dataset, centers, parM)
         elif method=='IMFCM':
-            resp = IMFCM(dataset, centers, parM)
+            resp = IMFCM_g(dataset, centers, parM)
         elif method=='IMFCM_PSO':
              resp = IMFCM_PSO(dataset, centers)
         elif method=='IMFCM_PSO2':
@@ -157,12 +158,14 @@ def experiment(indexData, mc, nRep, method):
         results_list.append(metrics)        
 
         print(f'MC: {i+1}/{mc}')
+        
+        print(metrics[0], metrics[1], metrics[4])
 
     #print(f'Labels previstos: {filtered_result}\nLabels reais: {ref}')
     
     if method=='IMFCM' and mc==1: print(result['indices'])
     
-    save_metrics_to_file(indexData, method, results_list)
+    # save_metrics_to_file(indexData, method, results_list)
 
     mean_ari = np.mean(ari_scores)
     sd_ari = np.std(ari_scores)
@@ -378,14 +381,14 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 100
-    nRep = 100
-    indexData = 34
-    # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO']
-    methods = ['IMFCM_PSO2']
-    # inicio = time.time()
+    mc = 3
+    nRep = 10
+    indexData = 35
+    # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO', 'IMFCM_PSO2']
+    methods = ['IMFCM']
+    inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m)
         # experiment_parM(indexData, mc, nRep, m, [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5])
-    # fim = time.time()
-    # print(fim - inicio)
+    fim = time.time()
+    print(fim - inicio)

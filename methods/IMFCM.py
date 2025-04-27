@@ -120,7 +120,7 @@ def update_distances(data, prototypes, pesos, parAlpha):
         weighted_sum = np.sum(weight_factors[:, i, :] * (data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]) ** 2.0, axis=2)
 
         # Combine the distance and weighted sum
-        D[i] = parAlpha*distance + (1.0/parAlpha)*weighted_sum
+        D[i] = (1.0/parAlpha)*distance + parAlpha*weighted_sum
 
     return D
 

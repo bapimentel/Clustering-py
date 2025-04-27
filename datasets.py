@@ -766,6 +766,42 @@ def selectDataset(id):
         # Retornando valores principais
         return [synthetic, data_ref, nClusters, "Cada classe com duas distribuições de Gumbel para X e Normal para Y"]
     
+    elif id == 35:  # Apenas Normal 3D esferas
+        # Definição do número de pontos por classe
+        n1, n2, n3 = 100, 100, 100
+        n = n1 + n2 + n3
+        nClusters = 3
+        
+        # Gerando os dados para cada classe
+        x1 = np.random.beta(0.2, 0.2, n1)
+        y1 = np.random.normal(0, 0.03, n1)
+        z1 = np.random.beta(0.2, 0.2, n1)
+        
+        x2 = 0.15 + np.random.beta(0.2, 0.2, n2)
+        y2 = -0.15 + np.random.normal(0, 0.03, n2)
+        z2 = 0.15 + np.random.beta(0.2, 0.2, n2)
+        
+        x3 = 0.85 + np.random.normal(0, 0.05, n3)
+        y3 = -0.5 + np.random.beta(2, 7, n3)
+        z3 = 0.85 + np.random.normal(0, 0.05, n3)
+        
+        # Concatenando os dados
+        class1 = np.column_stack((x1, y1, z1))
+        class2 = np.column_stack((x2, y2, z2))
+        class3 = np.column_stack((x3, y3, z3))
+        
+        synthetic = np.vstack((class1, class2, class3))
+        
+        # Criando referência de classes
+        data_ref = np.concatenate([
+            np.full(n1, 0),
+            np.full(n2, 1),
+            np.full(n3, 2)
+        ])
+        
+        # Retornando valores principais
+        return [synthetic, data_ref, nClusters, "Beta + Normal (3D)"]
+    
 def normalize(dataset):
     nRows = dataset.shape[0]
     nCol = dataset.shape[1]
