@@ -779,11 +779,11 @@ def selectDataset(id):
         
         x2 = 0.15 + np.random.beta(0.2, 0.2, n2)
         y2 = -0.15 + np.random.normal(0, 0.03, n2)
-        z2 = 0.15 + np.random.beta(0.2, 0.2, n2)
+        z2 = 0.0 + np.random.beta(0.2, 0.2, n2)
         
         x3 = 0.85 + np.random.normal(0, 0.05, n3)
-        y3 = -0.5 + np.random.beta(2, 7, n3)
-        z3 = 0.85 + np.random.normal(0, 0.05, n3)
+        y3 = -0.6 + np.random.beta(2, 7, n3)
+        z3 = 0.5 + np.random.normal(0, 0.35, n3)
         
         # Concatenando os dados
         class1 = np.column_stack((x1, y1, z1))

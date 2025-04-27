@@ -9,6 +9,7 @@ import time
 import os
 from itertools import combinations
 from mpl_toolkits.mplot3d import Axes3D
+import cupy
 
 from datasets import selectDataset
 from methods.FCM import FCM
@@ -52,7 +53,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
         elif method=='FCM_WD':
             resp = FCM_WD(dataset, centers, parM)
         elif method=='IMFCM':
-            resp = IMFCM_g(dataset, centers, parM)
+            resp = IMFCM(dataset, centers, parM)
         elif method=='IMFCM_PSO':
              resp = IMFCM_PSO(dataset, centers)
         elif method=='IMFCM_PSO2':
@@ -141,6 +142,10 @@ def experiment(indexData, mc, nRep, method):
 
         L = result['bestL']
         U = result['bestM']
+        
+        # Ensure L and ref are numpy arrays
+        L = L.get() if isinstance(L, cupy.ndarray) else L
+        ref = ref.get() if isinstance(ref, cupy.ndarray) else ref
 
         metrics = calculate_accuracy(L, ref, U, dataset)
         metrics = metrics + [result['Jmin']] + [result['bestPar']]
@@ -381,11 +386,11 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 3
-    nRep = 10
+    mc = 1
+    nRep = 100
     indexData = 35
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO', 'IMFCM_PSO2']
-    methods = ['IMFCM']
+    methods = ['FCM_D']
     inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m)
