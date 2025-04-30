@@ -170,7 +170,7 @@ def experiment(indexData, mc, nRep, method):
     
     if method=='IMFCM' and mc==1: print(result['indices'])
     
-    save_metrics_to_file(indexData, method, results_list)
+    # save_metrics_to_file(indexData, method, results_list)
 
     mean_ari = np.mean(ari_scores)
     sd_ari = np.std(ari_scores)
@@ -285,6 +285,7 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
 
 
 def plot_scatter(synthetic, data_ref):
+    sns.set_style("darkgrid")  # Aplica estilo consistente
     feature_names = [f"Feature {i+1}" for i in range(synthetic.shape[1])]
     num_features = synthetic.shape[1]
     
@@ -386,9 +387,9 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 100
-    nRep = 100
-    indexData = 36
+    mc = 1
+    nRep = 1
+    indexData = 37
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO', 'IMFCM_PSO2']
     methods = ['FCM_WD']
     inicio = time.time()
