@@ -286,7 +286,7 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
 
 def plot_scatter(synthetic, data_ref):
     sns.set_style("darkgrid")  # Aplica estilo consistente
-    feature_names = [f"Feature {i+1}" for i in range(synthetic.shape[1])]
+    feature_names = [f"Variable {i+1}" for i in range(synthetic.shape[1])]
     num_features = synthetic.shape[1]
     
     unique_labels = np.unique(data_ref)
@@ -306,7 +306,7 @@ def plot_scatter(synthetic, data_ref):
         ax3d.set_xlabel(feature_names[0])
         ax3d.set_ylabel(feature_names[1])
         ax3d.set_zlabel(feature_names[2])
-        ax3d.set_title("3D Scatter Plot")
+        # ax3d.set_title("3D Scatter Plot")
         
         # Gera todas as combinações possíveis de pares de variáveis para 2D
         pairs = list(combinations(range(num_features), 2))
@@ -324,11 +324,11 @@ def plot_scatter(synthetic, data_ref):
             handles, labels = scatter.get_legend_handles_labels()
             if labels:
                 labels = [str(int(float(label)) + 1) for label in labels]
-                ax.legend(handles, labels, title="Clusters")
+                ax.legend(handles, labels, title="Classes")
             
             ax.set_xlabel(feature_names[x_idx])
             ax.set_ylabel(feature_names[y_idx])
-            ax.set_title(f"Scatter Plot: {feature_names[x_idx]} vs {feature_names[y_idx]}")
+            # ax.set_title(f"Scatter Plot: {feature_names[x_idx]} vs {feature_names[y_idx]}")
             ax.grid(True, linestyle="--", alpha=0.6)
         
         plt.tight_layout()
@@ -360,11 +360,11 @@ def plot_scatter(synthetic, data_ref):
         handles, labels = scatter.get_legend_handles_labels()
         if labels:
             labels = [str(int(float(label)) + 1) for label in labels]
-            ax.legend(handles, labels, title="Clusters")
+            ax.legend(handles, labels, title="Classes")
 
         ax.set_xlabel(feature_names[x_idx])
         ax.set_ylabel(feature_names[y_idx])
-        ax.set_title(f"Scatter Plot: {feature_names[x_idx]} vs {feature_names[y_idx]}")
+        # ax.set_title(f"Scatter Plot: {feature_names[x_idx]} vs {feature_names[y_idx]}")
         ax.grid(True, linestyle="--", alpha=0.6)
 
     for ax in axes[num_plots:]:
@@ -389,9 +389,9 @@ def save_metrics_to_file(indexData, method, results_list):
 if __name__ == "__main__":
     mc = 1
     nRep = 1
-    indexData = 37
+    indexData = 38
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO', 'IMFCM_PSO2']
-    methods = ['FCM_WD']
+    methods = ['IMFCM']
     inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m)

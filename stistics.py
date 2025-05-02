@@ -137,7 +137,7 @@ def print_latex_tables(estatisticas, methods, dataset):
 
 
 
-dataset = '37'
+dataset = '38'
 methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
 metricas_desejadas = {"ARI", "NMI", "FR"}
 resultados = coletar_txt(dataset, methods, metricas_desejadas)
