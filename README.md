@@ -103,7 +103,41 @@ if __name__ == "__main__":
 
 ---
 
+
 ## 🧪 Experiments
+
+
+### 🧠 Implemented Clustering Methods
+
+The following clustering methods are implemented in the `methods/` directory:
+
+| Method Name      | Description                                                             |
+|------------------|-------------------------------------------------------------------------|
+| FCM            | Fuzzy C-Means algorithm.                                                |
+| FCM_D          | FCM with weighted distance by cluster and variable.                     |
+| FCM_S          | FCM with weighted distance by variable.                                 |
+| FCM_MFCM       | Combination of FCM and MFCM.                                            |
+| FCM_WD         | FCM using Weighted Distance and Membership degree.                      |
+| GK             | Gustafson and Kessel algorithm.                                         |
+| IMFCM          | Improved FCM – main method proposed in the project.                     |
+| KMeans         | Standard K-Means algorithm (hard clustering baseline).                  |
+| MFCM           | Multivariate Fuzzy C-Means algorithm.                                   |
+
+The reference of each clustering method is given as follows:
+
+| Method       | Reference                                                                                                              |
+|------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `KMeans`         | MacQueen, J. (1967, January). Some methods for classification and analysis of multivariate observations. In Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability, Volume 1: Statistics (Vol. 5, pp. 281-298). University of California press.                                                                |
+| `GK`             | Gustafson, D. E., & Kessel, W. C. (1979). Fuzzy clustering with a fuzzy covariance matrix. *IEEE Conference on Decision and Control*. [[Link]](https://ieeexplore.ieee.org/abstract/document/4046215) |
+| `FCM`            | Bezdek, J. C., Ehrlich, R., & Full, W. (1984). FCM: The fuzzy c-means clustering algorithm. *Computers & Geosciences, 10*(2–3), 191–203. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/0098300484900207) |
+| `FCM_D`          |  de Carvalho, F. D. A., Tenório, C. P., & Junior, N. L. C. (2006). Partitional fuzzy clustering methods based on adaptive quadratic distances. Fuzzy Sets and Systems, 157(21), 2833-2857. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S0165011406002557) |
+| `FCM_S`          |  de Carvalho, F. D. A., Tenório, C. P., & Junior, N. L. C. (2006). Partitional fuzzy clustering methods based on adaptive quadratic distances. Fuzzy Sets and Systems, 157(21), 2833-2857. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S0165011406002557) |
+| `MFCM`           |  Pimentel, B. A., & De Souza, R. M. (2013). A multivariate fuzzy c-means method. Applied Soft Computing, 13(4), 1592-1607. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S1568494612005686) |
+| `FCM_MFCM`       | Pimentel, B. A., & Costa, J. C. S. (2022, July). A hybrid algorithm for fuzzy clustering based on global and local membership degree. In 2022 International Joint Conference on Neural Networks (IJCNN) (pp. 1-8). IEEE. [[Link]](https://ieeexplore.ieee.org/abstract/document/9892394) |
+| `FCM_WD`         |  Pimentel, B. A., de Amorim Silva, R., & Costa, J. C. S. (2022). Fuzzy C-means clustering algorithms with weighted membership and distance. International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, 30(04), 567-594. [[Link]](https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143) |
+| `IMFCM`          | Improved FCM – main method proposed in this project. (2025). In preparation.                                                                 |
+
+
 
 Experiments are designed to:
 
@@ -127,7 +161,47 @@ All metrics are computed via `metrics.py`, and summarized using helper functions
 
 ---
 
+
 ## 📈 Results
+
+The `results/` directory contains the outputs generated from each experiment. It is organized by dataset ID and experiment type:
+
+### 📂 Folder Structure
+
+Each folder corresponds to a specific dataset or experiment type:
+
+```
+results/
+├── 31/              # Standard experiment for dataset 31
+├── 31_m/            # Parameter variation experiment (m variation) for dataset 31
+├── 32/
+├── 32_m/
+├── ...
+├── PSO2/            # Results of experiments using IMFCM_PSO2 method
+├── Normalizado/     # Possibly for normalized datasets or preprocessed results
+├── 27.png           # Synthetic dataset visualization
+├── 28.png
+...
+```
+
+### 🗂️ Folder Types
+
+- **`XX/`**: Regular experiments using dataset `XX` with default or fixed fuzzifier values.
+- **`XX_m/`**: Experiments that explore different values of the fuzzifier parameter \( m \), using the same dataset `XX`.
+- **`.png` files**: Plots of synthetic datasets (2D or 3D scatter plots) to visualize the data distribution and cluster formation.
+
+### 📝 Contents of Each Folder
+
+Each dataset folder typically contains:
+
+- `IMFCM.txt`, `FCM.txt`, etc.: Metric results (e.g., ARI, NMI, Silhouette) for each method tested.
+- `summary.txt` or similar: Aggregated metrics (mean, std) across multiple runs.
+- For `_m/` folders: Results of parameter variation experiments, analyzing the impact of different \( m \) values.
+
+These results allow comparative evaluation of clustering performance across algorithms and fuzzifier configurations. They also support sensitivity analysis for parameter tuning in fuzzy clustering.
+
+For visual inspection, the generated `.png` files help to illustrate the complexity or separability of synthetic datasets used in the experiments.
+
 
 Results are saved as `.csv` or `.txt` files inside the `results/` directory. You can analyze and visualize them using the provided `report.ipynb` notebook.
 
