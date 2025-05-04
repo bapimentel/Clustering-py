@@ -16,6 +16,7 @@
 - [Usage](#-usage)
 - [Experiments](#-experiments)
 - [Implemented Methods](#-implemented-clustering-methods)
+- [Datasets](#-datasets-loader-datasetspy)
 - [Results](#-results)
 - [Statistical Analysis and Visualization](#-statistical-analysis-and-visualization)
 - [Citing](#-citing)
@@ -175,8 +176,6 @@ At the end of each experiment:
 💡 You can run the experiment using the default `m=2.0` or test multiple `m` values using `experiment_parM()`. See [Usage](#-usage) for code examples.
 
 
-Experiments are conducted by varying the fuzzifier value \( m \), executing multiple repetitions, and collecting quality metrics for analysis.
-
 ---
 
 ## 🧠 Implemented Clustering Methods
@@ -192,6 +191,49 @@ Experiments are conducted by varying the fuzzifier value \( m \), executing mult
 | `FCM_WD`         | FCM using Weighted Distance and Membership degree. Wu, D., Cao, X., & Li, J. (2022). *Fuzzy C-means clustering algorithms with weighted membership and distance*. International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, 30(6), 895–912. [[Link]](https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143) |
 | `IMFCM`          | Improved FCM – main method proposed in this project. (2025). In preparation.                                                                 |
 | `KMeans`         | Standard K-Means algorithm (hard clustering baseline). MacQueen, J. (1967). *Some methods for classification and analysis of multivariate observations*. Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability, 1, 281–297. [[Link]](https://projecteuclid.org/euclid.bsmsp/1200512992) |
+
+---
+
+## 📂 Datasets Loader (`datasets.py`)
+
+The `datasets.py` module handles the selection and loading of both real-world and synthetic datasets used throughout the experiments.
+
+### 🔍 Function: `selectDataset(id)`
+
+This function loads a dataset based on a numeric identifier. It returns a list containing:
+
+- `X`: the unlabeled dataset as a NumPy array
+- `y`: the reference labels (ground truth)
+- `nClusters`: the number of expected clusters in the data
+- `name`: the name/description of the dataset
+- *(Optional)* `params`: for synthetic datasets, the parameters used in data generation
+
+### 📚 Dataset Categories
+
+- **Real-world datasets** (IDs 1–22): Collected from UCI, OpenML, or domain-specific repositories. Examples include Iris, Wine, Sonar, Heart, and more.
+- **Synthetic datasets** (IDs 23–38): Programmatically generated with known structures such as:
+  - Gaussian mixtures (2D/3D)
+  - Beta, Arcsine, and Gumbel distributions
+  - Exponential, spherical, and elliptical arrangements
+  - Controlled class overlaps and variance
+
+### 🛠️ Normalization Utilities
+
+- `normalize()`: Applies z-score normalization to each column
+- `normalize2()`: Applies min-max normalization per column
+
+> These are not applied by default but can be enabled for preprocessing by uncommenting the relevant lines inside `selectDataset()`.
+
+### 🧪 Example:
+
+```python
+from datasets import selectDataset
+
+X, y, n_clusters, name = selectDataset(14)[:4]
+print(f"Loaded {name} with {n_clusters} clusters and shape: {X.shape}")
+```
+
+This setup makes it easy to inject new datasets or simulate distributions for controlled testing of clustering algorithms.
 
 ---
 
