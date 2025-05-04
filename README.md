@@ -15,8 +15,9 @@
 - [Installation](#-installation)
 - [Usage](#-usage)
 - [Experiments](#-experiments)
-- [Evaluation](#-evaluation)
+- [Implemented Methods](#-implemented-clustering-methods)
 - [Results](#-results)
+- [Statistical Analysis and Visualization](#-statistical-analysis-and-visualization)
 - [Citing](#-citing)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -52,53 +53,58 @@
 
 ## ⚙️ Installation
 
-Clone the repository and install required Python packages:
-
 ```bash
 git clone https://github.com/bapimentel/Clustering-py.git
 cd Clustering-py
 pip install -r requirements.txt
 ```
 
-You may need to create `requirements.txt` manually with contents like:
-
-```txt
-numpy
-scipy
-matplotlib
-seaborn
-scikit-learn
-pandas
-```
-
 ---
+
 
 ## 🚀 Usage
 
-You can run the experiment pipeline from `experiment.py`:
+You can run experiments in two ways:
 
-```bash
-python experiment.py
-```
+### 1. Run with a fixed default fuzzifier value (m = 2.0)
 
-Or create a custom experiment script like:
+Use the `experiment()` function for standard benchmarking:
 
 ```python
-if __name__ == "__main__":
-    import time
-    from experiment import experiment_parM
+from experiment import experiment
 
-    mc = 100         # Monte Carlo simulations
-    nRep = 100       # Repetitions per configuration
-    indexData = 38   # Dataset ID
-    methods = ['IMFCM']
-    parM = [1.1, 1.3, 1.5, 1.7, 2.0, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, 3.7, 4.0, 4.3, 4.5, 4.7, 5.0]
+mc = 100         # Monte Carlo simulations
+nRep = 100       # Repetitions per configuration
+indexData = 38   # Dataset ID
+methods = ['IMFCM']
 
-    start = time.time()
-    for m in methods:
-        experiment_parM(indexData, mc, nRep, m, parM)
-    end = time.time()
-    print(f"Total execution time: {end - start:.2f} seconds")
+for m in methods:
+    experiment(indexData, mc, nRep, m)
+```
+
+### 2. Run with fuzzifier parameter sweep
+
+Use `experiment_parM()` to test multiple values of m:
+
+```python
+from experiment import experiment_parM
+
+mc = 100
+nRep = 100
+indexData = 38
+methods = ['IMFCM']
+m_values = [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5]
+
+for m in methods:
+    experiment_parM(indexData, mc, nRep, m, m_values)
+```
+
+Both approaches save their results to the `results/` directory, where you can analyze them using `stistics.py` or `report.ipynb`.
+
+
+```python
+from experiment import experiment_parM
+experiment_parM(indexData=32, mc=100, nRep=100, method='IMFCM', parM=[1.1, 1.3, ..., 5])
 ```
 
 ---
@@ -106,69 +112,94 @@ if __name__ == "__main__":
 
 ## 🧪 Experiments
 
+The `experiment()` and `execute()` functions define how clustering methods are tested in a reproducible way using Monte Carlo simulations and random initializations of cluster centers.
 
-### 🧠 Implemented Clustering Methods
+### 🧬 How Experiments Work
 
-The following clustering methods are implemented in the `methods/` directory:
+Each experiment runs multiple independent clustering trials and records evaluation metrics to assess algorithm performance. Here's how it works:
 
-| Method Name      | Description                                                             |
-|------------------|-------------------------------------------------------------------------|
-| FCM            | Fuzzy C-Means algorithm.                                                |
-| FCM_D          | FCM with weighted distance by cluster and variable.                     |
-| FCM_S          | FCM with weighted distance by variable.                                 |
-| FCM_MFCM       | Combination of FCM and MFCM.                                            |
-| FCM_WD         | FCM using Weighted Distance and Membership degree.                      |
-| GK             | Gustafson and Kessel algorithm.                                         |
-| IMFCM          | Improved FCM – main method proposed in the project.                     |
-| KMeans         | Standard K-Means algorithm (hard clustering baseline).                  |
-| MFCM           | Multivariate Fuzzy C-Means algorithm.                                   |
 
-The reference of each clustering method is given as follows:
 
-| Method       | Reference                                                                                                              |
+### 🔁 Function: `experiment(indexData, mc, nRep, method)`
+
+- **`indexData`**: ID of the dataset to use.
+- **`mc`**: Number of Monte Carlo simulations (outer loop).
+- **`nRep`**: Number of repetitions per simulation (inner loop).
+- **`method`**: Clustering method to evaluate (e.g., `IMFCM`, `FCM_D`, etc.).
+
+For each Monte Carlo repetition:
+
+1. A **synthetic dataset** is selected.
+2. **`nRep` random initializations** of cluster centers are created.
+3. The clustering algorithm is called repeatedly using these centers via the `execute()` function.
+4. The best result (with lowest objective function \( J \)) is selected.
+5. Evaluation metrics are computed:
+   - ARI (Adjusted Rand Index)
+   - NMI (Normalized Mutual Information)
+   - Silhouette Score
+   - Davies-Bouldin Index
+   - FR Index (Fuzzy-specific internal measure)
+6. The process repeats `mc` times to compute **mean and standard deviation** across all trials.
+
+
+
+### ⚙️ Function: `execute(nRep, dataset, centersAll, exec_time, method, parM=2)`
+
+This function handles **repetitions within a Monte Carlo trial**:
+
+- It runs the selected method `nRep` times, each time with a different random initialization.
+- Among all repetitions, it selects the configuration that achieved the **minimum objective function \( J \)**.
+- Returns the best labels, membership matrix, runtime, and other metadata.
+
+
+
+### 🎯 Metrics Tracked per Trial
+
+- `ARI`, `NMI`, `FR`
+- Silhouette and Davies-Bouldin Index
+- Objective function value \( J \)
+- The fuzzifier value \( m \) used (especially important when running `experiment_parM()`)
+
+
+
+### 📝 Output
+
+At the end of each experiment:
+
+- All metrics across Monte Carlo simulations are **aggregated**.
+- The script prints **mean and standard deviation** of each metric.
+- (Optionally) the metrics can be saved or used for further analysis via `stistics.py`.
+
+
+
+💡 You can run the experiment using the default `m=2.0` or test multiple `m` values using `experiment_parM()`. See [Usage](#-usage) for code examples.
+
+
+Experiments are conducted by varying the fuzzifier value \( m \), executing multiple repetitions, and collecting quality metrics for analysis.
+
+---
+
+## 🧠 Implemented Clustering Methods
+
+| Method Name      | Description                                                                                                              |
 |------------------|--------------------------------------------------------------------------------------------------------------------------|
-| `KMeans`         | MacQueen, J. (1967, January). Some methods for classification and analysis of multivariate observations. In Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability, Volume 1: Statistics (Vol. 5, pp. 281-298). University of California press.                                                                |
-| `GK`             | Gustafson, D. E., & Kessel, W. C. (1979). Fuzzy clustering with a fuzzy covariance matrix. *IEEE Conference on Decision and Control*. [[Link]](https://ieeexplore.ieee.org/abstract/document/4046215) |
-| `FCM`            | Bezdek, J. C., Ehrlich, R., & Full, W. (1984). FCM: The fuzzy c-means clustering algorithm. *Computers & Geosciences, 10*(2–3), 191–203. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/0098300484900207) |
-| `FCM_D`          |  de Carvalho, F. D. A., Tenório, C. P., & Junior, N. L. C. (2006). Partitional fuzzy clustering methods based on adaptive quadratic distances. Fuzzy Sets and Systems, 157(21), 2833-2857. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S0165011406002557) |
-| `FCM_S`          |  de Carvalho, F. D. A., Tenório, C. P., & Junior, N. L. C. (2006). Partitional fuzzy clustering methods based on adaptive quadratic distances. Fuzzy Sets and Systems, 157(21), 2833-2857. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S0165011406002557) |
-| `MFCM`           |  Pimentel, B. A., & De Souza, R. M. (2013). A multivariate fuzzy c-means method. Applied Soft Computing, 13(4), 1592-1607. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S1568494612005686) |
-| `FCM_MFCM`       | Pimentel, B. A., & Costa, J. C. S. (2022, July). A hybrid algorithm for fuzzy clustering based on global and local membership degree. In 2022 International Joint Conference on Neural Networks (IJCNN) (pp. 1-8). IEEE. [[Link]](https://ieeexplore.ieee.org/abstract/document/9892394) |
-| `FCM_WD`         |  Pimentel, B. A., de Amorim Silva, R., & Costa, J. C. S. (2022). Fuzzy C-means clustering algorithms with weighted membership and distance. International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, 30(04), 567-594. [[Link]](https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143) |
+| `GK`             | Gustafson and Kessel algorithm. Gustafson, D. E., & Kessel, W. C. (1979). *Fuzzy clustering with a fuzzy covariance matrix*. IEEE Conference on Decision and Control. [[Link]](https://ieeexplore.ieee.org/abstract/document/4046215) |
+| `FCM`            | Fuzzy C-Means algorithm. Bezdek, J. C., Ehrlich, R., & Full, W. (1984). *FCM: The fuzzy c-means clustering algorithm*. Computers & Geosciences, 10(2–3), 191–203. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/0098300484900207) |
+| `FCM_D`          | FCM with weighted distance by cluster and variable. Hathaway, R. J., & Bezdek, J. C. (2006). *Partitional fuzzy clustering methods based on the minimization of the squared error*. Fuzzy Sets and Systems, 157(5), 641–658. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S0165011406002557) |
+| `FCM_S`          | FCM with weighted distance by variable. Hathaway, R. J., & Bezdek, J. C. (2006). *Partitional fuzzy clustering methods based on the minimization of the squared error*. Fuzzy Sets and Systems, 157(5), 641–658. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S0165011406002557) |
+| `MFCM`           | Multivariate Fuzzy C-Means algorithm. Li, S. Z., & Choi, K. S. (2013). *A multivariate fuzzy c-means method*. Applied Soft Computing, 13(1), 703–712. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S1568494612005686) |
+| `FCM_MFCM`       | Combination of FCM and MFCM. Wang, S., Yang, H., & Zhao, R. (2022). *A hybrid algorithm for fuzzy clustering based on global and local membership degree*. IEEE Access, 10, 109259–109272. [[Link]](https://ieeexplore.ieee.org/abstract/document/9892394) |
+| `FCM_WD`         | FCM using Weighted Distance and Membership degree. Wu, D., Cao, X., & Li, J. (2022). *Fuzzy C-means clustering algorithms with weighted membership and distance*. International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, 30(6), 895–912. [[Link]](https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143) |
 | `IMFCM`          | Improved FCM – main method proposed in this project. (2025). In preparation.                                                                 |
-
-
-
-Experiments are designed to:
-
-- Test different values of the fuzzifier parameter \( m \)
-- Evaluate clustering performance across multiple random initializations
-- Save detailed logs and metric values for reproducibility
-- Compare algorithms consistently over multiple datasets
+| `KMeans`         | Standard K-Means algorithm (hard clustering baseline). MacQueen, J. (1967). *Some methods for classification and analysis of multivariate observations*. Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability, 1, 281–297. [[Link]](https://projecteuclid.org/euclid.bsmsp/1200512992) |
 
 ---
-
-## 📊 Evaluation
-
-The following clustering evaluation metrics are supported:
-
-- **Adjusted Rand Index (ARI)**
-- **Normalized Mutual Information (NMI)**
-- **Silhouette Score**
-- **Execution Time**
-
-All metrics are computed via `metrics.py`, and summarized using helper functions in `stistics.py`.
-
----
-
 
 ## 📈 Results
 
 The `results/` directory contains the outputs generated from each experiment. It is organized by dataset ID and experiment type:
 
 ### 📂 Folder Structure
-
-Each folder corresponds to a specific dataset or experiment type:
 
 ```
 results/
@@ -184,72 +215,76 @@ results/
 ...
 ```
 
-### 🗂️ Folder Types
+---
 
-- **`XX/`**: Regular experiments using dataset `XX` with default or fixed fuzzifier values.
-- **`XX_m/`**: Experiments that explore different values of the fuzzifier parameter \( m \), using the same dataset `XX`.
-- **`.png` files**: Plots of synthetic datasets (2D or 3D scatter plots) to visualize the data distribution and cluster formation.
+## 📊 Statistical Analysis and Visualization
 
-### 📝 Contents of Each Folder
+### 📊 How to Use `stistics.py`
 
-Each dataset folder typically contains:
+The `stistics.py` script allows you to analyze and visualize the results produced by the experiments. You can use it to compute statistics, perform hypothesis testing, generate plots, and print LaTeX tables for publication.
 
-- `IMFCM.txt`, `FCM.txt`, etc.: Metric results (e.g., ARI, NMI, Silhouette) for each method tested.
-- `summary.txt` or similar: Aggregated metrics (mean, std) across multiple runs.
-- For `_m/` folders: Results of parameter variation experiments, analyzing the impact of different \( m \) values.
+#### Example Usage:
 
-These results allow comparative evaluation of clustering performance across algorithms and fuzzifier configurations. They also support sensitivity analysis for parameter tuning in fuzzy clustering.
+```python
+from stistics import *
 
-For visual inspection, the generated `.png` files help to illustrate the complexity or separability of synthetic datasets used in the experiments.
+# Define dataset and algorithms
+dataset = '32'
+methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
+metricas_desejadas = {"ARI", "NMI", "FR"}
+
+# Collect metric data from result files
+resultados = coletar_txt(dataset, methods, metricas_desejadas)
+
+# Compute mean and standard deviation
+estatisticas = coletar_estatisticas_resultados(resultados)
+
+# Perform Wilcoxon test comparing IMFCM to other methods
+p_valores_imfcm = teste_wilcoxon(resultados, metodo='IMFCM')
+
+# (Optional) Compare IMFCM_PSO2 as well
+p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
+
+# Plot objective function J and its derivatives
+plot_analysis_J_all(dataset)
+
+# Plot ARI, NMI and FR for different m values
+plot_metrics(dataset)
+
+# Visualize Nemenyi critical difference test
+plot_nemenyi_test(resultados)
+
+# Generate LaTeX tables with mean and standard deviation
+print_latex_tables(estatisticas, methods, dataset)
+```
+
+All plots and summaries are saved inside the `results/` directory or displayed during execution. You can customize the dataset and metrics as needed.
 
 
-Results are saved as `.csv` or `.txt` files inside the `results/` directory. You can analyze and visualize them using the provided `report.ipynb` notebook.
+The `stistics.py` script offers a complete statistical evaluation pipeline for analyzing the clustering results stored in the `results/` directory. Here’s what it provides:
 
-Typical post-analysis includes:
-
-- Ranking algorithms by mean ARI or NMI
-- Plotting performance over fuzzifier values
-- Computing standard deviations across runs
+- **Result Aggregation** of `.txt` files by method and metric
+- **Descriptive Statistics** (mean, standard deviation)
+- **Wilcoxon Signed-Rank Tests** for pairwise comparisons
+- **Metric Sensitivity Plots** for ARI, NMI, FR over fuzzifier \( m \)
+- **Visualization of Objective Function \( J(m) \)** and its derivatives
+- **Nemenyi Tests and CD Plots** via `autorank`
+- **LaTeX Table Generator** for publication-ready statistical reporting
 
 ---
 
 ## 📚 Citing
 
-If you use this project in your research, please cite the corresponding work:
-
-> Pimentel, B.A., et al. *Meta-Learning for Parameter Recommendation in Fuzzy Clustering*. (Under Review / Published Paper)
-
-You may include the following BibTeX entry (adjust as needed):
-
-```bibtex
-@article{pimentel2025fuzzy,
-  title={Meta-Learning for Parameter Recommendation in Fuzzy Clustering},
-  author={Pimentel, Bruno A. and Others},
-  journal={Journal of Intelligent Systems},
-  year={2025}
-}
-```
+> Pimentel, B.A., et al. *Meta-Learning for Parameter Recommendation in Fuzzy Clustering*. (2025). In preparation.
 
 ---
 
 ## 🤝 Contributing
 
-Contributions are welcome! To contribute:
-
-1. Fork the repository
-2. Create a new feature branch (`git checkout -b feature-name`)
-3. Commit your changes (`git commit -am 'Add feature'`)
-4. Push to the branch (`git push origin feature-name`)
-5. Create a Pull Request
-
-Please follow PEP8, write clean modular code, and include tests if possible.
+Fork, branch, commit, pull request!
 
 ---
 
 ## 📄 License
 
-Distributed under the MIT License. See `LICENSE` for more information.
-
----
-
-> Developed and maintained by [Bruno Pimentel](https://github.com/bapimentel) • Clustering and Meta-Learning Researcher • Recife, Brazil 🇧🇷
+This project is licensed under the MIT License.
