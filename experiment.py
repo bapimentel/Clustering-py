@@ -8,8 +8,7 @@ import random
 import time
 import os
 from itertools import combinations
-from mpl_toolkits.mplot3d import Axes3D
-import cupy
+
 
 from datasets import selectDataset
 from methods.FCM import FCM
@@ -18,9 +17,6 @@ from methods.FCM_D import FCM_D
 from methods.FCM_S import FCM_S
 from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
-from methods.IMFCM_g import IMFCM_g
-from methods.IMFCM_PSO import IMFCM_PSO
-from methods.IMFCM_PSO2 import IMFCM_PSO2
 from methods.GK import GK
 from methods.FCM_MFCM import FCM_MFCM
 
@@ -54,10 +50,6 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = FCM_WD(dataset, centers, parM)
         elif method=='IMFCM':
             resp = IMFCM(dataset, centers, parM)
-        elif method=='IMFCM_PSO':
-             resp = IMFCM_PSO(dataset, centers)
-        elif method=='IMFCM_PSO2':
-             resp = IMFCM_PSO2(dataset, centers)
         elif method=='GK':
             resp = GK(dataset, centers, parM)
         elif method=='FCM_MFCM':
@@ -70,9 +62,9 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
         if (Jmin > J):
             Jmin = J
             best_resp = resp
-            if method=='IMFCM' or method=='IMFCM_PSO':
+            if method=='IMFCM':
                 indices = resp[5]
-            if method=='IMFCM_PSO' or method=='IMFCM_PSO2':
+            if method=='IMFCM_PSO':
                 bestPar = resp[6]
             # Jmin = J
             # bestL = L_resp
@@ -143,9 +135,6 @@ def experiment(indexData, mc, nRep, method):
         L = result['bestL']
         U = result['bestM']
         
-        # Ensure L and ref are numpy arrays
-        L = L.get() if isinstance(L, cupy.ndarray) else L
-        ref = ref.get() if isinstance(ref, cupy.ndarray) else ref
 
         metrics = calculate_accuracy(L, ref, U, dataset)
         metrics = metrics + [result['Jmin']] + [result['bestPar']]
@@ -387,14 +376,14 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 100
-    nRep = 100
-    indexData = 38
+    mc = 1
+    nRep = 1
+    indexData = 31
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO', 'IMFCM_PSO2']
     methods = ['IMFCM']
     inicio = time.time()
     for m in methods:
-        # experiment(indexData, mc, nRep, m)
-        experiment_parM(indexData, mc, nRep, m, [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5])
+        experiment(indexData, mc, nRep, m)
+        # experiment_parM(indexData, mc, nRep, m, [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5])
     fim = time.time()
     print(fim - inicio)

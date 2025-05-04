@@ -80,7 +80,7 @@ def teste_wilcoxon(resultados, metodo='IMFCM'):
     return p_valores_metricas
 
 
-def plot_analysis_J(dataset):
+def plot_analysis_J3(dataset):
     """
     Analyzes and plots the objective function J and its second derivative with respect to m,
     highlighting the point two steps before the maximum value of the first derivative dJ/dm.
@@ -103,6 +103,7 @@ def plot_analysis_J(dataset):
     # Compute first and second derivatives of J
     df_sorted["dJ/dm"] = np.gradient(df_sorted["J"].values, df_sorted["m"].values)
     df_sorted["d2J/dm2"] = np.gradient(df_sorted["dJ/dm"].values, df_sorted["m"].values)
+    df_sorted["d3J/dm3"] = np.gradient(df_sorted["d2J/dm2"].values, df_sorted["m"].values)
 
     # Find index of the maximum of the first derivative
     peak_derivative_index = df_sorted["d2J/dm2"].idxmax()
@@ -112,10 +113,11 @@ def plot_analysis_J(dataset):
     if peak_pos >= 2:
         before_peak_index = df_sorted.index[peak_pos - 1]
         highlight_m = df_sorted.loc[before_peak_index, "m"]
-        highlight_d2 = df_sorted.loc[before_peak_index, "d2J/dm2"]
+        # highlight_d2 = df_sorted.loc[before_peak_index, "d2J/dm2"]
+        highlight_d3 = df_sorted.loc[before_peak_index, "d3J/dm3"]
         m_text = f"$m = {highlight_m}$"
     else:
-        highlight_m, highlight_d2, m_text = None, None, "No point available"
+        highlight_m, highlight_d3, m_text = None, None, "No point available"
 
     # Plot
     fig, ax1 = plt.subplots(figsize=(12, 6))
@@ -130,21 +132,83 @@ def plot_analysis_J(dataset):
 
     # Plot second derivative on secondary axis
     ax2 = ax1.twinx()
-    ax2.plot(df_sorted["m"], df_sorted["d2J/dm2"], marker='s', color='purple', linestyle='-.', label='Second derivative $d^2J/dm^2$')
-    ax2.set_ylabel("Second derivative $d^2J/dm^2$", color='purple', fontsize=14)
+    ax2.plot(df_sorted["m"], df_sorted["d3J/dm3"], marker='s', color='purple', linestyle='-.', label='Second derivative $d^2J/dm^2$')
+    ax2.set_ylabel("Second derivative $d^3J/dm^3$", color='purple', fontsize=14)
     ax2.tick_params(axis='y', labelcolor='purple', labelsize=12)
 
     # Highlight point before the peak of first derivative
     if highlight_m is not None:
         ax2.axvline(highlight_m, color='green', linestyle=':', label=f'Highlight at $m = {highlight_m}$')
-        ax2.scatter(highlight_m, highlight_d2, color='green', s=120, zorder=5)
-        ax2.text(highlight_m + 0.1, highlight_d2, m_text, fontsize=14, color='green', va='bottom')
+        ax2.scatter(highlight_m, highlight_d3, color='green', s=120, zorder=5)
+        ax2.text(highlight_m + 0.1, highlight_d3, m_text, fontsize=14, color='green', va='bottom')
 
     # plt.title(f"Dataset {dataset} – $J$ and its second derivative\nHighlight two steps before max of $dJ/dm$", fontsize=16)
     fig.tight_layout()
 
     # Save the figure
     save_path = os.path.join(path, "IMFCM_m.png")
+    plt.savefig(save_path, dpi=300)
+    plt.show() 
+    
+    
+    
+    
+def plot_analysis_J_all(dataset):
+    
+    # Load data
+    path = f"results/{dataset}_m"
+    df = pd.read_csv(f"{path}/IMFCM.txt", sep="\t")
+    
+    # Inserção dos valores de m
+    m_values = [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5]
+    df["m"] = m_values
+    
+    # Ordenação e cálculo das derivadas
+    df_sorted = df.sort_values("m")
+    df_sorted["dJ/dm"] = np.gradient(df_sorted["J"].values, df_sorted["m"].values)
+    df_sorted["d2J/dm2"] = np.gradient(df_sorted["dJ/dm"].values, df_sorted["m"].values)
+    df_sorted["d3J/dm3"] = np.gradient(df_sorted["d2J/dm2"].values, df_sorted["m"].values)
+    
+    # Identificação dos máximos das métricas
+    max_ari_m = df_sorted.loc[df_sorted["ARI"].idxmax(), "m"]
+    max_nmi_m = df_sorted.loc[df_sorted["NMI"].idxmax(), "m"]
+    max_fr_m = df_sorted.loc[df_sorted["FR"].idxmax(), "m"]
+    
+    # Plot
+    fig, ax1 = plt.subplots(figsize=(12, 6))
+    
+    # Curva J
+    line_j, = ax1.plot(df_sorted["m"], df_sorted["J"], marker='o', linestyle='-', color='blue', label='Objective function $J$')
+    ax1.set_xlabel("Fuzzifier value $m$", fontsize=14)
+    ax1.set_ylabel("Objective function $J$", color='blue', fontsize=14)
+    ax1.tick_params(axis='y', labelcolor='blue', labelsize=12)
+    ax1.tick_params(axis='x', labelsize=12)
+    ax1.grid(True, linestyle='--', linewidth=0.5)
+    
+    # Eixo secundário para derivadas
+    ax2 = ax1.twinx()
+    line_d1, = ax2.plot(df_sorted["m"], df_sorted["dJ/dm"], marker='x', linestyle='--', color='red', label='First derivative $dJ/dm$')
+    line_d2, = ax2.plot(df_sorted["m"], df_sorted["d2J/dm2"], marker='s', linestyle='-.', color='purple', label='Second derivative $d^2J/dm^2$')
+    line_d3, = ax2.plot(df_sorted["m"], df_sorted["d3J/dm3"], marker='^', linestyle='-', color='brown', label='Third derivative $d^3J/dm^3$')
+    ax2.set_ylabel("Derivatives of $J$", color='black', fontsize=14)
+    ax2.tick_params(axis='y', labelcolor='black', labelsize=12)
+    
+    # Linhas verticais nos pontos máximos das métricas
+    line_ari = ax1.axvline(max_ari_m, color='green', linestyle=':', label=f'Max ARI at $m={max_ari_m}$')
+    line_nmi = ax1.axvline(max_nmi_m, color='orange', linestyle=':', label=f'Max NMI at $m={max_nmi_m}$')
+    line_fr = ax1.axvline(max_fr_m, color='deepskyblue', linestyle=':', label=f'Max FR at $m={max_fr_m}$')
+    
+    # Legenda combinada
+    lines = [line_j, line_d1, line_d2, line_d3, line_ari, line_nmi, line_fr]
+    labels = [line.get_label() for line in lines]
+    ax1.legend(lines, labels, loc='upper right', fontsize=11)
+    
+    # Título e layout
+    plt.title("Objective function $J$, its derivatives, and maximum points of ARI, NMI, FR", fontsize=15)
+    fig.tight_layout()
+    
+    # Save the figure
+    save_path = os.path.join(path, "IMFCM_m_all.png")
     plt.savefig(save_path, dpi=300)
     plt.show()
     
@@ -245,14 +309,14 @@ def print_latex_tables(estatisticas, methods, dataset):
 
 
 
-dataset = '27'
+dataset = '32'
 methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
 metricas_desejadas = {"ARI", "NMI", "FR"}
 resultados = coletar_txt(dataset, methods, metricas_desejadas)
 estatisticas = coletar_estatisticas_resultados(resultados)
 p_valores_imfcm = teste_wilcoxon(resultados, metodo='IMFCM')
-# p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
-plot_analysis_J(dataset)
+p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
+plot_analysis_J_all(dataset)
 plot_metrics(dataset)
 plot_nemenyi_test(resultados)
-print_latex_tables(estatisticas, methods, dataset)
+# print_latex_tables(estatisticas, methods, dataset)
