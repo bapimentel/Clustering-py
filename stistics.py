@@ -144,9 +144,47 @@ def plot_analysis_J(dataset):
     fig.tight_layout()
 
     # Save the figure
-    save_path = os.path.join(path, "IMFCM.png")
+    save_path = os.path.join(path, "IMFCM_m.png")
     plt.savefig(save_path, dpi=300)
     plt.show()
+    
+
+def plot_metrics(dataset):
+    """
+    Plots ARI, NMI, and FR for a given dataset as a function of the fuzzifier parameter m.
+
+    Parameters:
+        dataset (int or str): Identifier used to locate the dataset folder.
+    """
+
+    # Load data
+    path = f"results/{dataset}_m/IMFCM.txt"
+    df = pd.read_csv(path, sep="\t")
+
+    # Define m values
+    m_values = [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5]
+    df["m"] = m_values
+
+    # Create plot
+    plt.figure(figsize=(12, 6))
+    plt.plot(df["m"], df["ARI"], marker='o', label="ARI", color='dodgerblue')
+    plt.plot(df["m"], df["NMI"], marker='s', label="NMI", color='darkorange')
+    plt.plot(df["m"], df["FR"], marker='^', label="FR", color='green', linestyle='--')
+
+    plt.xlabel("Fuzzifier value $m$", fontsize=14)
+    plt.ylabel("Metric value", fontsize=14)
+    plt.title(f"ARI, NMI and FR for dataset {dataset}", fontsize=16)
+    plt.grid(True, linestyle='--', linewidth=0.5)
+    plt.legend(fontsize=12)
+    plt.xticks(fontsize=12)
+    plt.yticks(fontsize=12)
+    plt.tight_layout()
+
+    # Save figure
+    save_path = f"results/{dataset}_m/IMFCM_metrics.png"
+    plt.savefig(save_path, dpi=300)
+    plt.show()
+
 
 
 def consolidar_metrica(resultados, metrica):
@@ -207,7 +245,7 @@ def print_latex_tables(estatisticas, methods, dataset):
 
 
 
-dataset = '32'
+dataset = '27'
 methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
 metricas_desejadas = {"ARI", "NMI", "FR"}
 resultados = coletar_txt(dataset, methods, metricas_desejadas)
@@ -215,5 +253,6 @@ estatisticas = coletar_estatisticas_resultados(resultados)
 p_valores_imfcm = teste_wilcoxon(resultados, metodo='IMFCM')
 # p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
 plot_analysis_J(dataset)
+plot_metrics(dataset)
 plot_nemenyi_test(resultados)
 print_latex_tables(estatisticas, methods, dataset)
