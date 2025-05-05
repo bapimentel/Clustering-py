@@ -158,7 +158,7 @@ def plot_analysis_J_all(dataset):
     # Load data
     path = f"results/{dataset}_m"
     df = pd.read_csv(f"{path}/IMFCM.txt", sep="\t")
-    
+        
     # Inserção dos valores de m
     m_values = [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5]
     df["m"] = m_values
@@ -309,13 +309,13 @@ def print_latex_tables(estatisticas, methods, dataset):
 
 
 
-dataset = '32'
+dataset = '38'
 methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
 metricas_desejadas = {"ARI", "NMI", "FR"}
 resultados = coletar_txt(dataset, methods, metricas_desejadas)
 estatisticas = coletar_estatisticas_resultados(resultados)
 p_valores_imfcm = teste_wilcoxon(resultados, metodo='IMFCM')
-p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
+# p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
 plot_analysis_J_all(dataset)
 plot_metrics(dataset)
 plot_nemenyi_test(resultados)
