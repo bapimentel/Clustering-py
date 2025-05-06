@@ -272,7 +272,7 @@ def plot_nemenyi_test(resultados):
         plt.title(f"Teste de Nemenyi - {metrica}")
         plt.show()
         
-def print_latex_tables(estatisticas, methods, dataset):
+def print_latex_tables_estatisticas(estatisticas, methods, dataset):
     # Função para formatar a média e o desvio padrão
     def format_mean(mean):
         return f"{mean:.4f}"
@@ -306,17 +306,83 @@ def print_latex_tables(estatisticas, methods, dataset):
         print("\\end{adjustbox}")
         print("\n")  # Espaço entre tabelas
 
+def print_latex_tables_derivadas(dataset):
+    # Load data
+    path = f"results/{dataset}_m/IMFCM.txt"
+    df = pd.read_csv(path, sep="\t")
+
+    # Define m values
+    m_values = [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5]
+    df["m"] = m_values
+
+    df_sorted = df.sort_values("m").copy()
+    df_sorted["dJ/dm"] = np.gradient(df_sorted["J"], df_sorted["m"])
+    df_sorted["d2J/dm2"] = np.gradient(df_sorted["dJ/dm"], df_sorted["m"])
+    df_sorted["d3J/dm3"] = np.gradient(df_sorted["d2J/dm2"], df_sorted["m"])
+
+    def extract_peak_index(values):
+        for i in range(1, len(values) - 1):
+            if values[i] > values[i - 1] and values[i] > values[i + 1]:
+                return i
+        return None
+
+    # Picos das derivadas
+    peak_dj = df_sorted.iloc[extract_peak_index(df_sorted["dJ/dm"].values)]["m"]
+    peak_d2j = df_sorted.iloc[extract_peak_index(df_sorted["d2J/dm2"].values)]["m"]
+    peak_d3j = df_sorted.iloc[extract_peak_index(df_sorted["d3J/dm3"].values)]["m"]
+
+    # Cabeçalhos comuns
+    m_targets = {
+        "m = 2.0": 2.0,
+        "m = 1.7": 1.7,
+        "\\shortstack{1st peak $dJ/dm$}": peak_dj,
+        "\\shortstack{1st peak $d^2J/dm^2$}": peak_d2j,
+        "\\shortstack{1st peak $d^3J/dm^3$}": peak_d3j,
+    }
+
+    def format_val(val): return f"{val:.4f}"
+
+    for metric in ["ARI", "NMI", "FR"]:
+        # print(f"% Tabela para {metric}")
+        # print("\\begin{adjustbox}{width=\\textwidth}")
+        # print("\\begin{tabular}{|l|" + "c|" * len(m_targets) + "}")
+        # print("\\hline")
+        # print("Dataset & " + " & ".join(m_targets.keys()) + " \\\\")
+        # print("\\hline")
+
+        values_line = f"\\multirow{{2}}{{*}}{{{dataset}}} & "
+        stds_line = " & "
+
+        for label, m_val in m_targets.items():
+            if m_val in df_sorted["m"].values:
+                row = df_sorted[df_sorted["m"] == m_val]
+                values_line += f"{format_val(row[metric].values[0])} & "
+                stds_line += f"(0.0000) & "
+            else:
+                values_line += "- & "
+                stds_line += "- & "
+
+        print(values_line.rstrip("& ") + " \\\\")
+        print(stds_line.rstrip("& ") + " \\\\")
+        print("\\hline")
+        # print("\\end{tabular}")
+        # print("\\end{adjustbox}")
+        # print("\n")
 
 
 
-dataset = '38'
+
+
+
+dataset = '36'
 methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
 metricas_desejadas = {"ARI", "NMI", "FR"}
 resultados = coletar_txt(dataset, methods, metricas_desejadas)
-estatisticas = coletar_estatisticas_resultados(resultados)
-p_valores_imfcm = teste_wilcoxon(resultados, metodo='IMFCM')
+# estatisticas = coletar_estatisticas_resultados(resultados)
+# p_valores_imfcm = teste_wilcoxon(resultados, metodo='IMFCM')
 # p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
-plot_analysis_J_all(dataset)
-plot_metrics(dataset)
-plot_nemenyi_test(resultados)
-# print_latex_tables(estatisticas, methods, dataset)
+# plot_analysis_J_all(dataset)
+# plot_metrics(dataset)
+# plot_nemenyi_test(resultados)
+# print_latex_tables_estatisticas(estatisticas, methods, dataset)
+print_latex_tables_derivadas(dataset)
