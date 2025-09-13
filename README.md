@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-**Clustering-py** is a modular Python framework for executing, evaluating, and analyzing clustering algorithms — with a focus on fuzzy clustering methods such as **IMFCM (Improved Fuzzy C-Means)**. This project supports parameter tuning, metric logging, and reproducible experimental design using synthetic and real datasets.
+**Clustering-py** is a modular Python framework for executing, evaluating, and analyzing clustering algorithms — with a focus on fuzzy clustering methods. This project supports parameter tuning, metric logging, and reproducible experimental design using synthetic and real datasets.
 
 ---
 
@@ -183,13 +183,12 @@ At the end of each experiment:
 | Method Name      | Description                                                                                                              |
 |------------------|--------------------------------------------------------------------------------------------------------------------------|
 | `GK`             | Gustafson and Kessel algorithm. Gustafson, D. E., & Kessel, W. C. (1979). *Fuzzy clustering with a fuzzy covariance matrix*. IEEE Conference on Decision and Control. [[Link]](https://ieeexplore.ieee.org/abstract/document/4046215) |
-| `FCM`            | Fuzzy C-Means algorithm. Bezdek, J. C., Ehrlich, R., & Full, W. (1984). *FCM: The fuzzy c-means clustering algorithm*. Computers & Geosciences, 10(2–3), 191–203. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/0098300484900207) |
-| `FCM_D`          | FCM with weighted distance by cluster and variable. Hathaway, R. J., & Bezdek, J. C. (2006). *Partitional fuzzy clustering methods based on the minimization of the squared error*. Fuzzy Sets and Systems, 157(5), 641–658. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S0165011406002557) |
-| `FCM_S`          | FCM with weighted distance by variable. Hathaway, R. J., & Bezdek, J. C. (2006). *Partitional fuzzy clustering methods based on the minimization of the squared error*. Fuzzy Sets and Systems, 157(5), 641–658. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S0165011406002557) |
-| `MFCM`           | Multivariate Fuzzy C-Means algorithm. Li, S. Z., & Choi, K. S. (2013). *A multivariate fuzzy c-means method*. Applied Soft Computing, 13(1), 703–712. [[Link]](https://www.sciencedirect.com/science/article/abs/pii/S1568494612005686) |
-| `FCM_MFCM`       | Combination of FCM and MFCM. Wang, S., Yang, H., & Zhao, R. (2022). *A hybrid algorithm for fuzzy clustering based on global and local membership degree*. IEEE Access, 10, 109259–109272. [[Link]](https://ieeexplore.ieee.org/abstract/document/9892394) |
-| `FCM_WD`         | FCM using Weighted Distance and Membership degree. Wu, D., Cao, X., & Li, J. (2022). *Fuzzy C-means clustering algorithms with weighted membership and distance*. International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, 30(6), 895–912. [[Link]](https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143) |
-| `IMFCM`          | Improved FCM – main method proposed in this project. (2025). In preparation.                                                                 |
+| `FCM`            | Fuzzy C-Means algorithm. Bezdek, J. C., Ehrlich, R., & Full, W. (1984). *FCM: The fuzzy c-means clustering algorithm*. Computers & Geosciences, 10(2–3), 191–203. [[Link]](https://doi.org/10.1016/0098-3004(84)90020-7) |
+| `FCM_D`          | FCM with weighted distance by cluster and variable. de Carvalho, F. A. T., Tenório, C. P., & Cavalcanti Júnior, N. L. (2006). *Partitional fuzzy clustering methods based on adaptive quadratic distances*. *Fuzzy Sets and Systems*, 157(21), 2833–2857. [Link](https://doi.org/10.1016/j.fss.2006.06.004)|
+| `FCM_S`          | FCM with weighted distance by variable. de Carvalho, F. A. T., Tenório, C. P., & Cavalcanti Júnior, N. L. (2006). *Partitional fuzzy clustering methods based on adaptive quadratic distances*. *Fuzzy Sets and Systems*, 157(21), 2833–2857. [Link](https://doi.org/10.1016/j.fss.2006.06.004) |
+| `MFCM`           | Multivariate Fuzzy C-Means algorithm. Pimentel, B. A., & de Souza, R. M. C. R. (2013). *A multivariate fuzzy c-means method*. *Applied Soft Computing*, 13(4), 1592–1607. [Link](https://doi.org/10.1016/j.asoc.2012.12.024)|
+| `FCM_WD`         | FCM using Weighted Distance and Membership degree. Pimentel, B. A., de Amorim Silva, R., & Costa, J. C. S. (2022). *Fuzzy C-means clustering algorithms with weighted membership and distance*. *International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems*, 30(4), 567–594. [Link](https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143)|
+| `IMFCM`          | Integrated FCM – In preparation.                                                                 |
 | `KMeans`         | Standard K-Means algorithm (hard clustering baseline). MacQueen, J. (1967). *Some methods for classification and analysis of multivariate observations*. Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability, 1, 281–297. [[Link]](https://projecteuclid.org/euclid.bsmsp/1200512992) |
 
 ---
