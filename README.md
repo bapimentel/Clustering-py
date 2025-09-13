@@ -182,16 +182,15 @@ At the end of each experiment:
 
 | Method Name      | Description                                                                                                              |
 |------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `KMeans`         | Standard K-Means algorithm (hard clustering baseline). MacQueen, J. (1967). *Some methods for classification and analysis of multivariate observations*. Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability, 1, 281–297. [[Link]](https://projecteuclid.org/euclid.bsmsp/1200512992) |
 | `GK`             | Gustafson and Kessel algorithm. Gustafson, D. E., & Kessel, W. C. (1979). *Fuzzy clustering with a fuzzy covariance matrix*. IEEE Conference on Decision and Control. [[Link]](https://ieeexplore.ieee.org/abstract/document/4046215) |
 | `FCM`            | Fuzzy C-Means algorithm. Bezdek, J. C., Ehrlich, R., & Full, W. (1984). *FCM: The fuzzy c-means clustering algorithm*. Computers & Geosciences, 10(2–3), 191–203. [[Link]](https://doi.org/10.1016/0098-3004(84)90020-7) |
 | `FCM_D`          | FCM with weighted distance by cluster and variable. de Carvalho, F. A. T., Tenório, C. P., & Cavalcanti Júnior, N. L. (2006). *Partitional fuzzy clustering methods based on adaptive quadratic distances*. *Fuzzy Sets and Systems*, 157(21), 2833–2857. [[Link]](https://doi.org/10.1016/j.fss.2006.06.004)|
 | `FCM_S`          | FCM with weighted distance by variable. de Carvalho, F. A. T., Tenório, C. P., & Cavalcanti Júnior, N. L. (2006). *Partitional fuzzy clustering methods based on adaptive quadratic distances*. *Fuzzy Sets and Systems*, 157(21), 2833–2857. [[Link]](https://doi.org/10.1016/j.fss.2006.06.004) |
 | `MFCM`           | Multivariate Fuzzy C-Means algorithm. Pimentel, B. A., & de Souza, R. M. C. R. (2013). *A multivariate fuzzy c-means method*. *Applied Soft Computing*, 13(4), 1592–1607. [[Link]](https://doi.org/10.1016/j.asoc.2012.12.024)|
 | `FCM_WD`         | FCM using Weighted Distance and Membership degree. Pimentel, B. A., de Amorim Silva, R., & Costa, J. C. S. (2022). *Fuzzy C-means clustering algorithms with weighted membership and distance*. *International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems*, 30(4), 567–594. [[Link]](https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143)|
-| `FCM_MFCM`         | Hybrid algoritmh with FCM and MFCM. Pimentel, B. A., & Costa, J. C. S. (2022). *A hybrid algorithm for fuzzy clustering based on global and local membership degree*. In *2022 International Joint Conference on Neural Networks (IJCNN)* (pp. 1–8). IEEE. [[Link]](https://ieeexplore.ieee.org/document/9892394)
-|
-| `IMFCM`          | Integrated FCM – In preparation.                                                                 |
-| `KMeans`         | Standard K-Means algorithm (hard clustering baseline). MacQueen, J. (1967). *Some methods for classification and analysis of multivariate observations*. Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability, 1, 281–297. [[Link]](https://projecteuclid.org/euclid.bsmsp/1200512992) |
+| `FCM_MFCM`         | Hybrid algorithm with FCM and MFCM. Pimentel, B. A., & Costa, J. C. S. (2022). *A hybrid algorithm for fuzzy clustering based on global and local membership degree*. In *2022 International Joint Conference on Neural Networks (IJCNN)* (pp. 1–8). IEEE. [[Link]](https://ieeexplore.ieee.org/document/9892394)|
+| `IMFCM`          | Integrated MFCM – In preparation.     |
 
 ---
 
@@ -318,7 +317,7 @@ The `stistics.py` script offers a complete statistical evaluation pipeline for a
 
 ## 📚 Citing
 
-> Pimentel, B.A., et al. *Meta-Learning for Parameter Recommendation in Fuzzy Clustering*. (2025). In preparation.
+Pimentel, B. A. (2025). *Clustering-py: A Python toolkit for clustering* [Computer software]. GitHub. Available at: [https://github.com/bapimentel/Clustering-py](https://github.com/bapimentel/Clustering-py) (Accessed: September 13, 2025).
 
 ---
 
