@@ -966,18 +966,51 @@ def selectDataset(id):
     
     elif id == 40:  # Assimétrico
         nClusters = 3
-        
-        # Gerando com make_blobs
-        X, y = make_blobs(
-            n_samples=300,
-            centers=[(0, 0), (2, 5), (-4, 4)],
-            cluster_std=[0.4, 1.2, 2.0],
-            random_state=42
-        )
+        n = 300  # total de pontos
+        n1 = n // 3
+        n2 = n // 3
+        n3 = n - n1 - n2
     
-        synthetic = X
-        data_ref = y
-        return [synthetic, data_ref, nClusters, "3 grupos assimétricos"]
+        # Parâmetros do cenário
+        delta = 2
+        rho = 0.90
+        scales = (1, 1, 1)
+        #seed = 7
+        #np.random.seed(seed)
+    
+        # Médias verticais
+        means = [0, delta, 2*delta]
+    
+        # Matriz base com correlação
+        base = np.array([[1.0, rho],
+                         [rho, 1.0]])
+        
+        base_neg = np.array([[1.0, -rho],
+                     [-rho, 1.0]])
+    
+        # Covariâncias escaladas
+        cov1 = scales[0] * base
+        cov2 = scales[1] * base
+        cov3 = scales[2] * base
+    
+        # Gerar clusters
+        X1 = np.random.multivariate_normal([0, means[0]], cov1, n1)
+        X2 = np.random.multivariate_normal([0, means[1]], cov2, n2)
+        X3 = np.random.multivariate_normal([0, means[2]], cov3, n3)
+    
+        synthetic = np.vstack((X1, X2, X3))
+    
+        # Labels de referência
+        data_ref = np.concatenate([
+            np.full(n1, 0),
+            np.full(n2, 1),
+            np.full(n3, 2)
+        ])
+    
+        # Padronização
+        synthetic = StandardScaler().fit_transform(synthetic)
+    
+        return [synthetic, data_ref, nClusters, "3 grupos verticais iguais"]
     
     
     

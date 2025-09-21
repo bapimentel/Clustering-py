@@ -53,7 +53,7 @@ def _fisher_direction(X, U, C, m=2.0, eps=1e-6):
 # -----------------------------
 # MFCM com Mahalanobis + init
 # -----------------------------
-def mfcm_mahalanobis_with_init(X, U_init, m=2.0, lam=0.25,
+def fcm_mahalanobis_with_init(X, U_init, m=2.0, lam=0.25,
                                max_iter=50, tol=1e-6):
     U = U_init.copy()
     n, p = X.shape
@@ -118,7 +118,7 @@ def FCM_MahalanobisFisher(data, centers, parM,
         count += 1
 
         # Passo MFCM-Mahalanobis
-        U, C, covs = mfcm_mahalanobis_with_init(
+        U, C, covs = fcm_mahalanobis_with_init(
             data, U, m=parM, lam=lam,
             max_iter=inner_iters, tol=tol
         )
