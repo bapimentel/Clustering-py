@@ -8,72 +8,98 @@ from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, s
 
 
 
+
 # ============================================================
-# PARTE 1: Gerar 20 datasets artificiais (em CSV)
+# PARTE EXTRA: 10 datasets 2D com 3 classes (diferentes dificuldades)
 # ============================================================
-def gerar_datasets(outdir="dados_reais"):
-    np.random.seed(42)
+def gerar_datasets_3classes(outdir="dados_reais_3c", n_samples=600, random_state=42):
+    np.random.seed(random_state)
     outdir = Path(outdir)
     outdir.mkdir(exist_ok=True)
 
-    # 1-5: Blobs (clusters gaussianos simples)
-    for i in range(5):
-        X, y = make_blobs(
-            n_samples=600,
-            n_features=2,
-            centers=3 + i % 3 + 1,
-            cluster_std=1.0 + 0.2 * i,
-            random_state=42 + i
-        )
-        df = pd.DataFrame(X, columns=["x1", "x2"])
+    datasets = {}
+
+    # 1. Fácil: bem separados
+    X1, y1 = make_blobs(n_samples=n_samples, centers=[(0,0),(5,5),(-5,5)], cluster_std=0.6)
+    datasets["facil_sep"] = (X1, y1)
+
+    # 2. Médio: correlação moderada
+    cov2 = [[1,0.8],[0.8,1]]
+    X2a = np.random.multivariate_normal([0,0], cov2, n_samples//3)
+    X2b = np.random.multivariate_normal([3,3], cov2, n_samples//3)
+    X2c = np.random.multivariate_normal([-3,3], cov2, n_samples//3)
+    X2 = np.vstack([X2a,X2b,X2c])
+    y2 = np.array([0]*(n_samples//3)+[1]*(n_samples//3)+[2]*(n_samples//3))
+    datasets["medio_corr"] = (X2,y2)
+
+    # 3. Difícil: forte overlap
+    cov3 = [[1,0.9],[0.9,1]]
+    X3a = np.random.multivariate_normal([0,0], cov3, n_samples//3)
+    X3b = np.random.multivariate_normal([2,2], cov3, n_samples//3)
+    X3c = np.random.multivariate_normal([4,4], cov3, n_samples//3)
+    X3 = np.vstack([X3a,X3b,X3c])
+    y3 = np.array([0]*(n_samples//3)+[1]*(n_samples//3)+[2]*(n_samples//3))
+    datasets["dificil_overlap"] = (X3,y3)
+
+    # 4. Triangular
+    X4, y4 = make_blobs(n_samples=n_samples, centers=[(0,0),(4,0),(2,3.5)], cluster_std=0.7)
+    datasets["triangular"] = (X4,y4)
+
+    # 5. Linear diagonal, alta correlação
+    cov5 = [[1,0.95],[0.95,1]]
+    X5a = np.random.multivariate_normal([0,0], cov5, n_samples//3)
+    X5b = np.random.multivariate_normal([3,3], cov5, n_samples//3)
+    X5c = np.random.multivariate_normal([6,6], cov5, n_samples//3)
+    X5 = np.vstack([X5a,X5b,X5c])
+    y5 = np.array([0]*(n_samples//3)+[1]*(n_samples//3)+[2]*(n_samples//3))
+    datasets["linear_diag"] = (X5,y5)
+
+    # 6. Circular
+    angle = np.linspace(0,2*np.pi,n_samples//3)
+    r = 2+0.2*np.random.randn(n_samples//3)
+    X6a = np.c_[r*np.cos(angle), r*np.sin(angle)]
+    X6b = X6a+np.array([4,4])
+    X6c = X6a+np.array([-4,4])
+    X6 = np.vstack([X6a,X6b,X6c])
+    y6 = np.array([0]*(n_samples//3)+[1]*(n_samples//3)+[2]*(n_samples//3))
+    datasets["circular"] = (X6,y6)
+
+    # 7. Vertical
+    cov7 = [[1,0.85],[0.85,1]]
+    X7a = np.random.multivariate_normal([0,0], cov7, n_samples//3)
+    X7b = np.random.multivariate_normal([0,3], cov7, n_samples//3)
+    X7c = np.random.multivariate_normal([0,6], cov7, n_samples//3)
+    X7 = np.vstack([X7a,X7b,X7c])
+    y7 = np.array([0]*(n_samples//3)+[1]*(n_samples//3)+[2]*(n_samples//3))
+    datasets["vertical"] = (X7,y7)
+
+    # 8. Assimétrico
+    X8, y8 = make_blobs(n_samples=n_samples, centers=[(0,0),(2,5),(-4,4)],
+                        cluster_std=[0.4,1.2,2.0])
+    datasets["assimetrico"] = (X8,y8)
+
+    # 9. Muito próximos e correlacionados
+    cov9 = [[0.5,0.45],[0.45,0.5]]
+    X9a = np.random.multivariate_normal([0,0], cov9, n_samples//3)
+    X9b = np.random.multivariate_normal([1,1], cov9, n_samples//3)
+    X9c = np.random.multivariate_normal([2,2], cov9, n_samples//3)
+    X9 = np.vstack([X9a,X9b,X9c])
+    y9 = np.array([0]*(n_samples//3)+[1]*(n_samples//3)+[2]*(n_samples//3))
+    datasets["proximo_corr"] = (X9,y9)
+
+    # 10. Desbalanceado
+    X10, y10 = make_blobs(n_samples=n_samples, centers=[(0,0),(10,0),(0,10)],
+                          cluster_std=[0.5,2.5,1.0])
+    datasets["desbalanceado"] = (X10,y10)
+
+    # Salvar em CSV
+    for name, (X,y) in datasets.items():
+        df = pd.DataFrame(X, columns=["x1","x2"])
         df["label"] = y
-        df.to_csv(outdir / f"blobs_{i+1}.csv", index=False)
+        df.to_csv(outdir / f"{name}.csv", index=False)
 
-    # 6-10: Classificação linear/não-linear
-    for i in range(5):
-        X, y = make_classification(
-            n_samples=800,
-            n_features=4,
-            n_informative=3,
-            n_redundant=0,
-            n_repeated=0,
-            n_classes=3,
-            random_state=100 + i
-        )
-        df = pd.DataFrame(X, columns=[f"f{j}" for j in range(1, 5)])
-        df["label"] = y
-        df.to_csv(outdir / f"classification_{i+1}.csv", index=False)
-
-    # 11-13: Moons
-    for i in range(3):
-        X, y = make_moons(n_samples=600, noise=0.05 + 0.02 * i, random_state=200 + i)
-        df = pd.DataFrame(X, columns=["x1", "x2"])
-        df["label"] = y
-        df.to_csv(outdir / f"moons_{i+1}.csv", index=False)
-
-    # 14-16: Círculos
-    for i in range(3):
-        X, y = make_circles(n_samples=600, noise=0.05 + 0.02 * i, factor=0.5, random_state=300 + i)
-        df = pd.DataFrame(X, columns=["x1", "x2"])
-        df["label"] = y
-        df.to_csv(outdir / f"circles_{i+1}.csv", index=False)
-
-    # 17-20: Gaussianos correlacionados
-    for i in range(4):
-        mean = [0, i * 2]
-        cov = [[1, 0.8], [0.8, 1]]
-        X1 = np.random.multivariate_normal(mean, cov, 300)
-        X2 = np.random.multivariate_normal([mean[0] + 2, mean[1] + 2], cov, 300)
-        X = np.vstack([X1, X2])
-        y = np.array([0] * 300 + [1] * 300)
-        df = pd.DataFrame(X, columns=["x1", "x2"])
-        df["label"] = y
-        df.to_csv(outdir / f"correlated_{i+1}.csv", index=False)
-
-    print("✅ 20 arquivos CSV salvos em 'dados_reais/'")
-
-
-
+    print(f"✅ 10 arquivos CSV salvos em '{outdir}/'")
+    return datasets
 
 
 
@@ -97,6 +123,7 @@ def fcm_euclidean(X, c=2, m=2, max_iter=150, tol=1e-5, seed=0):
             break
         U = U_new
     return U, C
+
 
 # ========================
 # MFCM por variável
@@ -128,6 +155,7 @@ def mfcm_per_feature(X, c=2, m=2, max_iter=150, tol=1e-5, seed=0):
         U = U_new
     return U, Y
 
+
 # ========================
 # MFCM Mahalanobis (base)
 # ========================
@@ -157,10 +185,11 @@ def mfcm_mahalanobis_multivar_psd(X, c=2, m=2, lambda_fixed=0.25, max_iter=200, 
         U = U_new
     return U, C
 
+
 # ========================
 # Gustafson–Kessel FCM
 # ========================
-def gk_fcm(X, c=2, m=2, max_iter=150, tol=1e-5, seed=0, lambda_fixed=0.25):
+def gk_fcm(X, c=2, m=2, max_iter=150, tol=1e-5, seed=0, lambda_fixed=0.0):
     np.random.seed(seed)
     n, p = X.shape
     U = np.random.dirichlet(np.ones(c), size=n)
@@ -187,49 +216,99 @@ def gk_fcm(X, c=2, m=2, max_iter=150, tol=1e-5, seed=0, lambda_fixed=0.25):
         U = U_new
     return U, C
 
+
 # ========================
-# Proposto Fisher multi
+# Proposto Iterativo
 # ========================
-def proposto_fisher_multi(X, c=3, m=2.0, lambda_fixed=0.25, seed=0):
-    rng = np.random.default_rng(seed)
+def _regularize_cov(S, lam):
+    p = S.shape[0]
+    return (1 - lam) * S + lam * np.eye(p)
+
+def _fisher_direction(X, U, C, m=2.0, eps=1e-6):
     n, p = X.shape
-    X_mean, X_std = X.mean(axis=0), X.std(axis=0)
-    Xz = (X - X_mean) / X_std
-    U, Cz = mfcm_mahalanobis_multivar_psd(Xz, c=c, m=m, lambda_fixed=lambda_fixed, max_iter=200, tol=1e-6, seed=seed)
-    C = Cz * X_std + X_mean
+    c = C.shape[0]
     Um = U**m
-    w_i = Um.sum(axis=0)
-    mu_global = X.mean(axis=0)
-    Sb = np.zeros((p,p))
+    w = Um.sum(axis=0)
+    mu = X.mean(axis=0)
+    Sb = np.zeros((p, p))
     for i in range(c):
-        diff = (C[i] - mu_global).reshape(-1,1)
-        Sb += w_i[i] * (diff @ diff.T)
-    Sw = np.zeros((p,p))
+        d = (C[i] - mu).reshape(-1, 1)
+        Sb += w[i] * (d @ d.T)
+    Sw = np.zeros((p, p))
     for i in range(c):
         Xm = X - C[i]
         Wi = Um[:, i][:, None]
         Si = (Xm * Wi).T @ Xm / (Wi.sum() + 1e-12)
         Sw += Si
-    Sw += 1e-6 * np.trace(Sw)/p * np.eye(p)
+    Sw += eps * np.trace(Sw) / (p + 1e-12) * np.eye(p)
     vals, vecs = np.linalg.eig(np.linalg.pinv(Sw) @ Sb)
     v = vecs[:, np.argmax(vals.real)].real
-    v = v / (np.linalg.norm(v) + 1e-12)
-    z = X @ v
-    z_centers = C @ v
-    order = np.argsort(z_centers)
-    zc_sorted = z_centers[order]
-    thresholds = [(zc_sorted[i] + zc_sorted[i+1]) / 2.0 for i in range(c-1)]
-    y_pred = np.zeros(n, dtype=int)
-    for k, zk in enumerate(z):
-        placed = False
-        for j, thr in enumerate(thresholds):
-            if zk < thr:
-                y_pred[k] = order[j]
-                placed = True
-                break
-        if not placed:
-            y_pred[k] = order[-1]
-    return y_pred, C, v, thresholds, U
+    v /= (np.linalg.norm(v) + 1e-12)
+    fisher = (v @ Sb @ v) / (v @ Sw @ v + 1e-12)
+    return v, fisher
+
+def mfcm_mahalanobis_with_init(X, U_init, m=2.0, lam=0.25, max_iter=50, tol=1e-6):
+    U = U_init.copy()
+    n, p = X.shape
+    c = U.shape[1]
+    for _ in range(max_iter):
+        Um = U**m
+        C = (Um.T @ X) / (Um.sum(axis=0)[:, None] + 1e-12)
+        covs = []
+        for i in range(c):
+            Xm = X - C[i]
+            Si = (Um[:, i][:, None] * Xm).T @ Xm / (Um[:, i].sum() + 1e-12)
+            Si = _regularize_cov(Si, lam)
+            covs.append(Si)
+        D = np.empty((n, c))
+        for i in range(c):
+            invSi = np.linalg.inv(covs[i])
+            Xm = X - C[i]
+            D[:, i] = np.sum(Xm @ invSi * Xm, axis=1)
+        D = np.clip(D, 1e-12, None)
+        num = D[:, :, None]
+        den = D[:, None, :]
+        U_new = 1.0 / np.sum((num / den) ** (1.0 / (m - 1.0)), axis=2)
+        if np.linalg.norm(U_new - U) < tol:
+            U = U_new
+            break
+        U = U_new
+    return U, C, covs
+
+def proposto_iterativo(X, c=3, m=2.0, lam=0.05, beta=0.1,
+                       max_outer=20, inner_iters=40, tol=1e-5, seed=0):
+    rng = np.random.default_rng(seed)
+    n, p = X.shape
+    U = rng.dirichlet(np.ones(c), size=n)
+    v, _ = _fisher_direction(X, U, X.mean(axis=0)[None, :], m=m)
+    L_prev = np.inf
+
+    for it in range(max_outer):
+        # Passo MFCM-Mahalanobis
+        U, C, covs = mfcm_mahalanobis_with_init(
+            X, U, m=m, lam=lam,
+            max_iter=inner_iters, tol=tol
+        )
+
+        # Direção de Fisher
+        v, fisher_val = _fisher_direction(X, U, C, m=m)
+
+        # Critério combinado
+        L = np.sum(U**m) - beta * fisher_val
+
+        # Impressão do valor do critério
+        # print(f"Iter {it+1:02d} | Critério L = {L:.6f} | Fisher = {fisher_val:.6f}")
+
+        # Verificar convergência
+        if abs(L_prev - L) < tol:
+            print(">>> Convergiu!")
+            break
+        L_prev = L
+
+    labels = np.argmax(U, axis=1)
+    return labels, U, C, covs, v
+
+
 
 # ========================
 # Dados sintéticos
@@ -258,18 +337,48 @@ def make_gaussians_three_clusters(rho=0.9, mean_shift=(0,2.0), n=900, seed=0):
     y = np.array([0]*(n//3) + [1]*(n//3) + [2]*(n//3))
     return X, y
 
+
+
+
+
+def plot_results(X, y_true, results_dict, centroids_dict=None, title=""):
+    """
+    X: dados 2D (n x 2)
+    y_true: rótulos verdadeiros (opcional, não usado aqui)
+    results_dict: { "método": labels }
+    centroids_dict: { "método": C } (opcional)
+    """
+    methods = list(results_dict.keys())
+    n_methods = len(methods)
+
+    fig, axes = plt.subplots(1, n_methods, figsize=(4*n_methods, 4), sharex=True, sharey=True)
+    if n_methods == 1:
+        axes = [axes]
+
+    for ax, method in zip(axes, methods):
+        labels = results_dict[method]
+        ax.scatter(X[:, 0], X[:, 1], c=labels, cmap="tab10", s=20, alpha=0.7)
+        if centroids_dict and method in centroids_dict:
+            C = centroids_dict[method]
+            ax.scatter(C[:, 0], C[:, 1], c="red", marker="x", s=100, linewidths=2)
+        ax.set_title(method)
+    fig.suptitle(title, fontsize=14)
+    plt.tight_layout()
+    plt.show()
+
+
+
 # ========================
 # Runner geral
 # ========================
 def run_on_datasets(dataset_dir=None, synthetic=False, n_clusters=3, max_files=20, seed=0):
     results = []
-
     datasets = []
     if synthetic:
         if n_clusters == 2:
             datasets.append(("synthetic_2clusters", *make_gaussians_two_clusters(rho=0.9, mean_shift=(0,2.0), n=600, seed=seed)))
         elif n_clusters == 3:
-            datasets.append(("synthetic_3clusters", *make_gaussians_three_clusters(rho=0.9, mean_shift=(0,3.0), n=900, seed=seed)))
+            datasets.append(("synthetic_3clusters", *make_gaussians_three_clusters(rho=0.8, mean_shift=(0,1.50), n=900, seed=seed)))
     else:
         dataset_dir = Path(dataset_dir)
         for file in sorted(dataset_dir.glob("*.csv"))[:max_files]:
@@ -298,17 +407,14 @@ def run_on_datasets(dataset_dir=None, synthetic=False, n_clusters=3, max_files=2
         U_gk, _ = gk_fcm(Xz, c=n_clusters, seed=seed)
         labels_gk = U_gk.argmax(1)
 
-        # --- Proposto-Fisher
-        if n_clusters >= 2:
-            labels_prop, _, _, _, _ = proposto_fisher_multi(X, c=n_clusters, seed=seed)
-        else:
-            labels_prop = None
+        # --- Proposto-Iterativo
+        labels_prop_iter, _, _, _, _ = proposto_iterativo(Xz, c=n_clusters, seed=seed)
 
         for method, labels in [
             ("FCM", labels_fcm),
             ("MFCM", labels_mfcm),
             ("GK", labels_gk),
-            ("Proposto-Fisher", labels_prop if labels_prop is not None else [])
+            ("Proposto-Iterativo", labels_prop_iter)
         ]:
             if labels is None or len(labels) == 0:
                 ari = nmi = sil = None
@@ -323,15 +429,41 @@ def run_on_datasets(dataset_dir=None, synthetic=False, n_clusters=3, max_files=2
                 "NMI": nmi,
                 "Silhouette": sil
             })
+            
+            
+        # Se for 2D, plotar comparativo
+        if X.shape[1] == 2:
+            results_dict = {
+                "FCM": labels_fcm,
+                "MFCM": labels_mfcm,
+                "GK": labels_gk,
+                "Proposto-Iterativo": labels_prop_iter
+            }
+            # centroids_dict = {
+            #     "FCM": _,
+            #     "MFCM": None,  # não tem centróide global
+            #     "GK": _,
+            #     "Proposto-Iterativo": None
+            # }
+            plot_results(Xz, y_true, results_dict, title=f"Clusters - {name}")    
+            
+        
     return pd.DataFrame(results)
+
 
 # ========================
 # Exemplo de execução
 # ========================
 if __name__ == "__main__":
     # Rodar em sintéticos
-    res_synth = run_on_datasets(synthetic=True, n_clusters=3, seed=42)
-    print(res_synth)
+    # res_synth = run_on_datasets(synthetic=True, n_clusters=3, seed=42)
+    # print(res_synth)
+    # res_synth.to_excel("resultados.xlsx", sheet_name="Resultados", index=False)
+    
+    gerar_datasets_3classes("dados_reais_3c")
+    res_real_3c = run_on_datasets(dataset_dir="dados_reais_3c", synthetic=False, n_clusters=3, seed=42)
+    print(res_real_3c)
+    res_real_3c.to_excel("resultados_3c.xlsx", sheet_name="Resultados", index=False)
 
     # Rodar em reais
     # gerar_datasets("dados_reais")

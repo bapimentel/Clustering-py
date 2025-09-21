@@ -19,6 +19,7 @@ from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
 from methods.GK import GK
 from methods.FCM_MFCM import FCM_MFCM
+from methods.FCM_MahalanobisFisher import FCM_MahalanobisFisher
 
 
 SEED = 42
@@ -35,7 +36,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
     bestPar = parM
 
     for r in range(nRep):
-        # print(f'Rep: {r+1}/{nRep}')
+        print(f'Rep: {r+1}/{nRep}')
         centers = list(map(int, centersAll[r,].tolist()))        
 
         if method=='MFCM':
@@ -54,6 +55,8 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = GK(dataset, centers, parM)
         elif method=='FCM_MFCM':
             resp = FCM_MFCM(dataset, centers, parM, 0.5)
+        elif method=='FCM_MahalanobisFisher':
+            resp = FCM_MahalanobisFisher(dataset, centers, parM)
 
         J = resp[0]
         # L_resp = resp[1]
@@ -376,11 +379,11 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 1
-    nRep = 1
-    indexData = 27
+    mc = 3
+    nRep = 10
+    indexData = 39
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM_PSO', 'IMFCM_PSO2']
-    methods = ['IMFCM']
+    methods = ['FCM_MahalanobisFisher','GK']
     inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m)
