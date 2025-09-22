@@ -916,16 +916,16 @@ def selectDataset(id):
         # Retornando valores principais
         return [synthetic, data_ref, nClusters, "3 elipses normais (2D)"]
     
-    elif id == 39:  # Vertical difícil (GK perde)
+    elif id == 39:  # Correlacao: elipses de diferentes columes e correlacao
         nClusters = 3
-        n = 300  # total de pontos
-        n1 = n // 3
-        n2 = n // 3
-        n3 = n - n1 - n2
+        n1 = 100
+        n2 = 100
+        n3 = 100
+        n = n1+n2+n3
     
         # Parâmetros do cenário
         delta = 3.5
-        rho = 0.90
+        rho = 0.95
         scales = (0.5, 5.0, 30.0)
         #seed = 7
         #np.random.seed(seed)
@@ -964,7 +964,103 @@ def selectDataset(id):
     
         return [synthetic, data_ref, nClusters, "3 grupos verticais desbalanceados (GK perde)"]
     
-    elif id == 40:  # Assimétrico
+    elif id == 40:  # Correlacao: elipses de diferentes columes e mesma correlacao
+        nClusters = 3
+        n1 = 100
+        n2 = 100
+        n3 = 100
+        n = n1+n2+n3
+    
+        # Parâmetros do cenário
+        delta = 3.5
+        rho = 0.50
+        scales = (0.5, 5.0, 30.0)
+        #seed = 7
+        #np.random.seed(seed)
+    
+        # Médias verticais
+        means = [0, delta, 2*delta]
+    
+        # Matriz base com correlação
+        base = np.array([[1.0, rho],
+                         [rho, 1.0]])
+        
+        base_neg = np.array([[1.0, -rho],
+                     [-rho, 1.0]])
+    
+        # Covariâncias escaladas
+        cov1 = scales[0] * base
+        cov2 = scales[1] * base
+        cov3 = scales[2] * base_neg
+    
+        # Gerar clusters
+        X1 = np.random.multivariate_normal([0, means[0]], cov1, n1)
+        X2 = np.random.multivariate_normal([0, means[1]], cov2, n2)
+        X3 = np.random.multivariate_normal([0, means[2]], cov3, n3)
+    
+        synthetic = np.vstack((X1, X2, X3))
+    
+        # Labels de referência
+        data_ref = np.concatenate([
+            np.full(n1, 0),
+            np.full(n2, 1),
+            np.full(n3, 2)
+        ])
+    
+        # Padronização
+        synthetic = StandardScaler().fit_transform(synthetic)
+    
+        return [synthetic, data_ref, nClusters, "3 grupos verticais desbalanceados (GK perde)"]
+    
+    elif id == 41:  # Assimétrico
+        nClusters = 3
+        n = 300  # total de pontos
+        n1 = n // 3
+        n2 = n // 3
+        n3 = n - n1 - n2
+    
+        # Parâmetros do cenário
+        delta = 1
+        rho = 0.95
+        scales = (1, 1, 1)
+        #seed = 7
+        #np.random.seed(seed)
+    
+        # Médias verticais
+        means = [0, delta, 2*delta]
+    
+        # Matriz base com correlação
+        base = np.array([[1.0, rho],
+                         [rho, 1.0]])
+        
+        base_neg = np.array([[1.0, -rho],
+                     [-rho, 1.0]])
+    
+        # Covariâncias escaladas
+        cov1 = scales[0] * base
+        cov2 = scales[1] * base
+        cov3 = scales[2] * base
+    
+        # Gerar clusters
+        X1 = np.random.multivariate_normal([0, means[0]], cov1, n1)
+        X2 = np.random.multivariate_normal([0, means[1]], cov2, n2)
+        X3 = np.random.multivariate_normal([0, means[2]], cov3, n3)
+    
+        synthetic = np.vstack((X1, X2, X3))
+    
+        # Labels de referência
+        data_ref = np.concatenate([
+            np.full(n1, 0),
+            np.full(n2, 1),
+            np.full(n3, 2)
+        ])
+    
+        # Padronização
+        synthetic = StandardScaler().fit_transform(synthetic)
+    
+        return [synthetic, data_ref, nClusters, "3 grupos verticais iguais"]
+    
+    elif id == 42:  # Assimétrico
         nClusters = 3
         n = 300  # total de pontos
         n1 = n // 3
@@ -973,7 +1069,7 @@ def selectDataset(id):
     
         # Parâmetros do cenário
         delta = 2
-        rho = 0.90
+        rho = 0.50
         scales = (1, 1, 1)
         #seed = 7
         #np.random.seed(seed)
