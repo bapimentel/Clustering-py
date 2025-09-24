@@ -153,25 +153,18 @@ from timeit import default_timer as timer
 # Utilidades numéricas
 # ------------------------------------------------------------
 def _as_num_clusters(centers):
-    """Converte 'centers' para o número de clusters c."""
     if isinstance(centers, int):
         return centers
     try:
         return len(centers)
     except Exception:
-        raise ValueError("centers deve ser um inteiro (número de clusters) "
-                         "ou uma sequência de índices dos centróides iniciais.")
+        raise ValueError("centers deve ser um inteiro ou uma lista de centróides.")
 
 def _regularize_cov(S, lam=1e-6):
-    """Regulariza matriz de covariância S para estabilidade numérica (PSD)."""
     p = S.shape[0]
     return S + lam * np.trace(S) / (p + 1e-12) * np.eye(p)
 
 def _mahal_distances(X, C, covs):
-    """
-    Distâncias quadráticas de Mahalanobis de cada ponto a cada cluster.
-    Retorna D com shape (n, c) onde D[k,i] = (x_k - C_i)^T Σ_i^{-1} (x_k - C_i).
-    """
     n, _ = X.shape
     c = C.shape[0]
     D = np.empty((n, c))
@@ -181,33 +174,20 @@ def _mahal_distances(X, C, covs):
         D[:, i] = np.sum(Xm @ invSi * Xm, axis=1)
     return np.clip(D, 1e-12, None)
 
-def _update_U_from_D(D, m):
-    """Atualiza U a partir das distâncias D usando a regra padrão do FCM."""
-    num = D[:, :, None]
-    den = D[:, None, :]
-    U = 1.0 / np.sum((num / den) ** (1.0 / (m - 1.0)), axis=2)
-    return U
-
 
 # ------------------------------------------------------------
-# Blocos Fisher par-a-par (com pesos fuzzy u^m)
+# Blocos Fisher par-a-par
 # ------------------------------------------------------------
 def _pair_scatter_mats(X, U, C, i, j, m=2.0, eps=1e-6):
-    """
-    Constrói S_b^{(ij)} e S_w^{(ij)} (ponderados por u^m) para o par (i,j).
-    Retorna (Sb, Sw_reg), com Sw regularizada para estabilidade.
-    """
     Um = U ** m
     mu_ij = 0.5 * (C[i] + C[j])
     n_i = Um[:, i].sum()
     n_j = Um[:, j].sum()
 
-    # Between (entre classes)
     di = (C[i] - mu_ij).reshape(-1, 1)
     dj = (C[j] - mu_ij).reshape(-1, 1)
     Sb = n_i * (di @ di.T) + n_j * (dj @ dj.T)
 
-    # Within (intra classes)
     Xm_i = X - C[i]
     Xm_j = X - C[j]
     Sw = (Um[:, i][:, None] * Xm_i).T @ Xm_i + (Um[:, j][:, None] * Xm_j).T @ Xm_j
@@ -215,13 +195,7 @@ def _pair_scatter_mats(X, U, C, i, j, m=2.0, eps=1e-6):
     return Sb, Sw
 
 def _pair_fisher_ratio(X, U, C, i, j, m=2.0, eps=1e-6):
-    """
-    Calcula a razão de Fisher ótima para o par (i,j):
-        R_ij = max_{||v||=1} (v^T Sb v) / (v^T Sw v)
-    Retorna (v_ij, R_ij).
-    """
     Sb, Sw = _pair_scatter_mats(X, U, C, i, j, m=m, eps=eps)
-    # v* é o autovetor dominante de pinv(Sw) @ Sb
     vals, vecs = np.linalg.eig(np.linalg.pinv(Sw) @ Sb)
     v = vecs[:, np.argmax(vals.real)].real
     v /= (np.linalg.norm(v) + 1e-12)
@@ -230,129 +204,90 @@ def _pair_fisher_ratio(X, U, C, i, j, m=2.0, eps=1e-6):
 
 
 # ------------------------------------------------------------
-# Passo MFCM (Mahalanobis) com U inicial
+# Atualização de U com pesos Fisher
 # ------------------------------------------------------------
-def _mfcm_mahalanobis_inner(X, U_init, m=2.0, lam=0.1, max_iter=40, tol=1e-6):
+def _update_U_weighted(D, w, m):
     """
-    Executa iterações internas do MFCM-Mahalanobis, partindo de U_init.
-    Retorna (U, C, covs).
+    u_ki = [ sum_l ( (d_ki * w_i) / (d_kl * w_l) )^(1/(m-1)) ]^-1
     """
-    U = U_init.copy()
-    n, p = X.shape
-    c = U.shape[1]
-
-    for _ in range(max_iter):
-        Um = U ** m
-        C = (Um.T @ X) / (Um.sum(axis=0)[:, None] + 1e-12)
-
-        covs = []
-        for i in range(c):
-            Xm = X - C[i]
-            Si = (Um[:, i][:, None] * Xm).T @ Xm / (Um[:, i].sum() + 1e-12)
-            Si = (1.0 - lam) * Si + lam * np.eye(p)  # regularização tipo ridge
-            covs.append(Si)
-
-        D = _mahal_distances(X, C, covs)
-        U_new = _update_U_from_D(D, m)
-
-        if np.linalg.norm(U_new - U) < tol:
-            U = U_new
-            break
-        U = U_new
-
-    return U, C, covs
+    num = (D * w[None, :])[:, :, None]   # (n, c, 1)
+    den = (D * w[None, :])[:, None, :]   # (n, 1, c)
+    U = 1.0 / np.sum((num / den) ** (1.0 / (m - 1.0)), axis=2)
+    return U
 
 
 # ------------------------------------------------------------
-# Critério total (Mahalanobis - beta * soma das razões de Fisher por pares)
-# ------------------------------------------------------------
-def _objective_pairwise(X, U, C, covs, m=2.0, beta=0.3):
-    """
-    Calcula:
-      J = sum_{i,k} u_{ki}^m d_Mah^2  -  beta * sum_{i<j} R_ij
-    onde R_ij é a razão de Fisher ótima no par (i,j).
-    Retorna (J_total, J_mahal, J_fisher_sum).
-    """
-    # Mahalanobis
-    D = _mahal_distances(X, C, covs)
-    J_mahal = np.sum((U ** m) * D)
-
-    # Soma das razões de Fisher por pares
-    c = C.shape[0]
-    J_fisher_sum = 0.0
-    for i in range(c):
-        for j in range(i + 1, c):
-            _, R_ij = _pair_fisher_ratio(X, U, C, i, j, m=m)
-            J_fisher_sum += R_ij
-
-    J_total = J_mahal - beta * J_fisher_sum
-    return J_total, J_mahal, J_fisher_sum
-
-
-# ------------------------------------------------------------
-# Método principal (interface padrão do seu pipeline)
+# Método principal (sem loop externo)
 # ------------------------------------------------------------
 def FCM_MahalanobisFisher(data, centers, parM,
-                                   lam=0.1, beta=1,
-                                   max_outer=15, inner_iters=30,
-                                   tol=1e-5, seed=0, verbose=False):
+                          lam=0.01,
+                          max_iter=100,
+                          tol=1e-6,
+                          seed=42,
+                          verbose=False):
     """
-    Proposto Par-a-Par: alterna MFCM-Mahalanobis e cálculo da soma das razões de Fisher por pares.
-
-    Entradas:
-        data       : ndarray (n, p)
-        centers    : int (n_clusters) ou lista/array de índices (tamanho c)
-        parM       : fuzzifier m (>1)
-        lam        : regularização das covariâncias (0..1) no passo Mahalanobis
-        beta       : peso da soma das razões de Fisher por pares no critério
-        max_outer  : iterações externas (alternância critério)
-        inner_iters: iterações internas do MFCM
-        tol        : tolerância para parada (critério total)
-        seed       : semente RNG
-        verbose    : imprime progresso se True
-
-    Saída (lista):
-        [J, L, Ubefore, count, elapsed]
+    Versão simplificada: apenas um loop de iteração.
+    Convergência: diferença de U ou diferença de J < tol.
     """
     start = timer()
     rng = np.random.default_rng(seed)
     X = np.asarray(data, dtype=float)
-    n, p = X.shape
 
-    # número de clusters
     c = _as_num_clusters(centers)
 
-    # inicia U (dirichlet por linha)
-    U = rng.dirichlet(np.ones(c), size=n)
+    # Inicialização
+    U = rng.dirichlet(np.ones(c), size=X.shape[0])
     J_prev = np.inf
     count = 0
-    Ubefore = U.copy()  # para retornar a última U do passo Mahalanobis
 
-    for it in range(max_outer):
+    for it in range(max_iter):
         count += 1
 
-        # Passo interno: MFCM-Mahalanobis (atualiza U, C, covs)
-        U, C, covs = _mfcm_mahalanobis_inner(X, U, m=parM, lam=lam,
-                                             max_iter=inner_iters, tol=tol)
-        Ubefore = U.copy()
+        # Atualiza centróides
+        Um = U ** parM
+        C = (Um.T @ X) / (Um.sum(axis=0)[:, None] + 1e-12)
 
-        # Critério total com razões de Fisher por pares (ótimas por par)
-        J_total, J_mah, J_fish_sum = _objective_pairwise(X, U, C, covs, m=parM, beta=beta)
-        
+        # Atualiza covariâncias
+        covs = []
+        for i in range(c):
+            Xm = X - C[i]
+            Si = (Um[:, i][:, None] * Xm).T @ Xm / (Um[:, i].sum() + 1e-12)
+            Si = (1.0 - lam) * Si + lam * np.eye(X.shape[1])
+            covs.append(Si)
+
+        # Distâncias de Mahalanobis
+        D = _mahal_distances(X, C, covs)
+
+        # Razões de Fisher
+        R = np.zeros((c, c))
+        for i in range(c):
+            for j in range(i+1, c):
+                _, R_ij = _pair_fisher_ratio(X, U, C, i, j, m=parM)
+                R[i, j] = R[j, i] = R_ij
+
+        # Pesos w_i
+        s = np.zeros(c)
+        for i in range(c):
+            invs = [1.0 / (R[i, j] + 1e-12) for j in range(c) if j != i and R[i, j] > 0]
+            s[i] = np.sum(invs)
+        w = s / (np.sum(s) + 1e-12)
+
+        # Atualiza U
+        U_new = _update_U_weighted(D, w, parM)
+
+        # Critério J
+        J_total = np.sum((U_new ** parM) * D * w[None, :])
 
         if verbose:
-            print(f"[Iter {it+1:02d}] J={J_total:.6f}  (Mah={J_mah:.6f}  FisherSum={J_fish_sum:.6f})")
+            print(f"[Iter {it+1:02d}] J={J_total:.6f} ΔU={np.linalg.norm(U_new - U):.2e}")
 
-        # Parada por variação do critério
-        if abs(J_prev - J_total) < tol:
+        # Critério de parada
+        if np.linalg.norm(U_new - U) < tol or abs(J_prev - J_total) < tol:
+            U = U_new
             break
-        J_prev = J_total
 
-    # Rótulos duros a partir de U
+        U, J_prev = U_new, J_total
+
     labels = np.argmax(U, axis=1)
-
     elapsed = timer() - start
-    result = [float(J_total), labels.tolist(), Ubefore, int(count), float(elapsed)]
-    return result
-
-
+    return [float(J_total), labels.tolist(), U, int(count), float(elapsed)]

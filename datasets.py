@@ -924,14 +924,14 @@ def selectDataset(id):
         n = n1+n2+n3
     
         # Parâmetros do cenário
-        delta = 3.5
+        delta = 4
         rho = 0.95
-        scales = (0.5, 5.0, 30.0)
+        scales = (0.5, 5.0, 50.0)
         #seed = 7
         #np.random.seed(seed)
     
         # Médias verticais
-        means = [0, delta, 2*delta]
+        means = [0, 1*delta, 2*delta]
     
         # Matriz base com correlação
         base = np.array([[1.0, rho],
@@ -968,13 +968,13 @@ def selectDataset(id):
         nClusters = 3
         n1 = 100
         n2 = 100
-        n3 = 100
+        n3 = 150
         n = n1+n2+n3
     
         # Parâmetros do cenário
-        delta = 3.5
+        delta = 4
         rho = 0.50
-        scales = (0.5, 5.0, 30.0)
+        scales = (0.5, 5.0, 50.0)
         #seed = 7
         #np.random.seed(seed)
     
