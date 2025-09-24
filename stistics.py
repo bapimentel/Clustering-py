@@ -374,7 +374,7 @@ def print_latex_tables_derivadas(dataset):
 
 
 
-dataset = '40'
+dataset = '42'
 # methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
 methods = ['FCM_MahalanobisFisher', 'FCM_Mahalanobis','GK']
 metricas_desejadas = {"ARI", "NMI", "FR"}
