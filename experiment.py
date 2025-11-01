@@ -12,7 +12,7 @@ import random
 import time
 import os
 from itertools import combinations
-
+import concurrent.futures
 
 from datasets import selectDataset
 from methods.FCM import FCM
@@ -399,10 +399,11 @@ def save_metrics_to_file(indexData, method, results_list):
 
 
 if __name__ == "__main__":
-    mc = 100
-    nRep = 50
+    mc = 1
+    nRep = 200
+    indexDataList = [4, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 21]
     # indexDataList = [4, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
-    indexDataList = [19, 20, 21, 22]
+    # indexDataList = [19, 20, 21, 22]
     methods = [
         "FCM",
         "FCM_D",
@@ -415,10 +416,11 @@ if __name__ == "__main__":
         "IMFCM",
         "MFCM",
     ]
+
     # methods = ['FCM_MahalanobisFisher']
     inicio = time.time()
-    for m in methods:
-        for indexData in indexDataList:
+    for indexData in indexDataList:
+        for m in methods:
             experiment(indexData, mc, nRep, m)
         # experiment_parM(indexData, mc, nRep, m, [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5])
     fim = time.time()
