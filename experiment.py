@@ -383,13 +383,13 @@ def save_metrics_to_file(indexData, method, results_list):
 
 if __name__ == "__main__":
     mc = 1
-    nRep = 50
-    indexData = 9
-    methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    # methods = ['IMFCM']
+    nRep = 100
+    indexData = 14
+    # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
+    methods = ['IMFCM']
     inicio = time.time()
     for m in methods:
-        experiment(indexData, mc, nRep, m, temPCA=True)
+        experiment(indexData, mc, nRep, m, temPCA=False)
         # experiment_parM(indexData, mc, nRep, m, [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5])
     fim = time.time()
     print(fim - inicio)

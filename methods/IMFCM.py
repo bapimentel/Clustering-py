@@ -13,16 +13,24 @@ def IMFCM(data, centers, parM, parAlpha=1.0):
     A = initialize_pesos(data, centers)
     Ubefore = 0
     Jbefore = J + 1.0
+    # Abefore = np.array(A)+1.0
+    # limiteA = 0.01#1.0/data.shape[1]
     
     while abs(Jbefore - J) > 0.0001 and count < maxIteration:
         count += 1
         D = update_distances(data, P, A, parAlpha)
         U = update_membership(D, parM)
+        # Abefore = np.array(A)
         A = compute_aij(U)
         P = update_prototypes(data, U, parM)
         Jbefore = J
         J = update_criterion(U, D, parM)
         Ubefore = U
+        # print(np.linalg.norm(A - Abefore))
+        # print(np.sum(np.abs(A - Abefore)))
+        # print(A)
+        
+    # print(A)
 
     M = np.ones((len(centers), data.shape[1]))
     memb = aggregate_matrix(Ubefore, M)
@@ -121,6 +129,7 @@ def update_distances(data, prototypes, pesos, parAlpha):
 
         # Combine the distance and weighted sum
         D[i] = (1.0/parAlpha)*distance + parAlpha*weighted_sum
+        # D[i] = weighted_sum
 
     return D
 
@@ -215,26 +224,26 @@ def aggregate_matrix(memberships, M):
             memb[j, k] /= soma0
     return memb
 
-# def compute_aij(memberships):
-#     nObj = memberships[0].shape[0]
-#     nProt = memberships[0].shape[1]
-#     nVar = len(memberships)
-#     M = np.ones((nProt, nVar))
-    
-#     for j in range(nProt):
-#         for k in range(nVar):
-#             M[j, k] = np.sum(memberships[k][:, j])
-#             soma = 0
-#             for kk in range(nVar):
-#                 soma += np.sum(memberships[kk][:, j])
-#             M[j, k] /= soma
-#     return M
-
 def compute_aij(memberships):
-    memberships = np.stack(memberships)  # Stack list of arrays into a 3D array
-    soma = np.sum(memberships, axis=(0, 1))  # Sum over objects and variables for each prototype
-    M = np.sum(memberships, axis=1) / soma  # Normalize
-    return M.T  # Transpose to match the original shape
+    # nObj = memberships[0].shape[0]
+    nProt = memberships[0].shape[1]
+    nVar = len(memberships)
+    M = np.ones((nProt, nVar))
+    
+    for j in range(nProt):
+        for k in range(nVar):
+            M[j, k] = np.sum(memberships[k][:, j]**0.8)
+            soma = 0
+            for kk in range(nVar):
+                soma += np.sum(memberships[kk][:, j]**0.8)
+            M[j, k] /= soma
+    return M
+
+# def compute_aij(memberships):
+#     memberships = np.stack(memberships)  # Stack list of arrays into a 3D array
+#     soma = np.sum(memberships, axis=(0, 1))  # Sum over objects and variables for each prototype
+#     M = np.sum(memberships, axis=1) / soma  # Normalize
+#     return M.T  # Transpose to match the original shape
 
 def get_partition(memb):
     nObj = memb.shape[0]
