@@ -8,6 +8,8 @@ from scipy.stats import arcsine
 from scipy.optimize import root
 from scipy.stats import gumbel_r
 from sklearn.datasets import make_blobs
+from sklearn.decomposition import PCA
+from sklearn.manifold import TSNE
 
 
 current_dir = os.getcwd()
@@ -16,7 +18,7 @@ scaler = StandardScaler()
 
 # Buscar dataset Artigo LFSC - 2007
 
-def selectDataset(id):
+def selectDataset(id, temPCA=False):
     if id == 1:
         # Automobile
         pass
@@ -34,6 +36,15 @@ def selectDataset(id):
         nClusters = 2
         
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        # PCA para 2 dimensões
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
+        
+        # t-SNE para 2 dimensões
+        # tsne = TSNE(n_components=2, random_state=42)
+        # dataset_unlabeled = tsne.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Heart Statlog Dataset"]
     elif id == 6:
@@ -51,6 +62,15 @@ def selectDataset(id):
         # dataset_unlabeled = normalize(dataset_unlabeled)        # Normalização está quebrando o dataset
 
         # print(dataset_unlabeled)
+        
+        # PCA para 2 dimensões
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
+        
+        # t-SNE para 2 dimensões
+        # tsne = TSNE(n_components=2, random_state=42)
+        # dataset_unlabeled = tsne.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Ionosphere Dataset"]
     elif id == 7:
@@ -67,6 +87,11 @@ def selectDataset(id):
         nClusters = 2
         
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        # PCA para 2 dimensões
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Liver Disorders Dataset"]
     elif id == 9:
@@ -83,6 +108,11 @@ def selectDataset(id):
         nClusters = 4
         
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        # PCA para 2 dimensões
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Lymphography Dataset"]
     elif id == 10:
@@ -99,6 +129,10 @@ def selectDataset(id):
         nClusters = 2
         
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Monks Problem Dataset"]
     elif id == 11:
@@ -114,6 +148,10 @@ def selectDataset(id):
         nClusters = 2
         
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Sonar Dataset"]
     elif id == 13:
@@ -129,6 +167,10 @@ def selectDataset(id):
         nClusters = 2
         
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Breast Cancer Wisconsin (Diagnostic) Dataset"]
     elif id == 14:
@@ -146,6 +188,10 @@ def selectDataset(id):
         nClusters = 3
         
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Wine Dataset"]
     elif id == 15:
@@ -162,6 +208,10 @@ def selectDataset(id):
         nClusters = 7
         
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Zoo Dataset"]
     elif id == 16:
@@ -177,6 +227,10 @@ def selectDataset(id):
         nClusters = 3
 
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
         
         return [dataset_unlabeled, dataset_ref, nClusters, "Iris Dataset"]
         
@@ -195,6 +249,10 @@ def selectDataset(id):
         nClusters = 6
         
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Glass Dataset"]
     elif id == 18:
@@ -209,6 +267,10 @@ def selectDataset(id):
         nClusters = 2
 
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
         
         return [dataset_unlabeled, dataset_ref, nClusters, "KC2 Dataset"]
     elif id == 16:
@@ -225,6 +287,10 @@ def selectDataset(id):
         nClusters = 3
         
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Balance Dataset"]
     elif id == 19:
@@ -244,6 +310,10 @@ def selectDataset(id):
         nClusters = 2
         # dataset_unlabeled = normalize(dataset_unlabeled)
         
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
+        
         return [dataset_unlabeled, dataset_ref, nClusters, "Scene Dataset"]
     elif id == 20:
         # Madelon | OPENML: ID 1485 | 500 features
@@ -259,6 +329,10 @@ def selectDataset(id):
             
         nClusters = 2
         # dataset_unlabeled = normalize(dataset_unlabeled)
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
                 
         return [dataset_unlabeled, dataset_ref, nClusters, "Madelon Dataset"]
     elif id == 21:
@@ -276,6 +350,10 @@ def selectDataset(id):
         nClusters = 2
         # dataset_unlabeled = normalize(dataset_unlabeled)
         
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
+        
         return [dataset_unlabeled, dataset_ref, nClusters, "Hiva Agnostic Dataset"]
     elif id == 22:
         # Musk (Version 1) | UCI Machine Learning Repository | 165 features
@@ -292,6 +370,10 @@ def selectDataset(id):
         # dataset_unlabeled = normalize(dataset_unlabeled)
         
         # print("Dataset selecionado: Musk (Version 1)\n")
+        
+        if(temPCA):
+            pca = PCA(n_components=2)
+            dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
         
         return [dataset_unlabeled, dataset_ref, nClusters, "Musk (Version 1) Dataset"]
     elif id == 23:
