@@ -232,18 +232,21 @@ def compute_aij(memberships):
     
     for j in range(nProt):
         for k in range(nVar):
-            M[j, k] = np.sum(memberships[k][:, j]**0.8)
+            M[j, k] = np.sum(memberships[k][:, j]**(2.0/(nVar-1.0)))
             soma = 0
             for kk in range(nVar):
-                soma += np.sum(memberships[kk][:, j]**0.8)
+                soma += np.sum(memberships[kk][:, j]**(2.0/(nVar-1.0)))
             M[j, k] /= soma
     return M
 
 # def compute_aij(memberships):
-#     memberships = np.stack(memberships)  # Stack list of arrays into a 3D array
-#     soma = np.sum(memberships, axis=(0, 1))  # Sum over objects and variables for each prototype
-#     M = np.sum(memberships, axis=1) / soma  # Normalize
-#     return M.T  # Transpose to match the original shape
+#     nVar = len(memberships)
+#     memberships = np.stack(memberships)  # Shape: (nVar, nObj, nProt)
+#     p = 1.0 / (nVar - 1.0)
+#     memberships_p = memberships ** p
+#     soma = np.sum(memberships_p, axis=(0, 1))  # Sum over variables and objects for each prototype
+#     M = np.sum(memberships_p, axis=1) / soma  # Normalize per prototype
+#     return M.T  # Shape: (nProt, nVar)
 
 def get_partition(memb):
     nObj = memb.shape[0]

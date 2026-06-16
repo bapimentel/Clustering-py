@@ -273,7 +273,7 @@ def selectDataset(id, temPCA=False):
             dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
         
         return [dataset_unlabeled, dataset_ref, nClusters, "KC2 Dataset"]
-    elif id == 16:
+    elif id == 19:
         # Balance
 
         dataset = pd.read_csv("./datasets/balance.txt", sep=",", header=None)
@@ -293,7 +293,7 @@ def selectDataset(id, temPCA=False):
             dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Balance Dataset"]
-    elif id == 19:
+    elif id == 20:
         # Scene | OPENML: ID 312 | 300 features
         path = os.path.join(current_dir, "datasets/scene.arff")
         data = arff.loadarff(path)
@@ -315,7 +315,7 @@ def selectDataset(id, temPCA=False):
             dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
         
         return [dataset_unlabeled, dataset_ref, nClusters, "Scene Dataset"]
-    elif id == 20:
+    elif id == 21:
         # Madelon | OPENML: ID 1485 | 500 features
         path = os.path.join(current_dir, "datasets/madelon.arff")
         data = arff.loadarff(path)
@@ -335,7 +335,7 @@ def selectDataset(id, temPCA=False):
             dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
                 
         return [dataset_unlabeled, dataset_ref, nClusters, "Madelon Dataset"]
-    elif id == 21:
+    elif id == 22:
         # Hiva Agnostic | OPENML: ID 1039 | 1000 features
         path = os.path.join(current_dir, "datasets/hiva_agnostic.arff")
         data = arff.loadarff(path)
