@@ -126,7 +126,7 @@ def experiment(indexData, mc, nRep, method, temPCA=False):
             print('----------------------------------------------------')
             print(f'Dataset escolhido: {dataName}')
             print(f'Metodo: {method}')
-            plot_scatter(dataset, ref)
+            # plot_scatter(dataset, ref)
         
 
         centersMC = np.zeros((nRep, nClusters))
@@ -384,7 +384,7 @@ def save_metrics_to_file(indexData, method, results_list):
 if __name__ == "__main__":
     mc = 1
     nRep = 100
-    indexData = 35
+    indexData = 16
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
     methods = ['IMFCM']
     inicio = time.time()

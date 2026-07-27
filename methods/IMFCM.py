@@ -28,9 +28,9 @@ def IMFCM(data, centers, parM, parAlpha=1.0):
         Ubefore = U
         # print(np.linalg.norm(A - Abefore))
         # print(np.sum(np.abs(A - Abefore)))
-        # print(A)
+        # print(A.sum(axis=0)) # importancia das variaveis
         
-    # print(A)
+    print(A)
 
     M = np.ones((len(centers), data.shape[1]))
     memb = aggregate_matrix(Ubefore, M)
@@ -232,10 +232,17 @@ def compute_aij(memberships):
     
     for j in range(nProt):
         for k in range(nVar):
-            M[j, k] = np.sum(memberships[k][:, j]**(2.0/(nVar-1.0)))
+            # M[j, k] = np.sum(memberships[k][:, j])
+            # M[j, k] = np.sum(memberships[k][:, j]**(2.0/(nVar-1.0)))
+            # M[j, k] = np.sum(memberships[k][:, j]**(2.0/(1.0+2**(0.1*nVar))))
+            M[j, k] = M[j, k] = np.sum(memberships[k][:, j]**(2.0/(2*np.log(nVar)-1.0)))
             soma = 0
             for kk in range(nVar):
-                soma += np.sum(memberships[kk][:, j]**(2.0/(nVar-1.0)))
+                # soma += np.sum(memberships[kk][:, j])
+                # soma += np.sum(memberships[kk][:, j]**(2.0/(nVar-1.0)))
+                # soma += np.sum(memberships[kk][:, j]**(2.0/(1.0+2**(0.1*nVar))))
+                # soma += np.sum(memberships[kk][:, j]**(0.8))
+                soma += np.sum(memberships[kk][:, j]**(2.0/(2*np.log(nVar)-1.0)))
             M[j, k] /= soma
     return M
 

@@ -210,7 +210,8 @@ def selectDataset(id, temPCA=False):
         # dataset_unlabeled = normalize(dataset_unlabeled)
         
         if(temPCA):
-            pca = PCA(n_components=2)
+            print(len(dataset_unlabeled[0]))
+            pca = PCA(n_components=len(dataset_unlabeled[0]))
             dataset_unlabeled = pca.fit_transform(dataset_unlabeled)
 
         return [dataset_unlabeled, dataset_ref, nClusters, "Zoo Dataset"]
