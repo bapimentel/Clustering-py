@@ -232,17 +232,18 @@ def compute_aij(memberships):
     
     for j in range(nProt):
         for k in range(nVar):
-            # M[j, k] = np.sum(memberships[k][:, j])
+            M[j, k] = np.sum(memberships[k][:, j])
             # M[j, k] = np.sum(memberships[k][:, j]**(2.0/(nVar-1.0)))
             # M[j, k] = np.sum(memberships[k][:, j]**(2.0/(1.0+2**(0.1*nVar))))
-            M[j, k] = M[j, k] = np.sum(memberships[k][:, j]**(2.0/(2*np.log(nVar)-1.0)))
+            # M[j, k] = M[j, k] = np.sum(memberships[k][:, j]**(0.8))
+            # M[j, k] = M[j, k] = np.sum(memberships[k][:, j]**(2.0/(2*np.log(nVar)-1.0)))
             soma = 0
             for kk in range(nVar):
-                # soma += np.sum(memberships[kk][:, j])
+                soma += np.sum(memberships[kk][:, j])
                 # soma += np.sum(memberships[kk][:, j]**(2.0/(nVar-1.0)))
                 # soma += np.sum(memberships[kk][:, j]**(2.0/(1.0+2**(0.1*nVar))))
                 # soma += np.sum(memberships[kk][:, j]**(0.8))
-                soma += np.sum(memberships[kk][:, j]**(2.0/(2*np.log(nVar)-1.0)))
+                # soma += np.sum(memberships[kk][:, j]**(2.0/(2*np.log(nVar)-1.0)))
             M[j, k] /= soma
     return M
 

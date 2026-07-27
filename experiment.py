@@ -389,7 +389,7 @@ if __name__ == "__main__":
     methods = ['IMFCM']
     inicio = time.time()
     for m in methods:
-        experiment(indexData, mc, nRep, m, temPCA=False)
+        experiment(indexData, mc, nRep, m, temPCA=True)
         # experiment_parM(indexData, mc, nRep, m, [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5])
     fim = time.time()
     print(fim - inicio)
