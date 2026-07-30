@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.io import arff
@@ -12,7 +13,7 @@ from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 
 
-current_dir = os.getcwd()
+PASTA_SCRIPT = Path(__file__).resolve().parent
 
 scaler = StandardScaler()
 
@@ -24,7 +25,7 @@ def selectDataset(id, temPCA=False):
         pass
     elif id == 4:
         # Heart Statlog
-        path = os.path.join(current_dir, "datasets/heart-statlog.dat")
+        path = PASTA_SCRIPT / "datasets" / "heart-statlog.dat"
         dataset = pd.read_csv(path, sep=" ", header=None)
         dataset_ref = [x - 1 for x in dataset.iloc[:,-1].tolist()]
         
@@ -49,7 +50,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Heart Statlog Dataset"]
     elif id == 6:
         # Ionosphere
-        path = os.path.join(current_dir, "datasets/ionosphere.data")
+        path = PASTA_SCRIPT / "datasets" / "ionosphere.data"
         dataset = pd.read_csv(path, sep=",", header=None)
         dataset_ref = [0 if x == 'g' else 1 for x in dataset.iloc[:,-1].tolist()]
         
@@ -75,7 +76,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Ionosphere Dataset"]
     elif id == 7:
         # Liver Disorders
-        path = os.path.join(current_dir, "datasets/liver-disorders.data")
+        path = PASTA_SCRIPT / "datasets" / "liver-disorders.data"
         dataset = pd.read_csv(path, sep=",", header=None)
         dataset_ref = [x - 1 for x in dataset.iloc[:,-1].tolist()]    # Ref?
         
@@ -96,7 +97,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Liver Disorders Dataset"]
     elif id == 9:
         # Lymphography
-        path = os.path.join(current_dir, "datasets/lymphography.data")
+        path = PASTA_SCRIPT / "datasets" / "lymphography.data"
         dataset = pd.read_csv(path, sep=",", header=None)
         dataset_ref = [x - 1 for x in dataset.iloc[:,0].tolist()]
         
@@ -117,7 +118,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Lymphography Dataset"]
     elif id == 10:
         # Monk's Problem
-        path = os.path.join(current_dir, "datasets/monks-1.data")
+        path = PASTA_SCRIPT / "datasets" / "monks-1.data"
         dataset = pd.read_csv(path, sep=" ", header=None)
         dataset_ref = dataset.iloc[:,0].tolist()
         
@@ -137,7 +138,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Monks Problem Dataset"]
     elif id == 11:
         # Sonar
-        path = os.path.join(current_dir, "datasets/sonar.data")
+        path = PASTA_SCRIPT / "datasets" / "sonar.data"
         dataset = pd.read_csv(path, sep=",", header=None)
         dataset_ref = [0 if x == 'R' else 1 for x in dataset.iloc[:,-1].tolist()]
         
@@ -156,7 +157,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Sonar Dataset"]
     elif id == 13:
         # WDBC
-        path = os.path.join(current_dir, "datasets/wdbc.data")
+        path = PASTA_SCRIPT / "datasets" / "wdbc.data"
         dataset = pd.read_csv(path, sep=",", header=None)
         dataset_ref = [0 if x == 'M' else 1 for x in dataset.iloc[:,1].tolist()]
         
@@ -176,7 +177,7 @@ def selectDataset(id, temPCA=False):
     elif id == 14:
         # Wine
 
-        path = os.path.join(current_dir, "datasets/wine.txt")
+        path = PASTA_SCRIPT / "datasets" / "wine.txt"
         dataset = pd.read_csv(path, sep=",", header=None)
         dataset_ref = dataset.iloc[:,0].tolist()
         
@@ -196,7 +197,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Wine Dataset"]
     elif id == 15:
         # Zoo
-        path = os.path.join(current_dir, "datasets/zoo.data")
+        path = PASTA_SCRIPT / "datasets" / "zoo.data"
         dataset = pd.read_csv(path, sep=",", header=None)
         dataset_ref = [x - 1 for x in dataset.iloc[:,-1].tolist()]
         
@@ -218,7 +219,7 @@ def selectDataset(id, temPCA=False):
     elif id == 16:
         # Iris
         
-        path = os.path.join(current_dir, "datasets/iris.txt")
+        path = PASTA_SCRIPT / "datasets" / "iris.txt"
         dataset = pd.read_csv(path, sep=",", header=None)
         dataset_ref = dataset.iloc[:,-1].tolist()
 
@@ -238,7 +239,7 @@ def selectDataset(id, temPCA=False):
     elif id == 17:
         # Glass
 
-        path = os.path.join(current_dir, "AlgoritmosClusters/datasets/glass.txt")
+        path = PASTA_SCRIPT / "AlgoritmosClusters" / "datasets" / "glass.txt"
         dataset = pd.read_csv(path, sep=",", header=None)
         dataset_ref = dataset.iloc[:,-1].tolist()
         
@@ -259,7 +260,7 @@ def selectDataset(id, temPCA=False):
     elif id == 18:
         # KC2
         
-        dataset = pd.read_csv("datasets/kc2.txt", sep=",", header=None)
+        dataset = pd.read_csv(PASTA_SCRIPT / "datasets" / "kc2.txt", sep=",", header=None)
         dataset_ref = dataset.iloc[:,-1].tolist()
 
         dataset_unlabeled = dataset.drop(dataset.columns[-1], axis=1)
@@ -277,7 +278,7 @@ def selectDataset(id, temPCA=False):
     elif id == 19:
         # Balance
 
-        dataset = pd.read_csv("./datasets/balance.txt", sep=",", header=None)
+        dataset = pd.read_csv(PASTA_SCRIPT / "datasets" / "balance.txt", sep=",", header=None)
         dataset_ref = dataset.iloc[:,0].tolist()
         
         columns = [dataset.columns[0]]
@@ -296,7 +297,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Balance Dataset"]
     elif id == 20:
         # Scene | OPENML: ID 312 | 300 features
-        path = os.path.join(current_dir, "datasets/scene.arff")
+        path = PASTA_SCRIPT / "datasets" / "scene.arff"
         data = arff.loadarff(path)
         
         dataset = pd.DataFrame(data[0])
@@ -318,7 +319,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Scene Dataset"]
     elif id == 21:
         # Madelon | OPENML: ID 1485 | 500 features
-        path = os.path.join(current_dir, "datasets/madelon.arff")
+        path = PASTA_SCRIPT / "datasets" / "madelon.arff"
         data = arff.loadarff(path)
         dataset = pd.DataFrame(data[0])
         dataset[dataset.columns[-1]] = dataset.iloc[:,-1].astype(int)
@@ -338,7 +339,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Madelon Dataset"]
     elif id == 22:
         # Hiva Agnostic | OPENML: ID 1039 | 1000 features
-        path = os.path.join(current_dir, "datasets/hiva_agnostic.arff")
+        path = PASTA_SCRIPT / "datasets" / "hiva_agnostic.arff"
         data = arff.loadarff(path)
         dataset = pd.DataFrame(data[0])
         dataset[dataset.columns[-1]] = dataset.iloc[:,-1].astype(int)
@@ -358,7 +359,7 @@ def selectDataset(id, temPCA=False):
         return [dataset_unlabeled, dataset_ref, nClusters, "Hiva Agnostic Dataset"]
     elif id == 22:
         # Musk (Version 1) | UCI Machine Learning Repository | 165 features
-        path = os.path.join(current_dir, "datasets/musk1.data")
+        path = PASTA_SCRIPT / "datasets" / "musk1.data"
         dataset = pd.read_csv(path, header=None)
         dataset = dataset.drop(dataset.columns[[0, 1, -1]], axis=1)
 
@@ -473,7 +474,7 @@ def selectDataset(id, temPCA=False):
         return [synthetic, data_ref, n_classes, "Relacao Exponencial"]
     elif id == 26:
         # AT&T - Image dataset
-        image_folder = "datasets/att-faces/"
+        image_folder = PASTA_SCRIPT / "datasets" / "att-faces"
         images_per_subject = 10
         num_subjects = 40
 
