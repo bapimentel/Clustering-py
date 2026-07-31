@@ -382,9 +382,9 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 1
+    mc = 3
     nRep = 100
-    indexData = 16
+    indexData = 27
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
     methods = ['IMFCM']
     inicio = time.time()

@@ -30,7 +30,7 @@ def IMFCM(data, centers, parM, parAlpha=1.0):
         # print(np.sum(np.abs(A - Abefore)))
         # print(A.sum(axis=0)) # importancia das variaveis
         
-    print(A)
+    #print(A)
 
     M = np.ones((len(centers), data.shape[1]))
     memb = aggregate_matrix(Ubefore, M)
