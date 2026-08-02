@@ -215,7 +215,7 @@ def viz_prep(scaler='standard'):
 
 
 def preprocessing_conditions(scalers=('standard', 'robust', 'yeojohnson'),
-                             variances=([0.90]),
+                             variances=(0.90, 0.95, 0.99),
                              whitens=(False, True)):
     # Sequencia dos itens 3 a 9, como produto de fatores:
     #   escalonador (3 StandardScaler, 4 RobustScaler, 5 Yeo-Johnson)
@@ -395,13 +395,13 @@ if __name__ == "__main__":
     # 1) Metodos a comparar. Escolha entre AVAILABLE_METHODS:
     #    'FCM', 'MFCM', 'FCM_D', 'FCM_S', 'FCM_WD', 'IMFCM', 'GK',
     #    'FCM_MFCM', 'FCM_MahalanobisFisher', 'FCM_Mahalanobis'
-    METHODS = ['FCM_D', 'IMFCM']
+    METHODS = ['GK', 'IMFCM', 'FCM_D', 'FCM_S', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
 
     # 2) Datasets reais a usar. Escolha entre REAL_DATASETS:
     #    4 Heart Statlog | 6 Ionosphere | 7 Liver | 9 Lymphography |
     #    10 Monks | 11 Sonar | 13 WDBC | 14 Wine | 15 Zoo | 16 Iris |
     #    17 Glass | 18 KC2 | 19 Balance | 20 Scene | 21 Madelon | 22 Hiva
-    DATASETS = [16]
+    DATASETS = [19, 101, 102, 103, 104, 105, 106, 107, 108]
 
     # 3) Repeticoes.
     mc = 1        # reamostragens dos centros iniciais (variabilidade externa)
@@ -410,10 +410,9 @@ if __name__ == "__main__":
     # 4) Sequencia de pre-processamento (itens 3 a 9). Ajuste os fatores se
     #    quiser reduzir o custo. O produto padrao tem 3x3x2 = 18 condicoes.
     CONDITIONS = preprocessing_conditions(
-        #scalers=('standard', 'robust', 'yeojohnson'),
         scalers=(['yeojohnson']),
-        #variances=(0.90, 0.95, 0.99),
-        whitens=(False, True),
+        variances=([0.95]),
+        whitens=([True]),
     )
 
     # =======================================================================

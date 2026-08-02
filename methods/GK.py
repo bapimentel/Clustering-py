@@ -199,10 +199,19 @@ def update_distances_mahalanobis(data, P, M):
     nProt = P.shape[0]
     D = np.zeros((nObj, nProt))
 
+    # for k in range(nProt):
+    #     cov_inv = np.linalg.inv(M[k])
+    #     cov_det = np.linalg.det(M[k])
+    #     dif = data - P[k]
+    #     D[:, k] = np.einsum('ij,jk,ik->i', dif, cov_inv, dif) * (cov_det ** (1/nVar))
+        
     for k in range(nProt):
-        cov_inv = np.linalg.inv(M[k])
-        cov_det = np.linalg.det(M[k])
-        dif = data - P[k]
+        matrix = (M[k] + M[k].T) / 2.0    
+        epsilon = 1e-8
+        matrix = matrix + epsilon * np.eye(matrix.shape[0])    
+        cov_inv = np.linalg.pinv(matrix)
+        cov_det = np.linalg.det(matrix)    
+        dif = data - P[k]        
         D[:, k] = np.einsum('ij,jk,ik->i', dif, cov_inv, dif) * (cov_det ** (1/nVar))
 
     return D
