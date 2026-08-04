@@ -15,6 +15,8 @@ from methods.FCM_D import FCM_D
 from methods.FCM_S import FCM_S
 from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
+from methods.IMFCM2 import IMFCM2
+from methods.IMFCM3 import IMFCM3
 from methods.GK import GK
 from methods.FCM_MFCM import FCM_MFCM
 from methods.FCM_MahalanobisFisher import FCM_MahalanobisFisher
@@ -65,6 +67,10 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = FCM_WD(dataset, centers, parM)
         elif method == 'IMFCM':
             resp = IMFCM(dataset, centers, parM)
+        elif method == 'IMFCM2':
+            resp = IMFCM2(dataset, centers, parM)
+        elif method == 'IMFCM3':
+            resp = IMFCM3(dataset, centers, parM)
         elif method == 'GK':
             resp = GK(dataset, centers, parM)
         elif method == 'FCM_MFCM':
@@ -395,13 +401,13 @@ if __name__ == "__main__":
     # 1) Metodos a comparar. Escolha entre AVAILABLE_METHODS:
     #    'FCM', 'MFCM', 'FCM_D', 'FCM_S', 'FCM_WD', 'IMFCM', 'GK',
     #    'FCM_MFCM', 'FCM_MahalanobisFisher', 'FCM_Mahalanobis'
-    METHODS = ['GK', 'IMFCM', 'FCM_D', 'FCM_S', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
+    METHODS = ['IMFCM', 'IMFCM2', 'IMFCM3', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
 
     # 2) Datasets reais a usar. Escolha entre REAL_DATASETS:
     #    4 Heart Statlog | 6 Ionosphere | 7 Liver | 9 Lymphography |
     #    10 Monks | 11 Sonar | 13 WDBC | 14 Wine | 15 Zoo | 16 Iris |
     #    17 Glass | 18 KC2 | 19 Balance | 20 Scene | 21 Madelon | 22 Hiva
-    DATASETS = [19, 101, 102, 103, 104, 105, 106, 107, 108]
+    DATASETS = [4, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
 
     # 3) Repeticoes.
     mc = 1        # reamostragens dos centros iniciais (variabilidade externa)
@@ -410,8 +416,11 @@ if __name__ == "__main__":
     # 4) Sequencia de pre-processamento (itens 3 a 9). Ajuste os fatores se
     #    quiser reduzir o custo. O produto padrao tem 3x3x2 = 18 condicoes.
     CONDITIONS = preprocessing_conditions(
-        scalers=(['yeojohnson']),
-        variances=([0.95]),
+        # scalers=('standard', 'robust', 'yeojohnson'),
+        scalers=('standard','yeojohnson'),
+        # variances=(0.90, 0.95, 0.99),
+        variances=([2]),
+        # whitens=(False, True),
         whitens=([True]),
     )
 

@@ -166,6 +166,36 @@ def _build_categorical(cat_df, prep):
     return _one_hot(cat_df)
 
 
+def _pca_reduce(Z, variance, whiten):
+    # Reducao por PCA robusta e independente de dataset.
+    #   variance == 2   -> exatamente 2 componentes (ou menos, se o espaco tiver
+    #                      dimensao/amostras insuficientes);
+    #   variance float  -> retem essa fracao de variancia.
+    # O branqueamento e feito de forma estavel: cada componente e dividido pelo
+    # seu desvio-padrao empirico, e componentes degenerados (variancia ~ 0) sao
+    # descartados, evitando divisao por zero e os infinitos que ela gera.
+    Z = np.asarray(Z, dtype=float)
+    n, p = Z.shape
+    if p == 0 or n < 2:
+        return Z
+
+    if variance == 2:
+        k = min(2, n, p)
+        n_components = k
+    else:
+        n_components = variance  # fracao em (0, 1)
+
+    Y = PCA(n_components=n_components, whiten=False,
+            random_state=SEED).fit_transform(Z)
+
+    if whiten:
+        std = Y.std(axis=0, ddof=0)
+        keep = std > 1e-9
+        if keep.any():
+            Y = Y[:, keep] / std[keep]
+    return Y
+
+
 def _apply_prep(cont, cat_df, prep):
     cont = np.asarray(cont, dtype=float)
 
@@ -176,22 +206,35 @@ def _apply_prep(cont, cat_df, prep):
     # Bloco categorico (independe do escalonamento/PCA das continuas).
     cat_block = _build_categorical(cat_df, prep)
 
-    if prep is not None and cont.shape[1] > 0:
-        scaler = prep.get('scaler')
-        if scaler is not None:
-            cont = _scale_non_binary(cont, scaler)
-
-        variance = prep.get('variance')
+    variance = None
+    whiten = False
+    if prep is not None:
         whiten = prep.get('whiten', False)
-        if variance is not None:
-            n_components = 2 if variance == 2 else variance
-            cont = PCA(n_components=n_components, whiten=whiten,
-                       random_state=SEED).fit_transform(cont)
+        variance = prep.get('variance')
 
+        if cont.shape[1] > 0 and prep.get('scaler') is not None:
+            cont = _scale_non_binary(cont, prep['scaler'])
+
+        # Fracao de variancia: PCA remove a correlacao apenas do bloco continuo;
+        # as categoricas ficam de fora. (variance == 2 e tratado adiante, sobre
+        # o espaco completo.)
+        if variance is not None and variance != 2 and cont.shape[1] > 0:
+            cont = _pca_reduce(cont, variance, whiten)
+
+    # Monta o espaco final (continuo + categorico).
     blocks = [b for b in (cont, cat_block) if b.shape[1] > 0]
     if not blocks:
         return cont  # nada apos limpeza
-    return np.hstack(blocks)
+    Z = np.hstack(blocks)
+
+    # variance == 2: projeta o espaco COMPLETO em 2 dimensoes, sejam as
+    # variaveis continuas ou categoricas. Vale para qualquer dataset e nunca
+    # falha por falta de colunas, pois o numero de componentes e limitado.
+    if variance == 2 and Z.shape[1] > 0:
+        Z = VarianceThreshold(0.0).fit_transform(Z)
+        Z = _pca_reduce(Z, 2, whiten)
+
+    return Z
 
 
 def selectDataset(id, prep=None):
@@ -243,35 +286,131 @@ def _encode_frame(features, targets, cat_names):
 def _uci_categorical_names(ds, feature_columns):
     cat = set()
     try:
-        v = ds.variables
-        for _, row in v.iterrows():
-            name = row.get('name')
+        variables = ds.variables
+        for _, row in variables.iterrows():
+            name = str(row.get('name'))
             role = str(row.get('role', '')).strip().lower()
-            vtype = str(row.get('type', '')).strip().lower()
-            if name in feature_columns and role == 'feature' and vtype == 'categorical':
+            variable_type = str(row.get('type', '')).strip().lower()
+
+            if (
+                name in feature_columns
+                and role == 'feature'
+                and variable_type == 'categorical'
+            ):
                 cat.add(name)
-    except Exception:
-        pass
+    except Exception as error:
+        print(
+            '[AVISO] Nao foi possivel consultar os metadados de tipos da UCI: '
+            f'{type(error).__name__}: {error}'
+        )
+
     return cat
+
+
+def _make_columns_unique(df):
+    """Retorna uma copia do DataFrame com nomes de colunas unicos.
+
+    Exemplo:
+        feature, feature, feature
+    torna-se:
+        feature, feature__dup1, feature__dup2
+    """
+    df = df.copy()
+
+    occurrences = {}
+    unique_columns = []
+
+    for column in df.columns:
+        original_name = str(column)
+        occurrence = occurrences.get(original_name, 0)
+
+        if occurrence == 0:
+            unique_name = original_name
+        else:
+            unique_name = f'{original_name}__dup{occurrence}'
+
+        unique_columns.append(unique_name)
+        occurrences[original_name] = occurrence + 1
+
+    df.columns = unique_columns
+    return df
+
+
+def _is_categorical_dtype(dtype):
+    """Identifica tipos que devem ser tratados como categoricos."""
+    return (
+        pd.api.types.is_object_dtype(dtype)
+        or pd.api.types.is_string_dtype(dtype)
+        or isinstance(dtype, pd.CategoricalDtype)
+        or str(dtype) == 'category'
+    )
 
 
 def _from_uci(name):
     from ucimlrepo import fetch_ucirepo
+
     ds = fetch_ucirepo(name=name)
-    feats = ds.data.features
-    cat_names = _uci_categorical_names(ds, set(feats.columns))
-    for c in feats.columns:
-        if feats[c].dtype == object or str(feats[c].dtype) == 'category':
-            cat_names.add(c)
-    return _encode_frame(feats, ds.data.targets, cat_names)
+    feats = ds.data.features.copy()
+    targets = ds.data.targets
+
+    if not isinstance(feats, pd.DataFrame):
+        feats = pd.DataFrame(feats)
+
+    original_columns = [str(column) for column in feats.columns]
+
+    declared_categorical = _uci_categorical_names(
+        ds,
+        set(original_columns),
+    )
+
+    duplicated_columns = pd.Index(original_columns)[
+        pd.Index(original_columns).duplicated(keep=False)
+    ].tolist()
+
+    if duplicated_columns:
+        print(
+            f'[UCI:{name}] Colunas duplicadas encontradas: '
+            f'{duplicated_columns}. Os nomes serao ajustados.'
+        )
+
+    # Depois desta etapa, selecionar feats[coluna] sempre retorna uma Series.
+    feats = _make_columns_unique(feats)
+
+    cat_names = set()
+
+    # Preserva a classificacao fornecida pelos metadados da UCI mesmo depois
+    # de renomear as ocorrencias duplicadas.
+    for original_name, unique_name in zip(original_columns, feats.columns):
+        if original_name in declared_categorical:
+            cat_names.add(unique_name)
+
+    # A verificacao por posicao evita o erro em que feats[c] retorna um
+    # DataFrame quando havia mais de uma coluna com o mesmo nome.
+    for position, column_name in enumerate(feats.columns):
+        column = feats.iloc[:, position]
+        if _is_categorical_dtype(column.dtype):
+            cat_names.add(column_name)
+
+    return _encode_frame(feats, targets, cat_names)
 
 
 def _from_openml(data_id):
     from sklearn.datasets import fetch_openml
+
     ds = fetch_openml(data_id=data_id, as_frame=True)
-    feats = ds.data
-    cat_names = {c for c in feats.columns
-                 if str(feats[c].dtype) in ('category', 'object')}
+    feats = ds.data.copy()
+
+    if not isinstance(feats, pd.DataFrame):
+        feats = pd.DataFrame(feats)
+
+    feats = _make_columns_unique(feats)
+
+    cat_names = set()
+    for position, column_name in enumerate(feats.columns):
+        column = feats.iloc[:, position]
+        if _is_categorical_dtype(column.dtype):
+            cat_names.add(column_name)
+
     return _encode_frame(feats, ds.target, cat_names)
 
 
