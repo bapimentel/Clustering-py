@@ -1,2 +1,0 @@
-dataset,id,method,mean_ari,sd_ari,mean_nmi,sd_nmi,mean_silhouette,sd_silhouette,mean_db,sd_db,mean_fr,sd_fr,mean_J,sd_J,condition
-Monk's Problem,10,IMFCM,-0.0022968045706410955,0.0,8.044460401164181e-16,0.0,0.38774453993582936,0.0,1.1888922504907737,0.0,0.49884124589349077,0.0,113.6973684745999,0.0,yeojohnson|pca=2|whiten=True

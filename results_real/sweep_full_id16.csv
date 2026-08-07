@@ -1,2 +1,0 @@
-dataset,id,method,mean_ari,sd_ari,mean_nmi,sd_nmi,mean_silhouette,sd_silhouette,mean_db,sd_db,mean_fr,sd_fr,mean_J,sd_J,condition
-Iris,16,IMFCM,0.7565319826935709,0.0,0.7608755956611575,0.0,0.3171573442874909,0.0,1.2052408953352174,0.0,0.8705913991855825,0.0,9.072256942055954,0.0,yeojohnson|pca=2|whiten=True

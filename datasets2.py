@@ -96,6 +96,21 @@ _SCALERS = {
 }
 
 
+def _remove_constant_columns(X):
+    """Remove colunas de variancia zero sem falhar se TODAS forem constantes."""
+    X = np.asarray(X, dtype=float)
+
+    if X.ndim != 2:
+        raise ValueError('X deve ser uma matriz 2D')
+
+    if X.shape[1] == 0:
+        return X
+
+    variances = np.var(X, axis=0)
+    keep = np.isfinite(variances) & (variances > 0.0)
+    return X[:, keep]
+
+
 def _scale_non_binary(X, kind):
     scaler = _SCALERS[kind]()
     if hasattr(scaler, 'n_quantiles'):
@@ -121,9 +136,7 @@ def _one_hot(cat_df):
             d = pd.get_dummies(s, prefix=str(c), dummy_na=False).astype(float)
             pieces.append(d.to_numpy())
     M = np.hstack(pieces) if pieces else np.empty((len(cat_df), 0))
-    if M.shape[1] > 0:
-        M = VarianceThreshold(0.0).fit_transform(M)
-    return M
+    return _remove_constant_columns(M)
 
 
 def _mca_transform(cat_df, keep=0.95):
@@ -190,9 +203,11 @@ def _pca_reduce(Z, variance, whiten):
 
     if whiten:
         std = Y.std(axis=0, ddof=0)
-        keep = std > 1e-9
+        keep = np.isfinite(std) & (std > 1e-9)
         if keep.any():
             Y = Y[:, keep] / std[keep]
+        else:
+            Y = np.empty((Y.shape[0], 0))
     return Y
 
 
@@ -200,8 +215,8 @@ def _apply_prep(cont, cat_df, prep):
     cont = np.asarray(cont, dtype=float)
 
     # Etapa fixa: remocao de variaveis continuas constantes.
-    if cont.shape[1] > 0:
-        cont = VarianceThreshold(0.0).fit_transform(cont)
+    # A funcao auxiliar nao falha se todas as colunas forem constantes.
+    cont = _remove_constant_columns(cont)
 
     # Bloco categorico (independe do escalonamento/PCA das continuas).
     cat_block = _build_categorical(cat_df, prep)
@@ -231,7 +246,7 @@ def _apply_prep(cont, cat_df, prep):
     # variaveis continuas ou categoricas. Vale para qualquer dataset e nunca
     # falha por falta de colunas, pois o numero de componentes e limitado.
     if variance == 2 and Z.shape[1] > 0:
-        Z = VarianceThreshold(0.0).fit_transform(Z)
+        Z = _remove_constant_columns(Z)
         Z = _pca_reduce(Z, 2, whiten)
 
     return Z

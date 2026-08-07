@@ -97,11 +97,37 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
 
 
 def calculate_accuracy(L, ref, U, dataset):
+    # ARI e NMI continuam definidos mesmo quando o metodo encontra apenas
+    # um cluster. Por isso, nao devem ser descartados se uma metrica interna
+    # (Silhouette/Davies-Bouldin) nao puder ser calculada.
     ari = adjusted_rand_score(L, ref)
-    nmi = normalized_mutual_info_score(ref, L)
-    silhouette = silhouette_score(dataset, L)
-    db = davies_bouldin_score(dataset, L)
-    fr = FR_Index(U, ref)
+    nmi = normalized_mutual_info_score(ref, L, average_method='arithmetic')
+
+    n_labels = len(np.unique(L))
+    valid_internal = 2 <= n_labels < len(dataset)
+
+    if valid_internal:
+        try:
+            silhouette = silhouette_score(dataset, L)
+        except (ValueError, FloatingPointError):
+            silhouette = np.nan
+
+        try:
+            db = davies_bouldin_score(dataset, L)
+            if not np.isfinite(db):
+                db = np.nan
+        except (ValueError, FloatingPointError, ZeroDivisionError):
+            db = np.nan
+    else:
+        silhouette = np.nan
+        db = np.nan
+
+    try:
+        fr = FR_Index(U, ref)
+        if not np.isfinite(fr):
+            fr = np.nan
+    except (ValueError, IndexError, FloatingPointError, ZeroDivisionError):
+        fr = np.nan
 
     return [ari, nmi, silhouette, db, fr]
 
@@ -144,12 +170,9 @@ def run_once(indexData, mc, nRep, method, prep=None, verbose=True):
         L = result['bestL']
         U = result['bestM']
 
-        try:
-            metrics = calculate_accuracy(L, ref, U, dataset)
-        except ValueError:
-            # Ocorre, por exemplo, quando o metodo devolve um unico rotulo,
-            # inviabilizando silhouette/Davies-Bouldin. Registra NaN e segue.
-            metrics = [np.nan] * 5
+        # calculate_accuracy trata individualmente metricas que eventualmente
+        # nao estejam definidas; ARI/NMI nao sao descartados por causa disso.
+        metrics = calculate_accuracy(L, ref, U, dataset)
 
         metrics = metrics + [result['Jmin']] + [result['bestPar']]
 
@@ -420,8 +443,8 @@ if __name__ == "__main__":
         scalers=('standard','yeojohnson'),
         # variances=(0.90, 0.95, 0.99),
         variances=([2]),
-        # whitens=(False, True),
-        whitens=([True]),
+         whitens=(False, True),
+#        whitens=([True]),
     )
 
     # =======================================================================
