@@ -430,11 +430,11 @@ if __name__ == "__main__":
     #    4 Heart Statlog | 6 Ionosphere | 7 Liver | 9 Lymphography |
     #    10 Monks | 11 Sonar | 13 WDBC | 14 Wine | 15 Zoo | 16 Iris |
     #    17 Glass | 18 KC2 | 19 Balance | 20 Scene | 21 Madelon | 22 Hiva
-    DATASETS = [4, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+    DATASETS = list(range(25,51))
 
     # 3) Repeticoes.
     mc = 1        # reamostragens dos centros iniciais (variabilidade externa)
-    nRep = 100    # inicializacoes por reamostragem (o melhor J e retido)
+    nRep = 200    # inicializacoes por reamostragem (o melhor J e retido)
 
     # 4) Sequencia de pre-processamento (itens 3 a 9). Ajuste os fatores se
     #    quiser reduzir o custo. O produto padrao tem 3x3x2 = 18 condicoes.
@@ -442,7 +442,7 @@ if __name__ == "__main__":
         # scalers=('standard', 'robust', 'yeojohnson'),
         scalers=('standard','yeojohnson'),
         # variances=(0.90, 0.95, 0.99),
-        variances=([2]),
+        variances=([2,5]),
          whitens=(False, True),
 #        whitens=([True]),
     )

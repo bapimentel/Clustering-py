@@ -7,8 +7,8 @@ from sklearn.preprocessing import (
 from sklearn.decomposition import PCA
 from sklearn.feature_selection import VarianceThreshold
 
-# Versao de datasets.py restrita aos datasets reais, buscando os dados
-# diretamente do repositorio (UCI via ucimlrepo; OpenML via fetch_openml).
+# Versao de datasets.py restrita a 50 datasets reais de classificacao,
+# todos buscados diretamente do repositorio UCI via ucimlrepo.
 #
 # Tratamento de variaveis:
 #   - continuas: escalonadas e, opcionalmente, reduzidas por PCA (remove a
@@ -20,7 +20,7 @@ from sklearn.feature_selection import VarianceThreshold
 #   - o espaco final concatena o bloco continuo (com ou sem PCA) e o bloco
 #     categorico (one-hot ou coordenadas da MCA).
 #
-# Requisitos: pip install ucimlrepo prince  (fetch_openml vem com o sklearn).
+# Requisitos: pip install ucimlrepo prince
 
 SEED = 42
 
@@ -30,34 +30,72 @@ SEED = 42
 # ---------------------------------------------------------------------------
 
 _REGISTRY = {
-    4:  ('uci', 'Statlog (Heart)', 2, 'Heart Statlog'),
-    6:  ('uci', 'Ionosphere', 2, 'Ionosphere'),
-    7:  ('uci', 'Liver Disorders', 2, 'Liver Disorders'),
-    9:  ('uci', 'Lymphography', 4, 'Lymphography'),
-    10: ('uci', "MONK's Problems", 2, "Monk's Problem"),
-    11: ('uci', 'Connectionist Bench (Sonar, Mines vs. Rocks)', 2, 'Sonar'),
-    13: ('uci', 'Breast Cancer Wisconsin (Diagnostic)', 2, 'WDBC'),
-    14: ('uci', 'Wine', 3, 'Wine'),
-    15: ('uci', 'Zoo', 7, 'Zoo'),
-    16: ('uci', 'Iris', 3, 'Iris'),
-    17: ('uci', 'Glass Identification', 6, 'Glass'),
-    19: ('uci', 'Balance Scale', 3, 'Balance Scale'),
-    18: ('openml', 1063, 2, 'KC2'),
-    20: ('openml', 312, 2, 'Scene'),
-    21: ('openml', 1485, 2, 'Madelon'),
-    22: ('openml', 1039, 2, 'Hiva Agnostic'),
-    101: ('uci', 'Tic-Tac-Toe Endgame', 2, 'Tic-Tac-Toe'),
-    102: ('uci', 'Car Evaluation', 4, 'Car Evaluation'),
-    103: ('uci', 'Nursery', 5, 'Nursery'),
-    104: ('uci', 'Congressional Voting Records', 2, 'Congressional Voting'),
-    105: ('uci', 'Hayes-Roth', 3, 'Hayes-Roth'),
-    106: ('uci', 'SPECT Heart', 2, 'SPECT Heart'),
-    107: ('uci', 'Chess (King-Rook vs. King-Pawn)', 2, 'Chess kr-vs-kp'),
-    108: ('uci', 'Soybean (Small)', 4, 'Soybean Small'),
+    # -----------------------------------------------------------------------
+    # Bases que ja existiam no arquivo, agora renumeradas de forma sequencial
+    # -----------------------------------------------------------------------
+    1:  ('uci', 'Statlog (Heart)', 2, 'Heart Statlog'),
+    2:  ('uci', 'Ionosphere', 2, 'Ionosphere'),
+    3:  ('uci', 'Liver Disorders', 2, 'Liver Disorders'),
+    4:  ('uci', 'Lymphography', 4, 'Lymphography'),
+    5:  ('uci', "MONK's Problems", 2, "Monk's Problem"),
+    6:  ('uci', 'Connectionist Bench (Sonar, Mines vs. Rocks)', 2, 'Sonar'),
+    7:  ('uci', 'Breast Cancer Wisconsin (Diagnostic)', 2, 'WDBC'),
+    8:  ('uci', 'Wine', 3, 'Wine'),
+    9:  ('uci', 'Zoo', 7, 'Zoo'),
+    10: ('uci', 'Iris', 3, 'Iris'),
+    11: ('uci', 'Glass Identification', 6, 'Glass'),
+    12: ('uci', 'Balance Scale', 3, 'Balance Scale'),
+    13: ('uci', 'Letter Recognition', 26, 'Letter Recognition'),
+    14: ('uci', 'Primary Tumor', 22, 'Primary Tumor'),
+    15: ('uci', 'Maternal Health Risk', 3, 'Maternal Health Risk'),
+    16: ('uci', 'Thoracic Surgery Data', 2, 'Thoracic Surgery'),
+    17: ('uci', 'Tic-Tac-Toe Endgame', 2, 'Tic-Tac-Toe'),
+    18: ('uci', 'Car Evaluation', 4, 'Car Evaluation'),
+    19: ('uci', 'Nursery', 5, 'Nursery'),
+    20: ('uci', 'Congressional Voting Records', 2, 'Congressional Voting'),
+    21: ('uci', 'Hayes-Roth', 3, 'Hayes-Roth'),
+    22: ('uci', 'SPECT Heart', 2, 'SPECT Heart'),
+    23: ('uci', 'Chess (King-Rook vs. King-Pawn)', 2, 'Chess kr-vs-kp'),
+    24: ('uci', 'Soybean (Small)', 4, 'Soybean Small'),
+
+    # -----------------------------------------------------------------------
+    # Novas bases de classificacao da UCI
+    # -----------------------------------------------------------------------
+    25: ('uci', 'Adult', 2, 'Adult'),
+    26: ('uci', 'Breast Cancer Wisconsin (Original)', 2, 'Breast Cancer Wisconsin Original'),
+    27: ('uci', 'Credit Approval', 2, 'Credit Approval'),
+    28: ('uci', 'Dermatology', 6, 'Dermatology'),
+    29: ('uci', 'Ecoli', 8, 'Ecoli'),
+    30: ('uci', "Haberman's Survival", 2, 'Haberman Survival'),
+    31: ('uci', 'Hepatitis', 2, 'Hepatitis'),
+    32: ('uci', 'Mushroom', 2, 'Mushroom'),
+    33: ('uci', 'Page Blocks Classification', 5, 'Page Blocks'),
+    34: ('uci', 'Optical Recognition of Handwritten Digits', 10, 'Optical Digits'),
+    35: ('uci', 'Pen-Based Recognition of Handwritten Digits', 10, 'Pen Digits'),
+    36: ('uci', 'Spambase', 2, 'Spambase'),
+    37: ('uci', 'Statlog (German Credit Data)', 2, 'German Credit'),
+    38: ('uci', 'Statlog (Landsat Satellite)', 6, 'Landsat Satellite'),
+    39: ('uci', 'Statlog (Vehicle Silhouettes)', 4, 'Vehicle Silhouettes'),
+    40: ('uci', 'MAGIC Gamma Telescope', 2, 'MAGIC Gamma'),
+    41: ('uci', 'Mammographic Mass', 2, 'Mammographic Mass'),
+    42: ('uci', 'Parkinsons', 2, 'Parkinsons'),
+    43: ('uci', 'Blood Transfusion Service Center', 2, 'Blood Transfusion'),
+    44: ('uci', 'Vertebral Column', 3, 'Vertebral Column'),
+    45: ('uci', 'Banknote Authentication', 2, 'Banknote Authentication'),
+    46: ('uci', 'Phishing Websites', 2, 'Phishing Websites'),
+    47: ('uci', 'Chronic Kidney Disease', 2, 'Chronic Kidney Disease'),
+    48: ('uci', 'Dry Bean', 7, 'Dry Bean'),
+    49: ('uci', 'Image Segmentation', 7, 'Image Segmentation'),
+    50: ('uci', 'Contraceptive Method Choice', 3, 'Contraceptive Method Choice'),
 }
 
-REAL_DATASETS = [4, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
-MONK_LIKE_DATASETS = [10, 19, 101, 102, 103, 104, 105, 106, 107, 108]
+
+# Todos os 50 datasets registrados sao bases reais.
+REAL_DATASETS = list(range(1, 51))
+
+# Mantem o mesmo grupo especial que existia no arquivo original, com os IDs
+# atualizados apos a renumeracao.
+MONK_LIKE_DATASETS = [5, 12, 17, 18, 19, 20, 21, 22, 23, 24]
 
 
 def list_datasets():
@@ -181,20 +219,30 @@ def _build_categorical(cat_df, prep):
 
 def _pca_reduce(Z, variance, whiten):
     # Reducao por PCA robusta e independente de dataset.
-    #   variance == 2   -> exatamente 2 componentes (ou menos, se o espaco tiver
-    #                      dimensao/amostras insuficientes);
-    #   variance float  -> retem essa fracao de variancia.
+    #
+    # Se ``variance`` for inteiro (por exemplo, 2 ou 5), ele representa o
+    # numero desejado de componentes. Quando o dataset possui menos variaveis
+    # que o solicitado, usa automaticamente todas as variaveis disponiveis:
+    #
+    #     n_components = min(componentes_solicitados, numero_de_variaveis)
+    #
+    # Exemplo: PCA=5 em um dataset com 4 variaveis -> PCA com 4 componentes.
+    #
+    # Se ``variance`` for float em (0, 1), continua representando a fracao de
+    # variancia explicada que deve ser preservada.
+    #
     # O branqueamento e feito de forma estavel: cada componente e dividido pelo
     # seu desvio-padrao empirico, e componentes degenerados (variancia ~ 0) sao
-    # descartados, evitando divisao por zero e os infinitos que ela gera.
+    # descartados, evitando divisao por zero e infinitos.
     Z = np.asarray(Z, dtype=float)
     n, p = Z.shape
     if p == 0 or n < 2:
         return Z
 
-    if variance == 2:
-        k = min(2, n, p)
-        n_components = k
+    if isinstance(variance, (int, np.integer)) and not isinstance(variance, bool):
+        if variance < 1:
+            raise ValueError('O numero de componentes do PCA deve ser >= 1')
+        n_components = min(int(variance), p)
     else:
         n_components = variance  # fracao em (0, 1)
 
@@ -231,8 +279,9 @@ def _apply_prep(cont, cat_df, prep):
             cont = _scale_non_binary(cont, prep['scaler'])
 
         # Fracao de variancia: PCA remove a correlacao apenas do bloco continuo;
-        # as categoricas ficam de fora. (variance == 2 e tratado adiante, sobre
-        # o espaco completo.)
+        # as categoricas ficam de fora. Para numeros inteiros, _pca_reduce limita
+        # automaticamente o numero de componentes ao numero de variaveis disponiveis.
+        # (variance == 2 continua tratado adiante sobre o espaco completo.)
         if variance is not None and variance != 2 and cont.shape[1] > 0:
             cont = _pca_reduce(cont, variance, whiten)
 
@@ -409,25 +458,6 @@ def _from_uci(name):
     return _encode_frame(feats, targets, cat_names)
 
 
-def _from_openml(data_id):
-    from sklearn.datasets import fetch_openml
-
-    ds = fetch_openml(data_id=data_id, as_frame=True)
-    feats = ds.data.copy()
-
-    if not isinstance(feats, pd.DataFrame):
-        feats = pd.DataFrame(feats)
-
-    feats = _make_columns_unique(feats)
-
-    cat_names = set()
-    for position, column_name in enumerate(feats.columns):
-        column = feats.iloc[:, position]
-        if _is_categorical_dtype(column.dtype):
-            cat_names.add(column_name)
-
-    return _encode_frame(feats, ds.target, cat_names)
-
 
 def _load(id):
     if id not in _REGISTRY:
@@ -435,12 +465,9 @@ def _load(id):
 
     if id not in _RAW_CACHE:
         source, key, nClusters, display = _REGISTRY[id]
-        if source == 'uci':
-            cont, cat_df, ref = _from_uci(key)
-        elif source == 'openml':
-            cont, cat_df, ref = _from_openml(key)
-        else:
-            raise ValueError(f'fonte desconhecida: {source}')
+        if source != 'uci':
+            raise ValueError(f'fonte desconhecida: {source}. Este arquivo usa apenas UCI.')
+        cont, cat_df, ref = _from_uci(key)
         _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
 
     cont, cat_df, ref, nClusters, display = _RAW_CACHE[id]
