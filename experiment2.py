@@ -430,7 +430,7 @@ if __name__ == "__main__":
     #    4 Heart Statlog | 6 Ionosphere | 7 Liver | 9 Lymphography |
     #    10 Monks | 11 Sonar | 13 WDBC | 14 Wine | 15 Zoo | 16 Iris |
     #    17 Glass | 18 KC2 | 19 Balance | 20 Scene | 21 Madelon | 22 Hiva
-    DATASETS = list(range(25,51))
+    DATASETS = list(range(13,51))
 
     # 3) Repeticoes.
     mc = 1        # reamostragens dos centros iniciais (variabilidade externa)

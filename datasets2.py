@@ -1,3 +1,6 @@
+import pickle
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import (
@@ -23,6 +26,12 @@ from sklearn.feature_selection import VarianceThreshold
 # Requisitos: pip install ucimlrepo prince
 
 SEED = 42
+
+# Pasta persistente para os datasets. Ela fica ao lado deste arquivo .py,
+# permitindo que os experimentos sejam executados sem internet depois do
+# primeiro download.
+DATASETS_DIR = Path(__file__).resolve().parent / 'datasets'
+_CACHE_VERSION = 1
 
 
 # ---------------------------------------------------------------------------
@@ -308,10 +317,157 @@ def selectDataset(id, prep=None):
 
 
 # ---------------------------------------------------------------------------
-# Carregamento a partir do repositorio, com cache em memoria.
+# Carregamento com cache persistente em disco + cache em memoria.
+#
+# Ordem usada por selectDataset(id):
+#   1) cache em memoria;
+#   2) arquivo local em ./datasets;
+#   3) UCI (somente se o arquivo local ainda nao existir).
+#
+# Depois de executar download_all_datasets() uma vez, os IDs 1..50 podem ser
+# usados offline, desde que a pasta "datasets" seja mantida junto deste .py.
 # ---------------------------------------------------------------------------
 
 _RAW_CACHE = {}
+
+
+def _dataset_cache_path(id):
+    """Caminho do arquivo local correspondente ao dataset ``id``."""
+    return DATASETS_DIR / ('dataset_%02d.pkl' % id)
+
+
+def _save_dataset_to_disk(id, cont, cat_df, ref, nClusters, display):
+    """Salva a representacao bruta usada pelos experimentos em disco."""
+    DATASETS_DIR.mkdir(parents=True, exist_ok=True)
+
+    source, key, _, _ = _REGISTRY[id]
+    payload = {
+        'cache_version': _CACHE_VERSION,
+        'dataset_id': id,
+        'source': source,
+        'key': key,
+        'cont': np.asarray(cont, dtype=float),
+        'cat_df': cat_df.copy(),
+        'ref': list(ref),
+        'nClusters': nClusters,
+        'display': display,
+    }
+
+    path = _dataset_cache_path(id)
+    tmp_path = path.with_suffix('.tmp')
+    with tmp_path.open('wb') as f:
+        pickle.dump(payload, f, protocol=pickle.HIGHEST_PROTOCOL)
+
+    # Troca atomica: evita deixar um .pkl incompleto se a gravacao falhar.
+    tmp_path.replace(path)
+    return path
+
+
+def _load_dataset_from_disk(id):
+    """Le e valida um dataset previamente salvo em ./datasets."""
+    path = _dataset_cache_path(id)
+    with path.open('rb') as f:
+        payload = pickle.load(f)
+
+    source, key, nClusters, display = _REGISTRY[id]
+
+    if payload.get('cache_version') != _CACHE_VERSION:
+        raise ValueError('versao de cache incompativel')
+    if payload.get('dataset_id') != id:
+        raise ValueError('arquivo de cache pertence a outro dataset')
+    if payload.get('source') != source or payload.get('key') != key:
+        raise ValueError('registro local nao corresponde ao registro atual')
+
+    cont = np.asarray(payload['cont'], dtype=float)
+    cat_df = payload['cat_df']
+    ref = list(payload['ref'])
+
+    # nClusters/display vem do registro atual para evitar novo download quando
+    # houver apenas alteracao de metadados locais.
+    return [cont, cat_df, ref, nClusters, display]
+
+
+def download_dataset(id, force=False):
+    """Garante que o dataset ``id`` esteja salvo localmente em ./datasets."""
+    if id not in _REGISTRY:
+        raise ValueError('id %s nao esta no registro de datasets2' % id)
+
+    path = _dataset_cache_path(id)
+
+    if path.exists() and not force:
+        try:
+            cont, cat_df, ref, nClusters, display = _load_dataset_from_disk(id)
+            _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
+            return path
+        except Exception as error:
+            print(
+                '[AVISO] Cache local invalido para dataset %d: %s: %s. '
+                'Tentando baixar novamente.'
+                % (id, type(error).__name__, error)
+            )
+
+    source, key, nClusters, display = _REGISTRY[id]
+    if source != 'uci':
+        raise ValueError(
+            'fonte desconhecida: %s. Este arquivo usa apenas UCI.' % source
+        )
+
+    try:
+        cont, cat_df, ref = _from_uci(key)
+    except Exception as error:
+        raise RuntimeError(
+            'Nao foi possivel obter o dataset %d (%s) da UCI. '
+            'Se voce estiver sem internet, execute download_all_datasets() '
+            'quando houver conexao e mantenha a pasta %s junto deste arquivo. '
+            'Erro original: %s: %s'
+            % (id, display, DATASETS_DIR, type(error).__name__, error)
+        )
+
+    _save_dataset_to_disk(id, cont, cat_df, ref, nClusters, display)
+    _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
+    return path
+
+
+def download_all_datasets(force=False):
+    """
+    Baixa e salva localmente todos os datasets registrados (IDs 1 a 50).
+
+    Se algum download falhar, a funcao continua com os demais e retorna um
+    resumo. Depois que todos estiverem salvos, os experimentos rodam offline.
+    """
+    DATASETS_DIR.mkdir(parents=True, exist_ok=True)
+
+    available = []
+    failed = {}
+    total = len(_REGISTRY)
+
+    for position, id in enumerate(sorted(_REGISTRY), start=1):
+        display = _REGISTRY[id][3]
+        path = _dataset_cache_path(id)
+        already_local = path.exists() and not force
+
+        try:
+            download_dataset(id, force=force)
+            available.append(id)
+            status = 'local' if already_local else 'salvo'
+            print(
+                '[%02d/%02d] ID %02d - %s: %s'
+                % (position, total, id, display, status)
+            )
+        except Exception as error:
+            failed[id] = str(error)
+            print(
+                '[%02d/%02d] ID %02d - %s: FALHOU - %s'
+                % (position, total, id, display, error)
+            )
+
+    print('\nDatasets disponiveis localmente: %d/%d' % (len(available), total))
+    if failed:
+        print('Falhas: %s' % sorted(failed))
+    else:
+        print('Todos os datasets estao prontos para uso offline.')
+
+    return {'available': available, 'failed': failed}
 
 
 def _encode_frame(features, targets, cat_names):
@@ -461,14 +617,25 @@ def _from_uci(name):
 
 def _load(id):
     if id not in _REGISTRY:
-        raise ValueError(f'id {id} nao esta no registro de datasets2')
+        raise ValueError('id %s nao esta no registro de datasets2' % id)
 
     if id not in _RAW_CACHE:
-        source, key, nClusters, display = _REGISTRY[id]
-        if source != 'uci':
-            raise ValueError(f'fonte desconhecida: {source}. Este arquivo usa apenas UCI.')
-        cont, cat_df, ref = _from_uci(key)
-        _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
+        path = _dataset_cache_path(id)
+
+        if path.exists():
+            try:
+                cont, cat_df, ref, nClusters, display = _load_dataset_from_disk(id)
+                _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
+            except Exception as error:
+                print(
+                    '[AVISO] Nao foi possivel ler o cache local do dataset %d: '
+                    '%s: %s. Tentando baixar novamente.'
+                    % (id, type(error).__name__, error)
+                )
+                download_dataset(id, force=True)
+        else:
+            # Primeiro uso deste ID: baixa uma vez e persiste em ./datasets.
+            download_dataset(id, force=False)
 
     cont, cat_df, ref, nClusters, display = _RAW_CACHE[id]
     return [cont.copy(), cat_df.copy(), list(ref), nClusters, display]

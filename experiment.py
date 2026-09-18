@@ -126,7 +126,7 @@ def experiment(indexData, mc, nRep, method, temPCA=False):
             print('----------------------------------------------------')
             print(f'Dataset escolhido: {dataName}')
             print(f'Metodo: {method}')
-            # plot_scatter(dataset, ref)
+            plot_scatter(dataset, ref)
         
 
         centersMC = np.zeros((nRep, nClusters))
@@ -165,7 +165,7 @@ def experiment(indexData, mc, nRep, method, temPCA=False):
     
     if method=='IMFCM' and mc==1: print(result['indices'])
     
-    # save_metrics_to_file(indexData, method, results_list)
+    save_metrics_to_file(indexData, method, results_list)
 
     mean_ari = np.mean(ari_scores)
     sd_ari = np.std(ari_scores)
@@ -274,7 +274,7 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
         
         results_list_m.append([mean_ari, mean_nmi, mean_silhouette, mean_db, mean_fr, mean_J])
     
-    # save_metrics_to_file(str(indexData)+'_m', method, results_list_m)
+    save_metrics_to_file(str(indexData)+'_m', method, results_list_m)
 
     return result
 
@@ -384,9 +384,9 @@ def save_metrics_to_file(indexData, method, results_list):
 if __name__ == "__main__":
     mc = 3
     nRep = 100
-    indexData = 27
+    indexData = 39
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['IMFCM']
+    methods = ['GK']
     inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m, temPCA=True)
