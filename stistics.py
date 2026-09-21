@@ -374,9 +374,9 @@ def print_latex_tables_derivadas(dataset):
 
 
 
-dataset = '40'
+dataset = '39'
 # methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
-methods = ['FCM_MahalanobisFisher', 'FCM_Mahalanobis','GK']
+methods = ['FCM_MahalanobisFisher', 'FCM_Mahalanobis','GK', 'FCM', 'FCM_CM', 'FCM_SM', 'GG', 'FCM_PFCV']
 metricas_desejadas = {"ARI", "NMI", "FR"}
 resultados = coletar_txt(dataset, methods, metricas_desejadas)
 estatisticas = coletar_estatisticas_resultados(resultados)
@@ -385,5 +385,5 @@ p_valores_imfcm = teste_wilcoxon(resultados, metodo='FCM_MahalanobisFisher')
 # plot_analysis_J_all(dataset)
 # plot_metrics(dataset)
 # plot_nemenyi_test(resultados)
-# print_latex_tables_estatisticas(estatisticas, methods, dataset)
+print_latex_tables_estatisticas(estatisticas, methods, dataset)
 # print_latex_tables_derivadas(dataset)
