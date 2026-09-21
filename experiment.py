@@ -70,7 +70,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = FCM_CM(dataset, centers, parM)
         elif method=='FCM_SM':
             resp = FCM_SM(dataset, centers, parM)
-        elif method=='FCM_CM':
+        elif method=='GG':
             resp = GG(dataset, centers, parM)
 
         J = resp[0]
@@ -398,7 +398,8 @@ if __name__ == "__main__":
     nRep = 100
     indexData = 39
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['FCM_S']
+    # methods = ['FCM_D', 'FCM_S', 'FCM_PFCV', 'GG', 'GK', 'FCM', 'MFCM', 'FCM_WD', 'FCM_Mahalanobis', 'FCM_CM', 'FCM_SM', 'FCM_MahalanobisFisher']
+    methods = ['GG']
     inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m, temPCA=True)
