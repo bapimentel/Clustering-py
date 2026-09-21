@@ -22,6 +22,9 @@ from methods.FCM_MFCM import FCM_MFCM
 from methods.FCM_MahalanobisFisher import FCM_MahalanobisFisher
 from methods.FCM_Mahalanobis import FCM_Mahalanobis
 from methods.FCM_PFCV import FCM_PFCV
+from methods.FCM_CM import FCM_CM
+from methods.FCM_SM import FCM_SM
+from methods.GG import GG
 
 
 SEED = 42
@@ -63,6 +66,12 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = FCM_MahalanobisFisher(dataset, centers, parM)
         elif method=='FCM_Mahalanobis':
             resp = FCM_Mahalanobis(dataset, centers, parM)
+        elif method=='FCM_CM':
+            resp = FCM_CM(dataset, centers, parM)
+        elif method=='FCM_SM':
+            resp = FCM_SM(dataset, centers, parM)
+        elif method=='FCM_CM':
+            resp = GG(dataset, centers, parM)
 
         J = resp[0]
         # L_resp = resp[1]
@@ -389,7 +398,7 @@ if __name__ == "__main__":
     nRep = 100
     indexData = 39
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    methods = ['GK']
+    methods = ['FCM_Mahalanobis']
     inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m, temPCA=True)
