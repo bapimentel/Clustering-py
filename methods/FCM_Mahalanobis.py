@@ -1,8 +1,11 @@
+# Fuzzy C-means algorithm based on standard mahalanobis distances
+# https://www.researchgate.net/profile/Hsiang-Chuan-Liu-2/publication/228407460_Fuzzy_C-means_algorithm_based_on_standard_mahalanobis_distances/links/564efdd908aefe619b112497/Fuzzy-C-means-algorithm-based-on-standard-mahalanobis-distances.pdf
+
 import numpy as np
 
 def FCM_Mahalanobis(data, centers, parM=2, max_iter=100, tol=1e-5, seed=0):
     """
-    Fuzzy C-Means com distância de Mahalanobis adaptativa
+    FCM-M: Fuzzy C-Means com distância de Mahalanobis adaptativa
     Entradas:
         data    : ndarray (n_samples, n_features)
         centers : número de clusters (c)
@@ -38,17 +41,18 @@ def FCM_Mahalanobis(data, centers, parM=2, max_iter=100, tol=1e-5, seed=0):
             cov_k += np.eye(p) * 1e-6  # regularização
             covs.append(cov_k)
 
-        # ===== Passo 3: distâncias de Mahalanobis =====
+        # ===== Passo 3: distâncias FCM-M =====
         dist = np.zeros((n, c))
         for k in range(c):
             inv_cov = np.linalg.inv(covs[k])
             diff = data - L[k]
-            dist[:, k] = np.sum(diff @ inv_cov * diff, axis=1)
+            _, logdet_cov = np.linalg.slogdet(covs[k])
+            dist[:, k] = np.sum(diff @ inv_cov * diff, axis=1) + logdet_cov
 
         dist = np.clip(dist, 1e-12, None)
 
         # ===== Passo 4: atualizar pertinências =====
-        tmp = dist[:, :, None] / dist[:, None, :]
+        tmp = (dist[:, :, None] / dist[:, None, :]) ** (1.0 / (m - 1.0))
         U = 1.0 / tmp.sum(axis=2)
 
         # ===== Critério objetivo =====
@@ -60,5 +64,5 @@ def FCM_Mahalanobis(data, centers, parM=2, max_iter=100, tol=1e-5, seed=0):
         
     labels = np.argmax(U, axis=1)
 
-    result = [J, labels, Ubefore, count, 0]
+    result = [J, labels, U, count, 0]
     return result

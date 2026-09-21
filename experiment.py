@@ -21,6 +21,7 @@ from methods.GK import GK
 from methods.FCM_MFCM import FCM_MFCM
 from methods.FCM_MahalanobisFisher import FCM_MahalanobisFisher
 from methods.FCM_Mahalanobis import FCM_Mahalanobis
+from methods.FCM_PFCV import FCM_PFCV
 
 
 SEED = 42
@@ -54,6 +55,8 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = IMFCM(dataset, centers, parM)
         elif method=='GK':
             resp = GK(dataset, centers, parM)
+        elif method=='FCM_PFCV':
+            resp = FCM_PFCV(dataset,centers,parM)
         elif method=='FCM_MFCM':
             resp = FCM_MFCM(dataset, centers, parM, 0.5)
         elif method=='FCM_MahalanobisFisher':
