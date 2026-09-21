@@ -4,7 +4,7 @@
 
 import numpy as np
 
-def GG(data, centers, parM=2, max_iter=100, tol=1e-5, seed=0):
+def GG(data, centers, parM=2, max_iter=100, tol=1e-5):
     """
     Gath-Geva (GG) fuzzy clustering.
     Entradas:
@@ -14,7 +14,6 @@ def GG(data, centers, parM=2, max_iter=100, tol=1e-5, seed=0):
     Saídas:
         result = [J, labels, U, count, 0]
     """
-    np.random.seed(seed)
     data = np.asarray(data, dtype=float)
     n, p = data.shape
 

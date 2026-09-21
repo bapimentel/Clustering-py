@@ -3,7 +3,7 @@
 
 import numpy as np
 
-def FCM_Mahalanobis(data, centers, parM=2, max_iter=100, tol=1e-5, seed=0):
+def FCM_Mahalanobis(data, centers, parM=2, max_iter=100, tol=1e-5):
     """
     FCM-M: Fuzzy C-Means com distância de Mahalanobis adaptativa
     Entradas:
@@ -13,7 +13,7 @@ def FCM_Mahalanobis(data, centers, parM=2, max_iter=100, tol=1e-5, seed=0):
     Saídas:
         result = [J, L, Ubefore, count, 0]
     """
-    np.random.seed(seed)
+    #np.random.seed(seed)
     n, p = data.shape
     if isinstance(centers, int):
         c = centers

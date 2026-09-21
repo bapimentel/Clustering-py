@@ -4,7 +4,7 @@
 
 import numpy as np
 
-def FCM_CM(data, centers, parM=2, max_iter=100, tol=1e-5, seed=0):
+def FCM_CM(data, centers, parM=2, max_iter=100, tol=1e-5):
     """
     FCM-CM: Fuzzy C-Means baseado em Common Mahalanobis Distance.
     Entradas:
@@ -14,7 +14,7 @@ def FCM_CM(data, centers, parM=2, max_iter=100, tol=1e-5, seed=0):
     Saídas:
         result = [J, labels, U, count, 0]
     """
-    np.random.seed(seed)
+
     data = np.asarray(data, dtype=float)
     n, p = data.shape
 
