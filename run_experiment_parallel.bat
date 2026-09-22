@@ -9,7 +9,7 @@ set OPENBLAS_NUM_THREADS=1
 set NUMEXPR_NUM_THREADS=1
 
 REM Altere aqui os parametros comuns a todos os metodos.
-set DATASET=39
+set DATASET=42
 set MC=100
 set NREP=100
 

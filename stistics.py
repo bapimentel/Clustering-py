@@ -272,7 +272,7 @@ def plot_nemenyi_test(resultados):
         plt.title(f"Teste de Nemenyi - {metrica}")
         plt.show()
         
-def print_latex_tables_estatisticas(estatisticas, methods, dataset):
+def print_latex_tables_estatisticas(estatisticas, methods, dataset, resultados):
     # Função para formatar a média e o desvio padrão
     def format_mean(mean):
         return f"{mean:.4f}"
@@ -291,6 +291,10 @@ def print_latex_tables_estatisticas(estatisticas, methods, dataset):
     
     # Itera sobre cada métrica para gerar uma tabela
     for metrica in metricas:
+        melhor_metodo = max(methods, key=lambda method: estatisticas[method].loc[metrica, 'Média'])
+        p_valores = teste_wilcoxon(resultados, metodo=melhor_metodo)[metrica]
+        #print(p_valores)
+        significativo = all(p < 0.05 for p in p_valores.values())
         print(f"% Tabela para {metrica}")
         print("\\begin{adjustbox}{width=\\textwidth}")
         print("\\begin{tabular}{|l|" + "c|" * len(methods) + "}")
@@ -298,7 +302,7 @@ def print_latex_tables_estatisticas(estatisticas, methods, dataset):
         print("Dataset & " + " & ".join(methods) + " \\\\")
         print("\\hline")
         # Linha da média
-        print(f"\\multirow{{2}}{{*}}{{{dataset}}} & " + " & ".join([format_mean(estatisticas[method].loc[metrica, 'Média']) for method in methods]) + " \\\\")
+        print(f"\\multirow{{2}}{{*}}{{{dataset}}} & " + " & ".join([("\\textbf{" + format_mean(estatisticas[method].loc[metrica, 'Média']) + "}" + ("*" if significativo else "")) if method == melhor_metodo else format_mean(estatisticas[method].loc[metrica, 'Média']) for method in methods]) + " \\\\")
         # Linha do desvio padrão
         print(" & " + " & ".join([format_std(estatisticas[method].loc[metrica, 'Desvio Padrão']) for method in methods]) + " \\\\")
         print("\\hline")
@@ -376,7 +380,7 @@ def print_latex_tables_derivadas(dataset):
 
 dataset = '39'
 # methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
-methods = ['FCM_MahalanobisFisher', 'FCM_Mahalanobis','GK', 'FCM', 'FCM_CM', 'FCM_SM', 'GG', 'FCM_PFCV']
+methods = ['FCM_D', 'FCM_PFCV', 'GK', 'FCM', 'MFCM', 'FCM_WD', 'FCM_Mahalanobis', 'FCM_CM', 'FCM_SM', 'FCM_MahalanobisFisher']
 metricas_desejadas = {"ARI", "NMI", "FR"}
 resultados = coletar_txt(dataset, methods, metricas_desejadas)
 estatisticas = coletar_estatisticas_resultados(resultados)
@@ -385,5 +389,5 @@ p_valores_imfcm = teste_wilcoxon(resultados, metodo='FCM_MahalanobisFisher')
 # plot_analysis_J_all(dataset)
 # plot_metrics(dataset)
 # plot_nemenyi_test(resultados)
-print_latex_tables_estatisticas(estatisticas, methods, dataset)
+print_latex_tables_estatisticas(estatisticas, methods, dataset, resultados)
 # print_latex_tables_derivadas(dataset)
