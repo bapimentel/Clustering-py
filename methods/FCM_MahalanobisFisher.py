@@ -234,7 +234,8 @@ def FCM_MahalanobisFisher(data, centers, parM,
     c = _as_num_clusters(centers)
 
     # Inicialização
-    U = rng.dirichlet(np.ones(c), size=X.shape[0])
+    #U = rng.dirichlet(np.ones(c), size=X.shape[0])
+    U = np.random.dirichlet(np.ones(c), size=X.shape[0])
     J_prev = np.inf
     count = 0
 
