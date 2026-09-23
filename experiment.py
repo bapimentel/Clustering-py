@@ -177,7 +177,7 @@ def experiment(indexData, mc, nRep, method, temPCA=False):
     
     if method=='IMFCM' and mc==1: print(result['indices'])
     
-    save_metrics_to_file(indexData, method, results_list)
+    #save_metrics_to_file(indexData, method, results_list)
 
     mean_ari = np.mean(ari_scores)
     sd_ari = np.std(ari_scores)
@@ -286,7 +286,7 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
         
         results_list_m.append([mean_ari, mean_nmi, mean_silhouette, mean_db, mean_fr, mean_J])
     
-    save_metrics_to_file(str(indexData)+'_m', method, results_list_m)
+    #save_metrics_to_file(str(indexData)+'_m', method, results_list_m)
 
     return result
 
@@ -399,7 +399,7 @@ if __name__ == "__main__":
     indexData = 39
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
     # methods = ['FCM_D', 'FCM_S', 'FCM_PFCV', 'GG', 'GK', 'FCM', 'MFCM', 'FCM_WD', 'FCM_Mahalanobis', 'FCM_CM', 'FCM_SM', 'FCM_MahalanobisFisher']
-    methods = ['GG']
+    methods = ['FCM_MahalanobisFisher']
     inicio = time.time()
     for m in methods:
         experiment(indexData, mc, nRep, m, temPCA=True)

@@ -223,14 +223,12 @@ def FCM_MahalanobisFisher(data, centers, parM,
                           lam=0.01,
                           max_iter=100,
                           tol=1e-6,
-                          seed=42,
                           verbose=False):
     """
     Versão simplificada: apenas um loop de iteração.
     Convergência: diferença de U ou diferença de J < tol.
     """
     start = timer()
-    rng = np.random.default_rng(seed)
     X = np.asarray(data, dtype=float)
 
     c = _as_num_clusters(centers)
