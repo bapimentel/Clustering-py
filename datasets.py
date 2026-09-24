@@ -1189,11 +1189,71 @@ def selectDataset(id, temPCA=False):
     
         # Padronização
         synthetic = StandardScaler().fit_transform(synthetic)
-    
+
         return [synthetic, data_ref, nClusters, "3 grupos verticais iguais"]
-    
-    
-    
+
+    # ------------------------------------------------------------------
+    # 43-46: versões BRUTAS (sem padronização) dos cenários 39-42.
+    # Mesmo modelo: 3 grupos verticais, n = 100 por grupo, uma única
+    # correlação rho por dataset.
+    #   43 -> 44: muda apenas rho (0.95 -> 0.70), grupos distintos
+    #   45 -> 46: muda apenas rho (0.95 -> 0.50), grupos idênticos
+    #   43/44 -> 45/46: muda a variância (grupos distintos -> idênticos)
+    # ------------------------------------------------------------------
+    elif id == 43:  # Baseado no 39: grupos distintos, correlação forte
+        return _grupos_verticais_brutos(delta=20, rho=0.95, scales=(3.75, 18.75, 15000.0), neg3=True,
+                                        name="3 grupos verticais distintos, rho=0.95 (sem padronização)")
+
+    elif id == 44:  # Baseado no 40: grupos distintos, correlação fraca
+        return _grupos_verticais_brutos(delta=20, rho=0.70, scales=(3.75, 18.75, 15000.0), neg3=True,
+                                        name="3 grupos verticais distintos, rho=0.70 (sem padronização)")
+
+    elif id == 45:  # Baseado no 41: grupos idênticos, correlação forte
+        return _grupos_verticais_brutos(delta=2, rho=0.95, scales=(1.0, 1.0, 1.0), neg3=False,
+                                        name="3 grupos verticais iguais, rho=0.95 (sem padronização)")
+
+    elif id == 46:  # Baseado no 42: grupos idênticos, correlação fraca
+        return _grupos_verticais_brutos(delta=2, rho=0.50, scales=(1.0, 1.0, 1.0), neg3=False,
+                                        name="3 grupos verticais iguais, rho=0.50 (sem padronização)")
+
+
+def _grupos_verticais_brutos(delta, rho, scales, neg3, name, n=(100, 100, 100)):
+    """Gerador dos cenários 39-42 sem StandardScaler.
+    Grupo k ~ N((0, k*delta), scales[k] * [[1, rho], [rho, 1]]);
+    com neg3=True o grupo 3 usa correlação -rho."""
+    nClusters = 3
+    n1, n2, n3 = n
+
+    # Matriz base com correlação
+    base = np.array([[1.0, rho],
+                     [rho, 1.0]])
+
+    base_neg = np.array([[1.0, -rho],
+                         [-rho, 1.0]])
+
+    # Covariâncias escaladas
+    cov1 = scales[0] * base
+    cov2 = scales[1] * base
+    cov3 = scales[2] * (base_neg if neg3 else base)
+
+    # Gerar clusters
+    X1 = np.random.multivariate_normal([0, 0], cov1, n1)
+    X2 = np.random.multivariate_normal([0, delta], cov2, n2)
+    X3 = np.random.multivariate_normal([0, 2 * delta], cov3, n3)
+
+    synthetic = np.vstack((X1, X2, X3))
+
+    # Labels de referência
+    data_ref = np.concatenate([
+        np.full(n1, 0),
+        np.full(n2, 1),
+        np.full(n3, 2)
+    ])
+
+    # Sem padronização: dados brutos
+    return [synthetic, data_ref, nClusters, name]
+
+
 def normalize(dataset):
     nRows = dataset.shape[0]
     nCol = dataset.shape[1]

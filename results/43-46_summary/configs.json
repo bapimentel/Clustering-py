@@ -1,0 +1,86 @@
+{
+  "43": {
+    "based_on": "39",
+    "expected": "FCM-MF superior",
+    "delta": 20,
+    "rho": 0.95,
+    "cluster3_negative_rho": true,
+    "scales": [
+      3.75,
+      18.75,
+      15000
+    ],
+    "n": [
+      100,
+      100,
+      100
+    ],
+    "mc": 100,
+    "nrep": 100,
+    "first_seed": 39100000,
+    "seed_rule": "MC run i: np.random.seed(first_seed + i) before selectDataset; random.seed(first_seed + i) before drawing the centers"
+  },
+  "44": {
+    "based_on": "40",
+    "expected": "FCM-MF superior",
+    "delta": 20,
+    "rho": 0.7,
+    "cluster3_negative_rho": true,
+    "scales": [
+      3.75,
+      18.75,
+      15000
+    ],
+    "n": [
+      100,
+      100,
+      100
+    ],
+    "mc": 100,
+    "nrep": 100,
+    "first_seed": 40100000,
+    "seed_rule": "MC run i: np.random.seed(first_seed + i) before selectDataset; random.seed(first_seed + i) before drawing the centers"
+  },
+  "45": {
+    "based_on": "41",
+    "expected": "FCM-MF loses",
+    "delta": 2,
+    "rho": 0.95,
+    "cluster3_negative_rho": false,
+    "scales": [
+      1,
+      1,
+      1
+    ],
+    "n": [
+      100,
+      100,
+      100
+    ],
+    "mc": 100,
+    "nrep": 100,
+    "first_seed": 41000000,
+    "seed_rule": "MC run i: np.random.seed(first_seed + i) before selectDataset; random.seed(first_seed + i) before drawing the centers"
+  },
+  "46": {
+    "based_on": "42",
+    "expected": "FCM-MF loses",
+    "delta": 2,
+    "rho": 0.5,
+    "cluster3_negative_rho": false,
+    "scales": [
+      1,
+      1,
+      1
+    ],
+    "n": [
+      100,
+      100,
+      100
+    ],
+    "mc": 100,
+    "nrep": 100,
+    "first_seed": 42000000,
+    "seed_rule": "MC run i: np.random.seed(first_seed + i) before selectDataset; random.seed(first_seed + i) before drawing the centers"
+  }
+}
