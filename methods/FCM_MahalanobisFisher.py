@@ -251,7 +251,7 @@ def FCM_MahalanobisFisher(data, centers, parM,
         for i in range(c):
             Xm = X - C[i]
             Si = (Um[:, i][:, None] * Xm).T @ Xm / (Um[:, i].sum() + 1e-12)
-            Si = (1.0 - lam) * Si + lam * np.eye(X.shape[1])
+            Si = Si + lam * np.trace(np.cov(X.T)) / X.shape[1] * np.eye(X.shape[1])
             covs.append(Si)
 
         # Distâncias de Mahalanobis
