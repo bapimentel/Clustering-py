@@ -7,7 +7,11 @@ import numpy as np
 
 
 def FCM_D(data, centers, parM):
-    
+    data = np.asarray(data, dtype=float)
+
+    if not np.all(np.isfinite(data)):
+        raise ValueError("FCM_D recebeu dados com NaN ou infinito.")
+
     maxIteration = 100
     J = np.iinfo(np.int32).max
     
@@ -58,22 +62,24 @@ def update_prototypes(data, memberships, parM):
     numerador = np.dot(delta.T, data)  # Shape: (nProt, nVar)
     denominador = np.sum(delta, axis=0)[:, np.newaxis]  # Shape: (nProt, 1)    
     # Calcula os protótipos
+    denominador = np.maximum(denominador, np.finfo(float).tiny)
     P = numerador / denominador  # Shape: (nProt, nVar)    
     return P
 
 def update_weights(data, prototypes, memberships, parM):
     nObj, nVar = data.shape
-    nProt = prototypes.shape[0]    
-    # Eleva os valores de pertinência à potência parM
-    u = np.power(memberships, parM)  # Shape: (nObj, nProt)    
-    # Calcula as diferenças entre os dados e os protótipos
-    diff = data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]  # Shape: (nObj, nProt, nVar)    
-    # Calcula o numerador (produto das somas)
-    soma = np.sum(u[:, :, np.newaxis] * np.square(diff), axis=0)  # Shape: (nProt, nVar)
-    product = np.prod(soma, axis=1, keepdims=True)  # Shape: (nProt, 1)    
-    # Calcula os pesos
-    W = (product ** (1.0 / nVar)) / soma  # Shape: (nProt, nVar)
-    
+    nProt = prototypes.shape[0]
+    u = np.power(memberships, parM)
+    diff = data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]
+    soma = np.sum(u[:, :, np.newaxis] * np.square(diff), axis=0)
+
+    tiny = np.finfo(float).tiny
+    soma_safe = np.maximum(soma, tiny)
+
+    log_geometric_mean = np.mean(np.log(soma_safe), axis=1, keepdims=True)
+    geometric_mean = np.exp(log_geometric_mean)
+
+    W = geometric_mean / soma_safe
     return W
 
 def update_membership(data, prototypes, parM, weight):

@@ -22,6 +22,10 @@ from methods.GK import GK
 from methods.FCM_MFCM import FCM_MFCM
 from methods.FCM_MahalanobisFisher import FCM_MahalanobisFisher
 from methods.FCM_Mahalanobis import FCM_Mahalanobis
+from methods.FCM_PFCV import FCM_PFCV
+from methods.FCM_CM import FCM_CM
+from methods.FCM_SM import FCM_SM
+from methods.GG import GG
 
 
 SEED = 42
@@ -37,8 +41,22 @@ RESULTS_DIR = PASTA_SCRIPT / "results_real"
 # Metodos disponiveis (os que execute() reconhece). Use estes nomes ao
 # escolher METHODS na secao de configuracao, no final do arquivo.
 AVAILABLE_METHODS = [
-    'FCM', 'MFCM', 'FCM_D', 'FCM_S', 'FCM_WD', 'IMFCM', 'IMFCM2', 'IMFCM3', 'GK',
-    'FCM_MFCM', 'FCM_MahalanobisFisher', 'FCM_Mahalanobis',
+    'FCM',
+    'MFCM',
+    'FCM_D',
+    'FCM_S',
+    'FCM_WD',
+    'IMFCM',
+    'IMFCM2',
+    'IMFCM3',
+    'GK',
+    'FCM_MFCM',
+    'FCM_MahalanobisFisher',
+    'FCM_Mahalanobis',
+    'FCM_PFCV',
+    'FCM_CM',
+    'FCM_SM',
+    'GG',
 ]
 
 
@@ -56,30 +74,38 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
         print(f'Rep: {r+1}/{nRep}')
         centers = list(map(int, centersAll[r,].tolist()))
 
-        if method == 'MFCM':
+        if method=='MFCM':
             resp = MFCM(dataset, centers, parM)
-        elif method == 'FCM':
+        elif method=='FCM':
             resp = FCM(dataset, centers, parM)
-        elif method == 'FCM_D':
+        elif method=='FCM_D':
             resp = FCM_D(dataset, centers, parM)
-        elif method == 'FCM_S':
+        elif method=='FCM_S':
             resp = FCM_S(dataset, centers, parM)
-        elif method == 'FCM_WD':
+        elif method=='FCM_WD':
             resp = FCM_WD(dataset, centers, parM)
-        elif method == 'IMFCM':
+        elif method=='IMFCM':
             resp = IMFCM(dataset, centers, parM)
         elif method == 'IMFCM2':
             resp = IMFCM2(dataset, centers, parM)
         elif method == 'IMFCM3':
             resp = IMFCM3(dataset, centers, parM)
-        elif method == 'GK':
+        elif method=='GK':
             resp = GK(dataset, centers, parM)
-        elif method == 'FCM_MFCM':
+        elif method=='FCM_PFCV':
+            resp = FCM_PFCV(dataset,centers,parM)
+        elif method=='FCM_MFCM':
             resp = FCM_MFCM(dataset, centers, parM, 0.5)
-        elif method == 'FCM_MahalanobisFisher':
+        elif method=='FCM_MahalanobisFisher':
             resp = FCM_MahalanobisFisher(dataset, centers, parM)
-        elif method == 'FCM_Mahalanobis':
+        elif method=='FCM_Mahalanobis':
             resp = FCM_Mahalanobis(dataset, centers, parM)
+        elif method=='FCM_CM':
+            resp = FCM_CM(dataset, centers, parM)
+        elif method=='FCM_SM':
+            resp = FCM_SM(dataset, centers, parM)
+        elif method=='GG':
+            resp = GG(dataset, centers, parM)
 
         J = resp[0]
 
@@ -457,7 +483,7 @@ if __name__ == "__main__":
     parser.add_argument(
         '--last-dataset',
         type=int,
-        default=50,
+        default=51,
         help='Ultimo ID de dataset, inclusive. Padrao: 50.'
     )
     args = parser.parse_args()
