@@ -1,331 +1,681 @@
 import argparse
-import glob
-import os
+import ast
+import re
+from itertools import product
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
-# Consolida os arquivos sweep_full_id{ID}.csv gerados por experiment2.py e
-# imprime, para cada metrica, uma tabela com datasets nas linhas e metodos nas
-# colunas. Cada sweep_full contem varias condicoes de pre-processamento por
-# metodo; e preciso agregar sobre as condicoes para obter um valor por celula.
-#
-# Alem das tabelas por metrica, este script tambem reporta:
-#   1. a melhor condicao de pre-processamento por (dataset, metodo) segundo a
-#      metrica de selecao, com o valor atingido e a descricao textual da
-#      condicao vencedora;
-#   2. um ranking global (leaderboard) ordenado com os melhores no topo;
-#   3. uma tabela de ranking dos algoritmos por dataset (posicao 1 = melhor).
+try:
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+except ImportError as exc:
+    raise SystemExit(
+        "A biblioteca openpyxl e necessaria para gerar o arquivo XLSX. "
+        "Instale com: pip install openpyxl"
+    ) from exc
+
 
 PASTA_SCRIPT = Path(__file__).resolve().parent
 DEFAULT_DIR = PASTA_SCRIPT / "results_real"
+OUTPUT_FILE = "analise_resultados.xlsx"
+FILE_PATTERN = "sweep_full_id*.csv"
 
-# Metricas exibidas por padrao (validacao externa). Ajuste via --metrics.
-DEFAULT_METRICS = ['mean_ari', 'mean_nmi', 'mean_fr']
-
-METRIC_LABELS = {
-    'mean_ari': 'ARI',
-    'mean_nmi': 'NMI',
-    'mean_fr': 'FR',
-    'mean_silhouette': 'Silhouette',
-    'mean_db': 'Davies-Bouldin',
-    'mean_J': 'J',
+METRICS = {
+    "mean_ari": "ARI",
+    "mean_nmi": "NMI",
+    "mean_fr": "FR",
 }
 
-# Metricas em que valores menores indicam melhor desempenho. As demais sao
-# tratadas como "maior e melhor". Determina a escolha da melhor condicao, a
-# ordenacao do leaderboard e a atribuicao de posicoes no ranking.
-LOWER_IS_BETTER = {'mean_db', 'mean_J'}
-
-# Colunas de metadados que nunca descrevem uma condicao de pre-processamento.
-KNOWN_META = {'id', 'dataset', 'method'}
+SCALERS = ("standard", "yeojohnson")
+VARIANCES = (2, 5)
+WHITENS = (False, True)
+EXPECTED_CONDITIONS = list(product(SCALERS, VARIANCES, WHITENS))
 
 
-def load_sweeps(directory):
-    pattern = os.path.join(str(directory), 'sweep_full_id*.csv')
-    files = sorted(glob.glob(pattern))
-    if not files:
-        raise FileNotFoundError(f'Nenhum sweep_full_id*.csv encontrado em {directory}')
-    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
-    return df, files
+
+def normalize_scaler(value):
+    if value is None or pd.isna(value):
+        return None
+    text = re.sub(r"[^a-z0-9]", "", str(value).strip().lower())
+    if text in {"standard", "standardscaler", "std"}:
+        return "standard"
+    if text in {"yeojohnson", "powertransformer", "power"}:
+        return "yeojohnson"
+    return None
 
 
-def detect_condition_cols(df):
-    # Trata como condicao toda coluna que nao e metadado (id/dataset/method)
-    # nem coluna de metrica (prefixos mean_/std_). O usuario pode sobrescrever
-    # a deteccao com --condition-cols.
-    cond = []
-    for c in df.columns:
-        if c in KNOWN_META:
-            continue
-        if c.startswith('mean_') or c.startswith('std_'):
-            continue
-        if str(c).startswith('Unnamed'):
-            continue
-        cond.append(c)
-    return cond
+
+def normalize_variance(value):
+    if value is None or pd.isna(value):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number in (2.0, 5.0):
+        return int(number)
+    return None
 
 
-def id_name_map(df):
-    # Mapa id -> nome do dataset e ordem estavel por id.
-    id_name = (df[['id', 'dataset']].drop_duplicates()
-               .set_index('id')['dataset'].to_dict())
-    order = sorted(id_name)
-    return id_name, order
+
+def normalize_whiten(value):
+    if value is None or pd.isna(value):
+        return None
+
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+
+    if isinstance(value, (int, np.integer)):
+        if int(value) == 1:
+            return True
+        if int(value) == 0:
+            return False
+
+    if isinstance(value, (float, np.floating)):
+        if float(value) == 1.0:
+            return True
+        if float(value) == 0.0:
+            return False
+
+    text = str(value).strip().lower()
+    if text in {"true", "1", "yes", "sim", "t"}:
+        return True
+    if text in {"false", "0", "no", "nao", "não", "f"}:
+        return False
+    return None
 
 
-def pivot_by_id(frame, values, id_name, order):
-    # Pivota por id (estavel) e reetiqueta as linhas com o nome do dataset,
-    # evitando colisao caso dois ids compartilhem o mesmo nome.
-    piv = frame.pivot(index='id', columns='method', values=values).reindex(order)
-    piv.index = [id_name[i] for i in piv.index]
-    piv.index.name = 'dataset'
-    piv.columns.name = None
-    return piv
+
+def condition_from_parts(scaler, variance, whiten):
+    condition = (
+        normalize_scaler(scaler),
+        normalize_variance(variance),
+        normalize_whiten(whiten),
+    )
+    if condition in EXPECTED_CONDITIONS:
+        return condition
+    return None
 
 
-def best_idx(df, metric):
-    # Indice da linha vencedora por (id, metodo) segundo a direcao da metrica.
-    grp = df.groupby(['id', 'method'])[metric]
-    return grp.idxmin() if metric in LOWER_IS_BETTER else grp.idxmax()
+
+def parse_dict_condition(obj):
+    normalized = {
+        re.sub(r"[^a-z0-9]", "", str(k).lower()): v
+        for k, v in obj.items()
+    }
+
+    scaler = None
+    variance = None
+    whiten = None
+
+    for key in ("scaler", "scalers", "scale", "scaling"):
+        if key in normalized:
+            scaler = normalized[key]
+            break
+
+    for key in ("variance", "variances", "var", "pca", "components", "ncomponents"):
+        if key in normalized:
+            variance = normalized[key]
+            break
+
+    for key in ("whiten", "whitens", "whitening"):
+        if key in normalized:
+            whiten = normalized[key]
+            break
+
+    return condition_from_parts(scaler, variance, whiten)
 
 
-def consolidate(df, metrics, id_name, order, agg='best', select_by='mean_ari'):
-    if agg == 'best':
-        # Para cada (dataset, metodo), escolhe a condicao de melhor select_by e
-        # reporta as metricas dessa mesma condicao.
-        agg_df = df.loc[best_idx(df, select_by)]
-    elif agg == 'mean':
-        # Media de cada metrica sobre todas as condicoes.
-        agg_df = df.groupby(['id', 'method'], as_index=False).mean(numeric_only=True)
-        agg_df['dataset'] = agg_df['id'].map(id_name)
+
+def parse_text_condition(value):
+    text = str(value).strip()
+    lower = text.lower()
+
+    try:
+        parsed = ast.literal_eval(text)
+    except (ValueError, SyntaxError):
+        parsed = None
+
+    if isinstance(parsed, dict):
+        condition = parse_dict_condition(parsed)
+        if condition is not None:
+            return condition
+
+    if isinstance(parsed, (list, tuple)) and len(parsed) >= 3:
+        condition = condition_from_parts(parsed[0], parsed[1], parsed[2])
+        if condition is not None:
+            return condition
+
+    compact = re.sub(r"[^a-z0-9]", "", lower)
+    if "yeojohnson" in compact:
+        scaler = "yeojohnson"
+    elif "standard" in lower:
+        scaler = "standard"
     else:
-        raise ValueError(f"agg deve ser 'best' ou 'mean', recebido: {agg}")
+        scaler = None
 
-    tables = {}
-    for m in metrics:
-        if m not in agg_df.columns:
-            print(f'[aviso] metrica ausente, ignorada: {m}')
+    variance = None
+    variance_patterns = [
+        r"(?:variance|variances|var|pca|components|ncomponents)\s*[=:._\- ]*\s*([25])(?:\D|$)",
+        r"(?:variance|variances|var|pca|components|ncomponents)([25])(?:\D|$)",
+    ]
+    for pattern in variance_patterns:
+        match = re.search(pattern, lower)
+        if match:
+            variance = int(match.group(1))
+            break
+
+    if variance is None:
+        numbers = [int(x) for x in re.findall(r"(?<!\d)([25])(?!\d)", lower)]
+        numbers = list(dict.fromkeys(numbers))
+        if len(numbers) == 1:
+            variance = numbers[0]
+
+    whiten = None
+    whiten_match = re.search(
+        r"whiten(?:ing|s)?\s*[=:._\- ]*\s*(true|false|1|0|yes|no|sim|nao|não|t|f)(?:\D|$)",
+        lower,
+    )
+    if whiten_match:
+        whiten = normalize_whiten(whiten_match.group(1))
+    else:
+        bool_tokens = re.findall(r"(?<![a-z])(true|false)(?![a-z])", lower)
+        bool_tokens = list(dict.fromkeys(bool_tokens))
+        if len(bool_tokens) == 1:
+            whiten = normalize_whiten(bool_tokens[0])
+
+    return condition_from_parts(scaler, variance, whiten)
+
+
+
+def parse_condition_series(series):
+    values = series.dropna()
+
+    numeric = pd.to_numeric(values, errors="coerce")
+    if len(values) > 0 and numeric.notna().all():
+        unique = set(int(x) for x in numeric.unique() if float(x).is_integer())
+
+        if unique == set(range(8)):
+            mapping = {i: EXPECTED_CONDITIONS[i] for i in range(8)}
+            return series.map(
+                lambda x: mapping.get(int(float(x))) if pd.notna(x) else None
+            )
+
+        if unique == set(range(1, 9)):
+            mapping = {i + 1: EXPECTED_CONDITIONS[i] for i in range(8)}
+            return series.map(
+                lambda x: mapping.get(int(float(x))) if pd.notna(x) else None
+            )
+
+    return series.map(lambda x: parse_text_condition(x) if pd.notna(x) else None)
+
+
+
+def algorithm_directories(results_dir):
+    directories = []
+
+    for child in sorted(results_dir.iterdir(), key=lambda p: p.name.lower()):
+        if not child.is_dir():
             continue
-        tables[m] = pivot_by_id(agg_df, m, id_name, order)
-    return tables
+        if any(child.rglob(FILE_PATTERN)):
+            directories.append(child)
+
+    if not directories:
+        raise FileNotFoundError(
+            f"Nenhuma subpasta de algoritmo contendo '{FILE_PATTERN}' foi encontrada em {results_dir}"
+        )
+
+    return directories
 
 
-def best_condition_frame(df, select_by, condition_cols):
-    # Uma linha por (dataset, metodo): a condicao vencedora segundo select_by,
-    # com todas as metricas e um rotulo textual da condicao.
-    best = df.loc[best_idx(df, select_by)].copy()
-    if condition_cols:
-        best['condition'] = best[condition_cols].apply(
-            lambda r: ' | '.join(f'{c}={r[c]}' for c in condition_cols), axis=1)
-    else:
-        best['condition'] = '(sem colunas de condicao)'
-    return best
+
+def load_results(results_dir):
+    frames = []
+    algorithms = []
+    total_files = 0
+
+    for algorithm_dir in algorithm_directories(results_dir):
+        algorithm = algorithm_dir.name
+        files = sorted(algorithm_dir.rglob(FILE_PATTERN))
+
+        if not files:
+            continue
+
+        algorithms.append(algorithm)
+
+        for file in files:
+            frame = pd.read_csv(file)
+            frame["algorithm"] = algorithm
+            frame["source_file"] = str(file.relative_to(results_dir))
+            frames.append(frame)
+            total_files += 1
+
+    if not frames:
+        raise FileNotFoundError(f"Nenhum arquivo de resultado foi carregado de {results_dir}")
+
+    df = pd.concat(frames, ignore_index=True, sort=False)
+    algorithms = sorted(set(algorithms), key=str.lower)
+
+    return df, algorithms, total_files
 
 
-def best_condition_tables(best, select_by, id_name, order):
-    # Tabela de valores (metrica de selecao na melhor condicao) e tabela com o
-    # rotulo textual da condicao vencedora, ambas datasets x metodos.
-    valores = pivot_by_id(best, select_by, id_name, order)
-    condicoes = pivot_by_id(best, 'condition', id_name, order)
-    return valores, condicoes
+
+def prepare_results(df):
+    required = {"id", "dataset", "condition"}
+    missing = required.difference(df.columns)
+    if missing:
+        raise ValueError(
+            f"Colunas obrigatorias ausentes: {sorted(missing)}. "
+            f"Colunas disponiveis: {list(df.columns)}"
+        )
+
+    missing_metrics = [metric for metric in METRICS if metric not in df.columns]
+    if missing_metrics:
+        raise ValueError(f"Metricas obrigatorias ausentes: {missing_metrics}")
+
+    out = df.copy()
+    out["_dataset_key"] = out["id"].astype(str)
+    out["_condition"] = parse_condition_series(out["condition"])
+
+    invalid = out["_condition"].isna()
+    if invalid.any():
+        invalid_values = (
+            out.loc[invalid, "condition"]
+            .drop_duplicates()
+            .astype(str)
+            .tolist()
+        )
+        print("\nValores de 'condition' que nao puderam ser interpretados:")
+        for value in invalid_values[:50]:
+            print(f"  - {value}")
+        if len(invalid_values) > 50:
+            print(f"  ... e mais {len(invalid_values) - 50} valor(es)")
+        raise ValueError(
+            "Nao foi possivel interpretar todos os valores da coluna 'condition'. "
+            "Os valores problematicos foram impressos acima."
+        )
+
+    out["_scaler"] = out["_condition"].map(lambda x: x[0])
+    out["_variance"] = out["_condition"].map(lambda x: x[1])
+    out["_whiten"] = out["_condition"].map(lambda x: x[2])
+
+    for metric in METRICS:
+        out[metric] = pd.to_numeric(out[metric], errors="coerce")
+
+    found_conditions = set(out["_condition"].dropna().tolist())
+
+    print("\nCondicoes consideradas:")
+    for i, condition in enumerate(EXPECTED_CONDITIONS, start=1):
+        scaler, variance, whiten = condition
+        status = "OK" if condition in found_conditions else "AUSENTE"
+        print(
+            f"  {i}. scaler={scaler} | pca={variance} | whiten={whiten} [{status}]"
+        )
+
+    return out
 
 
-def leaderboard(best, metric, top=None):
-    # Lista global (dataset, metodo, condicao, valor) com os melhores no topo.
-    asc = metric in LOWER_IS_BETTER
-    cols = ['dataset', 'method', 'condition', metric]
-    lb = best[cols].sort_values(metric, ascending=asc).reset_index(drop=True)
-    lb.insert(0, 'rank', range(1, len(lb) + 1))
-    if top:
-        lb = lb.head(top)
-    return lb
+
+def aggregate_repetitions(df):
+    group_cols = [
+        "_dataset_key",
+        "dataset",
+        "algorithm",
+        "_scaler",
+        "_variance",
+        "_whiten",
+    ]
+
+    aggregated = (
+        df.groupby(group_cols, as_index=False, dropna=False)[list(METRICS)]
+        .mean()
+    )
+
+    aggregated["_condition"] = list(
+        zip(
+            aggregated["_scaler"],
+            aggregated["_variance"],
+            aggregated["_whiten"],
+        )
+    )
+
+    return aggregated
 
 
-def pivot_by_id_mean(frame, values, id_name, order):
-    # Como pivot_by_id, mas usa pivot_table (media) para tolerar eventuais
-    # linhas repetidas dentro de uma mesma condicao sem levantar erro.
-    piv = (frame.pivot_table(index='id', columns='method', values=values, aggfunc='mean')
-                .reindex(order))
-    piv.index = [id_name[i] for i in piv.index]
-    piv.index.name = 'dataset'
-    piv.columns.name = None
-    return piv
+
+def build_dataset_labels(df):
+    pairs = df[["_dataset_key", "dataset"]].drop_duplicates()
+
+    name_counts = pairs.groupby("dataset")["_dataset_key"].nunique()
+    duplicated_names = set(name_counts[name_counts > 1].index)
+
+    labels = {}
+    for key, name in pairs.itertuples(index=False, name=None):
+        labels[key] = f"{name} [id={key}]" if name in duplicated_names else str(name)
+
+    return labels
 
 
-def rank_from_pivot(piv, metric):
-    # Posicao de cada metodo dentro de cada dataset (1 = melhor). Empates
-    # recebem a posicao media das colocacoes disputadas: dois metodos
-    # empatados nas posicoes 1 e 2 ficam ambos com 1.5 (a soma dividida por 2).
-    asc_rank = metric in LOWER_IS_BETTER  # menor e melhor -> posicao 1 ao menor
-    ranks = piv.rank(axis=1, ascending=asc_rank, method='average')
-    mean_rank = ranks.mean(axis=0).sort_values()
-    ranks = ranks[mean_rank.index]  # ordena colunas: melhor metodo a esquerda
-    return ranks, mean_rank
+
+def dataset_sort_key(value):
+    try:
+        return (0, float(value))
+    except (TypeError, ValueError):
+        return (1, str(value))
 
 
-def condition_key_label(cols, key):
-    if not isinstance(key, tuple):
-        key = (key,)
-    return ' | '.join(f'{c}={v}' for c, v in zip(cols, key))
+
+def complete_datasets(aggregated, algorithms):
+    eligible = []
+    all_dataset_keys = sorted(
+        aggregated["_dataset_key"].drop_duplicates().tolist(),
+        key=dataset_sort_key,
+    )
+
+    for dataset_key in all_dataset_keys:
+        sub = aggregated[aggregated["_dataset_key"] == dataset_key]
+        complete = True
+
+        for algorithm in algorithms:
+            alg_sub = sub[sub["algorithm"] == algorithm]
+
+            if set(alg_sub["_condition"]) != set(EXPECTED_CONDITIONS):
+                complete = False
+                break
+
+            if len(alg_sub) != len(EXPECTED_CONDITIONS):
+                complete = False
+                break
+
+            if alg_sub[list(METRICS)].isna().any().any():
+                complete = False
+                break
+
+        if complete:
+            eligible.append(dataset_key)
+
+    return eligible
 
 
-def per_condition_rankings(df, metrics, condition_cols, id_name, order):
-    # Para cada condicao de pre-processamento e cada metrica, um ranking
-    # datasets x metodos. Retorna lista de (rotulo_condicao, metrica, ranks,
-    # mean_rank), com as condicoes em ordem estavel.
-    resultados = []
-    if condition_cols:
-        grupos = df.groupby(condition_cols, dropna=False)
-        itens = [(condition_key_label(condition_cols, k), sub) for k, sub in grupos]
-    else:
-        itens = [('(condicao unica)', df)]
-    for rotulo, sub in itens:
-        for m in metrics:
-            if m not in sub.columns:
-                continue
-            piv = pivot_by_id_mean(sub, m, id_name, order)
-            ranks, mean_rank = rank_from_pivot(piv, m)
-            resultados.append((rotulo, m, ranks, mean_rank))
-    return resultados
+
+def print_completeness_summary(aggregated, algorithms, eligible, dataset_labels):
+    all_keys = sorted(
+        aggregated["_dataset_key"].drop_duplicates().tolist(),
+        key=dataset_sort_key,
+    )
+    eligible_set = set(eligible)
+    excluded = [key for key in all_keys if key not in eligible_set]
+
+    print("\n=== VERIFICACAO DE COMPLETUDE ===")
+    print(f"Algoritmos encontrados ({len(algorithms)}): {', '.join(algorithms)}")
+    print(f"Datasets encontrados: {len(all_keys)}")
+    print(f"Datasets mantidos: {len(eligible)}")
+    print(f"Datasets descartados: {len(excluded)}")
+
+    if excluded:
+        print(
+            "\nDatasets descartados porque pelo menos um algoritmo nao possui "
+            "resultado completo nas 8 condicoes para ARI, NMI e FR:"
+        )
+        for key in excluded:
+            print(f"  - {dataset_labels.get(key, key)}")
 
 
-def print_tables(tables, agg, select_by, save_dir=None):
-    for m, piv in tables.items():
-        label = METRIC_LABELS.get(m, m)
-        criterio = f'melhor condicao por {select_by}' if agg == 'best' else 'media das condicoes'
-        print(f'\n=== {label}  ({criterio}) ===')
-        print(piv.to_string(float_format=lambda x: f'{x:.4f}'))
-        if save_dir is not None:
-            os.makedirs(save_dir, exist_ok=True)
-            out = os.path.join(save_dir, f'consolidado_{label}.csv')
-            piv.to_csv(out)
-            print(f'salvo em {out}')
+
+def pivot_metric(sub, metric, algorithms, dataset_order, dataset_labels):
+    pivot = sub.pivot(index="_dataset_key", columns="algorithm", values=metric)
+    pivot = pivot.reindex(index=dataset_order, columns=algorithms)
+
+    if pivot.isna().any().any():
+        missing = pivot.isna().stack()
+        missing = missing[missing]
+        raise RuntimeError(
+            "Foi encontrada uma comparacao incompleta apos o filtro global. "
+            f"Celulas ausentes: {list(missing.index)[:10]}"
+        )
+
+    pivot.index = [dataset_labels[key] for key in pivot.index]
+    pivot.index.name = "dataset"
+    pivot.columns.name = None
+
+    return pivot
 
 
-def print_best_condition(valores, condicoes, select_by, save_dir=None):
-    label = METRIC_LABELS.get(select_by, select_by)
-    print(f'\n=== Melhor valor por (dataset, metodo) segundo {label} ===')
-    print(valores.to_string(float_format=lambda x: f'{x:.4f}'))
-    # A tabela de condicao vencedora nao e impressa; e gravada em CSV com --save.
-    if save_dir is not None:
-        os.makedirs(save_dir, exist_ok=True)
-        v = os.path.join(save_dir, f'melhor_valor_{label}.csv')
-        c = os.path.join(save_dir, f'melhor_condicao_{label}.csv')
-        valores.to_csv(v)
-        condicoes.to_csv(c)
-        print(f'salvo em {v}')
-        print(f'salvo em {c}')
+
+def format_value_terminal(x):
+    return f"{x:.4f}".replace(".", ",")
 
 
-def save_leaderboard(lb, metric, save_dir=None):
-    # O leaderboard nao e impresso no console; e gravado em CSV com --save.
-    if save_dir is None:
-        return
-    label = METRIC_LABELS.get(metric, metric)
-    os.makedirs(save_dir, exist_ok=True)
-    out = os.path.join(save_dir, f'leaderboard_{label}.csv')
-    lb.to_csv(out, index=False)
-    print(f'salvo em {out}')
+
+def format_rank_terminal(x):
+    if pd.isna(x):
+        return "-"
+    if float(x).is_integer():
+        return f"{x:.0f}"
+    return f"{x:.2f}".replace(".", ",")
 
 
-def _slug(text):
-    return ''.join(ch if (ch.isalnum() or ch in '.-') else '_'
-                   for ch in str(text)).strip('_')
+
+def safe_sheet_name(condition_id, metric_label, table_type):
+    suffix = "VAL" if table_type == "VALORES" else "RANK"
+    return f"C{condition_id:02d}_{metric_label}_{suffix}"
 
 
-def print_per_condition_rankings(resultados, save_dir=None):
-    def _fmt(x):
-        return f'{x:.0f}' if float(x).is_integer() else f'{x:.1f}'
-    print('\n=== Ranking dos algoritmos por dataset, por condicao e metrica (1 = melhor) ===')
-    for rotulo, metric, ranks, mean_rank in resultados:
-        label = METRIC_LABELS.get(metric, metric)
-        print(f'\n[condicao: {rotulo}]  metrica: {label}')
-        print(ranks.to_string(float_format=_fmt, na_rep='-'))
-        print('  posicao media: '
-              + ', '.join(f'{c}={mean_rank[c]:.2f}' for c in mean_rank.index))
-        if save_dir is not None:
-            os.makedirs(save_dir, exist_ok=True)
-            out = os.path.join(save_dir, f'ranking_{_slug(rotulo)}_{label}.csv')
-            tab = ranks.copy()
-            tab.loc['posicao_media'] = mean_rank
-            tab.to_csv(out)
-    if save_dir is not None:
-        print(f'\ntabelas de ranking por condicao salvas em {save_dir}')
+
+def write_table_sheet(
+    writer,
+    table,
+    condition_id,
+    scaler,
+    variance,
+    whiten,
+    metric_label,
+    table_type,
+):
+    sheet_name = safe_sheet_name(condition_id, metric_label, table_type)
+
+    export = table.copy()
+    export.insert(0, "dataset", export.index)
+    export = export.reset_index(drop=True)
+    export.to_excel(writer, sheet_name=sheet_name, index=False, startrow=4)
+
+    ws = writer.book[sheet_name]
+    ws.sheet_view.showGridLines = False
+    ws.freeze_panes = "B6"
+
+    ws["A1"] = f"Condicao {condition_id}/8"
+    ws["A2"] = f"scaler={scaler} | pca={variance} | whiten={whiten}"
+    ws["A3"] = (
+        f"{metric_label} - Valores"
+        if table_type == "VALORES"
+        else f"{metric_label} - Ranking por dataset (1 = melhor)"
+    )
+
+    ws["A1"].font = Font(bold=True, size=14)
+    ws["A2"].font = Font(italic=True, size=11)
+    ws["A3"].font = Font(bold=True, size=11)
+
+    header_row = 5
+    first_data_row = 6
+    last_row = ws.max_row
+    last_col = ws.max_column
+
+    header_fill = PatternFill("solid", fgColor="D9EAF7")
+    header_font = Font(bold=True)
+    thin_gray = Side(style="thin", color="D9D9D9")
+    bottom_border = Border(bottom=thin_gray)
+
+    for cell in ws[header_row]:
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        cell.border = bottom_border
+
+    ws.auto_filter.ref = f"A{header_row}:{get_column_letter(last_col)}{last_row}"
+
+    ws.column_dimensions["A"].width = 34
+    for col_idx in range(2, last_col + 1):
+        width = max(12, min(22, len(str(ws.cell(header_row, col_idx).value)) + 3))
+        ws.column_dimensions[get_column_letter(col_idx)].width = width
+
+    number_format = "0.0000" if table_type == "VALORES" else "0.00"
+
+    for row in ws.iter_rows(
+        min_row=first_data_row,
+        max_row=last_row,
+        min_col=2,
+        max_col=last_col,
+    ):
+        for cell in row:
+            if isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool):
+                cell.number_format = number_format
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+
+    for row_idx in range(first_data_row, last_row + 1):
+        ws.cell(row_idx, 1).alignment = Alignment(horizontal="left", vertical="center")
+
+    if table_type == "RANKING" and last_row >= first_data_row:
+        if ws.cell(last_row, 1).value == "MEDIA_GLOBAL_RANKING":
+            for cell in ws[last_row]:
+                cell.font = Font(bold=True)
+                cell.fill = PatternFill("solid", fgColor="FFF2CC")
+
+
+
+def analyze_print_and_save(
+    aggregated,
+    algorithms,
+    eligible,
+    dataset_labels,
+    output_path,
+):
+    dataset_order = sorted(eligible, key=dataset_sort_key)
+    filtered = aggregated[aggregated["_dataset_key"].isin(eligible)].copy()
+
+    print("\n=== ANALISE POR CONDICAO ===")
+
+    with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
+        for condition_id, (scaler, variance, whiten) in enumerate(
+            EXPECTED_CONDITIONS,
+            start=1,
+        ):
+            condition_sub = filtered[
+                (filtered["_scaler"] == scaler)
+                & (filtered["_variance"] == variance)
+                & (filtered["_whiten"] == whiten)
+            ]
+
+            print("\n" + "=" * 100)
+            print(
+                f"CONDICAO {condition_id}/8: "
+                f"scaler={scaler} | pca={variance} | whiten={whiten}"
+            )
+            print("=" * 100)
+
+            for metric, metric_label in METRICS.items():
+                values = pivot_metric(
+                    condition_sub,
+                    metric,
+                    algorithms,
+                    dataset_order,
+                    dataset_labels,
+                )
+
+                ranks = values.rank(axis=1, ascending=False, method="average")
+                mean_rank = ranks.mean(axis=0)
+                ranks_with_mean = ranks.copy()
+                ranks_with_mean.loc["MEDIA_GLOBAL_RANKING"] = mean_rank
+
+                print(f"\n--- {metric_label}: VALORES ---")
+                print(values.to_string(float_format=format_value_terminal))
+
+                print(f"\n--- {metric_label}: RANKING POR DATASET (1 = melhor) ---")
+                print(ranks_with_mean.to_string(float_format=format_rank_terminal))
+
+                write_table_sheet(
+                    writer,
+                    values,
+                    condition_id,
+                    scaler,
+                    variance,
+                    whiten,
+                    metric_label,
+                    "VALORES",
+                )
+
+                write_table_sheet(
+                    writer,
+                    ranks_with_mean,
+                    condition_id,
+                    scaler,
+                    variance,
+                    whiten,
+                    metric_label,
+                    "RANKING",
+                )
 
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Consolida sweep_full_id*.csv em tabelas datasets x metodos por metrica.')
-    parser.add_argument('--dir', default=str(DEFAULT_DIR),
-                        help='pasta com os sweep_full_id*.csv (padrao: results_real ao lado deste script)')
-    parser.add_argument('--agg', choices=['best', 'mean'], default='best',
-                        help="agregacao das tabelas por metrica: 'best' (melhor condicao) ou 'mean' (media)")
-    parser.add_argument('--select', default='mean_ari',
-                        help="metrica que define a melhor condicao na secao 'melhor condicao' e em --agg best")
-    parser.add_argument('--rank-metric', default=None,
-                        help='metrica do leaderboard e do ranking (padrao: mesmo valor de --select)')
-    parser.add_argument('--metrics', default=','.join(DEFAULT_METRICS),
-                        help='metricas das tabelas por metrica, separadas por virgula (ex.: mean_ari,mean_nmi,mean_fr)')
-    parser.add_argument('--condition-cols', default=None,
-                        help='colunas que descrevem a condicao, separadas por virgula (padrao: deteccao automatica)')
-    parser.add_argument('--top', type=int, default=15,
-                        help='numero de linhas exibidas no leaderboard (0 = todas)')
-    parser.add_argument('--save', action='store_true',
-                        help='salva cada tabela consolidada em CSV na mesma pasta')
+        description=(
+            "Analisa ARI, NMI e FR em results_real/<algoritmo>/, "
+            "considerando exatamente as 8 condicoes de preprocessing."
+        )
+    )
+    parser.add_argument(
+        "--dir",
+        default=str(DEFAULT_DIR),
+        help="pasta results_real (padrao: results_real ao lado deste script)",
+    )
     args = parser.parse_args()
 
-    metrics = [x.strip() for x in args.metrics.split(',') if x.strip()]
-    rank_metric = args.rank_metric or args.select
+    results_dir = Path(args.dir).resolve()
+    if not results_dir.exists():
+        raise SystemExit(f"Pasta nao encontrada: {results_dir}")
 
-    df, files = load_sweeps(args.dir)
-    print(f'Arquivos consolidados ({len(files)}):')
-    for f in files:
-        print(f'  {os.path.basename(f)}')
+    df, algorithms, total_files = load_results(results_dir)
 
-    if args.select not in df.columns:
-        raise SystemExit(f'metrica de selecao ausente nos dados: {args.select}')
-    if rank_metric not in df.columns:
-        raise SystemExit(f'metrica de ranking ausente nos dados: {rank_metric}')
+    print(f"Pasta analisada: {results_dir}")
+    print(f"Arquivos carregados: {total_files}")
+    print("Condicoes lidas exclusivamente da coluna 'condition'.")
 
-    id_name, order = id_name_map(df)
+    df = prepare_results(df)
+    aggregated = aggregate_repetitions(df)
+    dataset_labels = build_dataset_labels(aggregated)
+    eligible = complete_datasets(aggregated, algorithms)
 
-    if args.condition_cols:
-        condition_cols = [c.strip() for c in args.condition_cols.split(',') if c.strip()]
-    else:
-        condition_cols = detect_condition_cols(df)
-    print(f'\nColunas tratadas como condicao ({len(condition_cols)}): '
-          f'{condition_cols if condition_cols else "(nenhuma detectada)"}')
+    print_completeness_summary(
+        aggregated,
+        algorithms,
+        eligible,
+        dataset_labels,
+    )
 
-    save_dir = args.dir if args.save else None
-    top = args.top if args.top and args.top > 0 else None
+    if not eligible:
+        raise SystemExit(
+            "Nenhum dataset possui resultados completos para todos os algoritmos "
+            "nas 8 condicoes e nas tres metricas (ARI, NMI e FR)."
+        )
 
-    # 1. Tabelas por metrica (comportamento original, respeita --agg).
-    tables = consolidate(df, metrics, id_name, order, agg=args.agg, select_by=args.select)
-    print_tables(tables, args.agg, args.select, save_dir=save_dir)
+    output_path = results_dir / OUTPUT_FILE
 
-    # 2. Melhor condicao por (dataset, metodo) segundo a metrica de selecao.
-    best_sel = best_condition_frame(df, args.select, condition_cols)
-    valores, condicoes = best_condition_tables(best_sel, args.select, id_name, order)
-    print_best_condition(valores, condicoes, args.select, save_dir=save_dir)
+    analyze_print_and_save(
+        aggregated,
+        algorithms,
+        eligible,
+        dataset_labels,
+        output_path,
+    )
 
-    # Base para leaderboard e ranking: se a metrica coincide com --select,
-    # reaproveita best_sel; caso contrario, reseleciona a melhor condicao pela
-    # propria metrica de ranking para manter a coerencia interna.
-    if rank_metric == args.select:
-        best_rank = best_sel
-    else:
-        best_rank = best_condition_frame(df, rank_metric, condition_cols)
-
-    # 3. Leaderboard global (nao impresso; gravado em CSV com --save).
-    lb = leaderboard(best_rank, rank_metric, top=top)
-    save_leaderboard(lb, rank_metric, save_dir=save_dir)
-
-    # 4. Ranking dos algoritmos por dataset, uma tabela por condicao e metrica.
-    resultados = per_condition_rankings(df, metrics, condition_cols, id_name, order)
-    print_per_condition_rankings(resultados, save_dir=save_dir)
+    print("\n" + "=" * 100)
+    print(f"Arquivo XLSX salvo em: {output_path}")
+    print("Cada tabela foi salva em uma aba separada.")
+    print("Os valores permanecem numericos; no Google Sheets em pt-BR, os decimais sao exibidos com virgula.")
+    print("=" * 100)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
