@@ -17,6 +17,8 @@ from methods.FCM_D import FCM_D
 from methods.FCM_S import FCM_S
 from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
+from methods.IMFCM2 import IMFCM2
+from methods.IMFCM3 import IMFCM3
 from methods.GK import GK
 from methods.FCM_MFCM import FCM_MFCM
 from methods.FCM_MahalanobisFisher import FCM_MahalanobisFisher
@@ -56,6 +58,10 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = FCM_WD(dataset, centers, parM)
         elif method=='IMFCM':
             resp = IMFCM(dataset, centers, parM)
+        elif method == 'IMFCM2':
+            resp = IMFCM2(dataset, centers, parM)
+        elif method == 'IMFCM3':
+            resp = IMFCM3(dataset, centers, parM)
         elif method=='GK':
             resp = GK(dataset, centers, parM)
         elif method=='FCM_PFCV':
@@ -394,15 +400,15 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 30
+    mc = 3
     nRep = 100
-    indexData = 39
+    indexData = 27
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
     # methods = ['FCM_D', 'FCM_S', 'FCM_PFCV', 'GG', 'GK', 'FCM', 'MFCM', 'FCM_WD', 'FCM_Mahalanobis', 'FCM_CM', 'FCM_SM', 'FCM_MahalanobisFisher']
-    methods = ['FCM_MahalanobisFisher']
+    methods = ['IMFCM2']
     inicio = time.time()
     for m in methods:
-        experiment(indexData, mc, nRep, m, temPCA=True)
+        experiment(indexData, mc, nRep, m, temPCA=False)
         # experiment_parM(indexData, mc, nRep, m, [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5])
     fim = time.time()
     print(fim - inicio)
