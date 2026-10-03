@@ -1,6 +1,10 @@
 # Fuzzy C-means clustering algorithms with weighted membership and distance
 # https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143
-
+# (vectorized / optimized -- the original implementation used four nested
+# pure-Python loops per update step; every update below is rewritten as a
+# small number of NumPy broadcasts, using the algebraic fact that each
+# "sum over kk/h of a ratio" term factors into a per-row normalizer times a
+# term that no longer depends on the paired index.)
 
 import numpy as np
 
@@ -14,7 +18,7 @@ def FCM_WD(data, centers, parM):
     W2 = initialize_weights2(data, centers)
     Ubefore = 0
     Jbefore = J + 1.0
-    
+
     while abs(Jbefore - J) > 0.0001 and count < maxIteration:
         count += 1
         U = update_membership(data, P, parM, W, W2)
@@ -24,140 +28,93 @@ def FCM_WD(data, centers, parM):
         Jbefore = J
         J = update_criterion(U, data, P, parM, W, W2)
         Ubefore = U
-    
+
     L = get_partition(Ubefore)
     result = [J, L, Ubefore, count, 0]
     return result
 
+
 def initialize_prototypes(data, centers):
-    nVar = data.shape[1]
-    nProt = len(centers)
-    P = np.zeros((nProt, nVar))
-    for k in range(nProt):
-        P[k, :] = data[centers[k], :]
-    return P
+    return data[np.asarray(centers), :].astype('float64')
+
 
 def initialize_membership(data, centers):
     nObj = data.shape[0]
     nProt = len(centers)
-    U = np.random.rand(nObj, nProt)
-    return U
+    return np.random.rand(nObj, nProt)
+
 
 def initialize_weights(data, centers):
     nObj = data.shape[0]
     nProt = len(centers)
-    W = np.ones((nObj, nProt))
-    return W
+    return np.ones((nObj, nProt))
+
 
 def initialize_weights2(data, centers):
     nProt = len(centers)
     nVar = data.shape[1]
-    W2 = np.ones((nProt, nVar))
-    return W2
+    return np.ones((nProt, nVar))
+
+
+def _weighted_dist(data, prototypes, weight2):
+    # WD[i, k] = sum_v weight2[k, v] * (data[i, v] - prototypes[k, v])**2
+    diff = data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]  # (nObj, nProt, nVar)
+    return np.sum(weight2[np.newaxis, :, :] * diff ** 2, axis=2)  # (nObj, nProt)
+
 
 def update_prototypes(data, memberships, parM, weight):
-    nObj = data.shape[0]
-    nVar = data.shape[1]
-    nProt = memberships.shape[1]
-    P = np.zeros((nProt, nVar))
-    
-    for k in range(nProt):
-        s = 0
-        ss = 0
-        for j in range(nObj):
-            delta = (memberships[j, k] / (weight[j, k] + 1e-7))**parM
-            obj = data[j, :]
-            s += delta * obj
-            ss += delta
-        s /= ss
-        P[k, :] = s
-    return P
+    delta = (memberships / (weight + 1e-7)) ** parM  # (nObj, nProt)
+    numerador = delta.T @ data
+    denominador = delta.sum(axis=0)[:, np.newaxis]
+    return numerador / denominador
+
 
 def update_weights(data, prototypes, memberships, parM, weight2):
-    nObj = data.shape[0]
-    nProt = prototypes.shape[0]
-    nVar = data.shape[1]
-    W = np.ones((nObj, nProt))
-    
-    for k in range(nObj):
-        for i in range(nProt):
-            u = memberships[k, i]**parM
-            d = 0
-            for j in range(nVar):
-                d += weight2[i, j] * (data[k, j] - prototypes[i, j])**2.0
-            soma = 0
-            for j in range(nProt):
-                u2 = memberships[k, j]**parM
-                d2 = 0
-                for jj in range(nVar):
-                    d2 += weight2[j, jj] * (data[k, jj] - prototypes[j, jj])**2.0
-                soma += ((u * d + 1e-7) / (u2 * d2 + 1e-7))**(-1.0 / (parM + 1.0))
-            W[k, i] = soma**(-1.0)
-    return W
+    # W[k,i] = 1 / sum_j ((u_i*d_i + eps)/(u_j*d_j + eps))**(-1/(m+1))
+    # with d_i = WD[k,i] (uses weight2 row i) and u_i = memberships[k,i]**m.
+    UM = memberships ** parM
+    WD = _weighted_dist(data, prototypes, weight2)
+    UD = UM * WD + 1e-7
+
+    beta = -1.0 / (parM + 1.0)
+    invterm = UD ** (-beta)
+    S = invterm.sum(axis=1, keepdims=True)
+    return invterm / S
+
 
 def update_weights2(data, prototypes, memberships, parM, weight):
-    nObj = data.shape[0]
-    nProt = prototypes.shape[0]
-    nVar = data.shape[1]
-    W2 = np.ones((nProt, nVar))
-    
-    for i in range(nProt):
-        for j in range(nVar):
-            product = 1.0
-            denominator = 0
-            for h in range(nVar):
-                soma = 0
-                for k in range(nObj):
-                    u = (memberships[k, i] / (weight[k, i] + 1e-7))**parM
-                    soma += u * (data[k, h] - prototypes[i, h])**2.0
-                product *= soma
-                if j == h:
-                    denominator = soma
-            product = product**(1.0 / nVar)
-            W2[i, j] = product / denominator
-    return W2
+    # soma(i,h) = sum_k u(k,i) * (data[k,h]-prototypes[i,h])**2
+    # W2[i,j] = (prod_h soma(i,h))**(1/nVar) / soma(i,j)
+    nProt, nVar = prototypes.shape
+    u = (memberships / (weight + 1e-7)) ** parM  # (nObj, nProt)
+    diff2 = (data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]) ** 2  # (nObj, nProt, nVar)
+    soma_ih = np.einsum('ki,kih->ih', u, diff2)  # (nProt, nVar)
+
+    product_i = np.prod(soma_ih, axis=1) ** (1.0 / nVar)  # (nProt,)
+    return product_i[:, np.newaxis] / soma_ih
+
 
 def update_membership(data, prototypes, parM, weight, weight2):
-    nObj = data.shape[0]
-    nProt = prototypes.shape[0]
-    nVar = data.shape[1]
-    U = np.zeros((nObj, nProt))
-    
-    for i in range(nObj):
-        for k in range(nProt):
-            d = 0
-            for j in range(nVar):
-                d += weight2[k, j] * (data[i, j] - prototypes[k, j])**2.0
-            soma = 0
-            for kk in range(nProt):
-                dd = 0
-                for j in range(nVar):
-                    dd += weight2[kk, j] * (data[i, j] - prototypes[kk, j])**2.0
-                soma += ((d + 1e-7) / (dd + 1e-7))**(1.0 / (parM - 1.0)) * ((weight[i, kk] + 1e-7) / (weight[i, k] + 1e-7))**(parM / (parM - 1.0))
-            soma = soma**(-1.0)
-            U[i, k] = soma
-    return U
+    # U[i,k] = B[i,k] / sum_kk B[i,kk], with
+    # B[i,k] = (WD[i,k]+eps)**(-expo1) * (weight[i,k]+eps)**(expo2)
+    WD = _weighted_dist(data, prototypes, weight2)
+
+    expo1 = 1.0 / (parM - 1.0)
+    expo2 = parM / (parM - 1.0)
+
+    Dw = WD + 1e-7
+    Ww = weight + 1e-7
+
+    B = (Dw ** (-expo1)) * (Ww ** expo2)
+    S = B.sum(axis=1, keepdims=True)
+    return B / S
+
 
 def update_criterion(memberships, data, prototypes, parM, weight, weight2):
-    J = 0
-    nObj = data.shape[0]
-    nProt = prototypes.shape[0]
-    nVar = data.shape[1]
-    
-    for j in range(nObj):
-        for k in range(nProt):
-            delta = (memberships[j, k] / (weight[j, k] + 1e-7))**parM
-            distance = 0
-            for i in range(nVar):
-                distance += weight2[k, i] * (data[j, i] - prototypes[k, i])**2.0
-            J += delta * distance
-    return J
+    delta = (memberships / (weight + 1e-7)) ** parM
+    distance = _weighted_dist(data, prototypes, weight2)
+    return np.sum(delta * distance)
+
 
 def get_partition(memberships):
-    nObj = memberships.shape[0]
-    L = np.zeros(nObj, dtype=int)
-    
-    for i in range(nObj):
-        L[i] = np.argmax(memberships[i, :])
-    
-    return L
+    return np.argmax(memberships, axis=1)

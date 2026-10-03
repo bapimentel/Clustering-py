@@ -1,9 +1,8 @@
 # Partitional fuzzy clustering methods based on adaptive quadratic distances
 # https://www.sciencedirect.com/science/article/abs/pii/S0165011406002557
-
+# (vectorized / optimized)
 
 import numpy as np
-
 
 
 def FCM_D(data, centers, parM):
@@ -14,7 +13,7 @@ def FCM_D(data, centers, parM):
 
     maxIteration = 100
     J = np.iinfo(np.int32).max
-    
+
     count = 0
     P = initialize_prototypes(data, centers)
     W = initialize_weights(data, centers)
@@ -33,42 +32,32 @@ def FCM_D(data, centers, parM):
     result = [J, L, Ubefore, count, 0]
     return result
 
+
 def initialize_prototypes(data, centers):
-    nVar = data.shape[1]
-    nProt = len(centers)
-    P = np.zeros((nProt, nVar))
-    for k in range(nProt):
-        P[k, :] = data[centers[k], :]
-    return P
+    return data[np.asarray(centers), :].astype('float64')
+
 
 def initialize_membership(data, centers):
     nObj = data.shape[0]
     nProt = len(centers)
-    U = np.random.rand(nObj, nProt)
-    return U
+    return np.random.rand(nObj, nProt)
+
 
 def initialize_weights(data, centers):
     nProt = len(centers)
     nVar = data.shape[1]
-    W = np.ones((nProt, nVar))
-    return W
+    return np.ones((nProt, nVar))
+
 
 def update_prototypes(data, memberships, parM):
-    nObj, nVar = data.shape
-    nProt = memberships.shape[1]    
-    # Eleva os valores de pertinência à potência parM
-    delta = np.power(memberships, parM)  # Shape: (nObj, nProt)    
-    # Calcula o numerador e o denominador de forma vetorizada
-    numerador = np.dot(delta.T, data)  # Shape: (nProt, nVar)
-    denominador = np.sum(delta, axis=0)[:, np.newaxis]  # Shape: (nProt, 1)    
-    # Calcula os protótipos
+    delta = np.power(memberships, parM)
+    numerador = np.dot(delta.T, data)
+    denominador = np.sum(delta, axis=0)[:, np.newaxis]
     denominador = np.maximum(denominador, np.finfo(float).tiny)
-    P = numerador / denominador  # Shape: (nProt, nVar)    
-    return P
+    return numerador / denominador
+
 
 def update_weights(data, prototypes, memberships, parM):
-    nObj, nVar = data.shape
-    nProt = prototypes.shape[0]
     u = np.power(memberships, parM)
     diff = data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]
     soma = np.sum(u[:, :, np.newaxis] * np.square(diff), axis=0)
@@ -82,38 +71,26 @@ def update_weights(data, prototypes, memberships, parM):
     W = geometric_mean / soma_safe
     return W
 
+
 def update_membership(data, prototypes, parM, weight):
-    nObj = data.shape[0]
-    nVar = data.shape[1]
-    nProt = prototypes.shape[0]
-    U = np.zeros((nObj, nProt))
-    for i in range(nObj):
-        for k in range(nProt):
-            d = np.sum(weight[k, :] * (data[i, :] - prototypes[k, :])**2)
-            soma = 0
-            for kk in range(nProt):
-                dd = np.sum(weight[kk, :] * (data[i, :] - prototypes[kk, :])**2)
-                soma += ((d + 1e-7) / (dd + 1e-7))**(1.0 / (parM - 1.0))
-            U[i, k] = soma**-1
+    # Fully vectorized version of the weighted-distance membership update:
+    # U[i,k] = [ sum_kk ((WD[i,k]+eps) / (WD[i,kk]+eps))**(1/(m-1)) ]^-1
+    diff = data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]  # (nObj, nProt, nVar)
+    WD = np.sum(weight[np.newaxis, :, :] * np.square(diff), axis=2)  # (nObj, nProt)
+
+    D = WD + 1e-7
+    expo = 1.0 / (parM - 1.0)
+    invD = D ** (-expo)
+    U = invD / invD.sum(axis=1, keepdims=True)
     return U
 
 
-
 def update_criterion(memberships, data, weight, prototypes, parM):
-    nObj, nVar = data.shape
-    nProt = memberships.shape[1]    
-    # Eleva os valores de pertinência à potência parM
-    delta = np.power(memberships, parM)  # Shape: (nObj, nProt)    
-    # Calcula as diferenças entre os dados e os protótipos
-    diff = data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]  # Shape: (nObj, nProt, nVar)    
-    # Calcula as distâncias ponderadas
-    weighted_distances = np.sum(weight[np.newaxis, :, :] * np.square(diff), axis=2)  # Shape: (nObj, nProt)    
-    # Calcula o critério J
-    J = np.sum(delta * weighted_distances)
-    
-    return J
+    delta = np.power(memberships, parM)
+    diff = data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]
+    weighted_distances = np.sum(weight[np.newaxis, :, :] * np.square(diff), axis=2)
+    return np.sum(delta * weighted_distances)
+
 
 def get_partition(memberships):
-    nObj = memberships.shape[0]
-    L = np.argmax(memberships, axis=1)
-    return L
+    return np.argmax(memberships, axis=1)

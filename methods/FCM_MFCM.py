@@ -1,6 +1,10 @@
 # A hybrid algorithm for fuzzy clustering based on global and local membership degree
 # https://ieeexplore.ieee.org/abstract/document/9892394
-
+# (vectorized / optimized -- the original relied on 3-4 nested pure-Python
+# loops (with inner generator expressions) per update step. Every sum of the
+# form "sum over vv,kk of (E_v_i_k / E_vv_i_kk)**expo" factors into
+# E_v_i_k**expo times a per-object normalizer that is identical for every
+# (v, k), which removes the innermost loops entirely.)
 
 import numpy as np
 
@@ -26,88 +30,69 @@ def FCM_MFCM(data, centers, parM, eta):
     result = [J, L, memb, count, 0]
     return result
 
+
 def initialize_prototypes(data, centers):
     return data[centers, :].copy()
 
+
 def update_distances(data, prototypes):
-    n_obj, n_var = data.shape
-    n_prot = prototypes.shape[0]
+    n_var = data.shape[1]
     D = []
     for i in range(n_var):
-        Dvar = np.zeros((n_obj, n_prot))
-        for j in range(n_obj):
-            for k in range(n_prot):
-                Dvar[j, k] = (data[j, i] - prototypes[k, i]) ** 2 + 1e-6
-        D.append(Dvar)
+        diff = data[:, i, np.newaxis] - prototypes[np.newaxis, :, i]
+        D.append(diff ** 2 + 1e-6)
     return D
 
+
+def _delta_weights(memberships_pow, eta, n_var):
+    # delta[i] = (1-eta)*M[i] + (eta/(n_var-1)) * (sum_total - M[i])
+    sum_total = memberships_pow.sum(axis=0)
+    coef = eta / (n_var - 1) if n_var > 1 else 0.0
+    return (1.0 - eta) * memberships_pow + coef * (sum_total[np.newaxis, :, :] - memberships_pow)
+
+
 def update_membership(distances, parM, eta):
-    n_obj, n_prot = distances[0].shape
     n_var = len(distances)
-    U = []
-    for v in range(n_var):
-        Uvar = np.zeros((n_obj, n_prot))
-        for i in range(n_obj):
-            for k in range(n_prot):
-                d = distances[v][i, k]
-                s1 = sum((eta / (n_var - 1)) * distances[v1][i, k] for v1 in range(n_var) if v1 != v)
-                soma = sum((((1 - eta) * (d + 1e-7) + s1) / ((1 - eta) * (distances[vv][i, kk] + 1e-7) + 
-                          sum((eta / (n_var - 1)) * distances[v2][i, kk] for v2 in range(n_var) if v2 != vv)))
-                          ** (1.0 / (parM - 1.0))
-                          for vv in range(n_var) for kk in range(n_prot))
-                Uvar[i, k] = soma ** -1.0
-        U.append(Uvar)
-    return U
+    Dstack = np.stack(distances)  # (n_var, n_obj, n_prot)
+    sum_total = Dstack.sum(axis=0)
+    coef = eta / (n_var - 1) if n_var > 1 else 0.0
+    E = (1.0 - eta) * Dstack + coef * (sum_total[np.newaxis, :, :] - Dstack)
+
+    expo = 1.0 / (parM - 1.0)
+    invE = E ** (-expo)
+    Z = invE.sum(axis=(0, 2))  # (n_obj,)
+    U = invE / Z[np.newaxis, :, np.newaxis]
+    return [U[v] for v in range(n_var)]
+
 
 def update_prototypes(data, memberships, parM, eta):
     n_obj, n_var = data.shape
-    n_prot = memberships[0].shape[1]
-    P = np.zeros((n_prot, n_var))
-    for i in range(n_var):
-        for k in range(n_prot):
-            s, ss = 0, 0
-            for j in range(n_obj):
-                u = memberships[i][j, k]
-                delta = (1 - eta) * (u ** parM)
-                for ii in range(n_var):
-                    if i != ii:
-                        delta += (eta / (n_var - 1)) * (memberships[ii][j, k] ** parM)
-                s += delta * data[j, i]
-                ss += delta
-            P[k, i] = s / ss
-    return P
+    Um = np.stack(memberships) ** parM  # (n_var, n_obj, n_prot)
+    delta = _delta_weights(Um, eta, n_var)  # (n_var, n_obj, n_prot)
+
+    numerator = np.einsum('ijk,ji->ik', delta, data)  # (n_var, n_prot)
+    denominator = delta.sum(axis=1)  # (n_var, n_prot)
+    return (numerator / denominator).T  # (n_prot, n_var)
+
 
 def update_criterion(memberships, distances, parM, eta):
-    J = 0
-    n_obj, n_prot = distances[0].shape
     n_var = len(distances)
-    for i in range(n_var):
-        for j in range(n_obj):
-            for k in range(n_prot):
-                u = memberships[i][j, k]
-                d = distances[i][j, k]
-                soma = (1 - eta) * (u ** parM)
-                for ii in range(n_var):
-                    if i != ii:
-                        soma += (eta / (n_var - 1)) * (memberships[ii][j, k] ** parM)
-                J += soma * d
-    return J
+    Um = np.stack(memberships) ** parM
+    Dstack = np.stack(distances)
+    delta = _delta_weights(Um, eta, n_var)
+    return np.sum(delta * Dstack)
+
 
 def aggregate_matrix(memberships):
-    return sum(memberships)
+    return np.sum(np.stack(memberships), axis=0)
+
 
 def compute_aij(memberships):
-    n_prot = memberships[0].shape[1]
-    n_var = len(memberships)
-    M = np.ones((n_prot, n_var))
-    for j in range(n_prot):
-        for k in range(n_var):
-            M[j, k] = np.sum(memberships[k][:, j])
-            soma = sum(np.sum(memberships[kk][:, j]) for kk in range(n_var))
-            M[j, k] /= soma
-    return M
+    Ustack = np.stack(memberships)  # (n_var, n_obj, n_prot)
+    CS = Ustack.sum(axis=1)  # (n_var, n_prot)
+    total = CS.sum(axis=0)  # (n_prot,)
+    return (CS / total[np.newaxis, :]).T
+
 
 def get_partition(memb):
     return np.argmax(memb, axis=1)
-
-

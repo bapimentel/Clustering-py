@@ -18,7 +18,7 @@ echo ============================================================
 echo Iniciando os metodos em processos Python independentes...
 echo ============================================================
 
-for %%M in (FCM_D FCM_S FCM_PFCV GG GK FCM MFCM FCM_WD FCM_Mahalanobis FCM_CM FCM_SM FCM_MahalanobisFisher) do (
+for %%M in (IMFCM IMFCM2 IMFCM3 FCM_D FCM_S GK FCM MFCM FCM_MFCM FCM_WD) do (
     echo Iniciando %%M...
     start "%%M" cmd /k python -u "%SCRIPT%" --method %%M
 )

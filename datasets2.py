@@ -1,4 +1,5 @@
 import pickle
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -317,18 +318,50 @@ def selectDataset(id, prep=None):
 
 
 # ---------------------------------------------------------------------------
-# Carregamento com cache persistente em disco + cache em memoria.
-#
-# Ordem usada por selectDataset(id):
-#   1) cache em memoria;
-#   2) arquivo local em ./datasets;
-#   3) UCI (somente se o arquivo local ainda nao existir).
-#
-# Depois de executar download_all_datasets() uma vez, os IDs 1..50 podem ser
-# usados offline, desde que a pasta "datasets" seja mantida junto deste .py.
+# selectDataset usa a UCI online na primeira solicitacao de cada dataset.
+# Em chamadas seguintes, usa apenas o cache em memoria deste processo.
+# Os arquivos locais na pasta datasets nao sao lidos nem modificados.
+# As funcoes legadas de cache em disco continuam disponiveis para uso futuro.
 # ---------------------------------------------------------------------------
 
 _RAW_CACHE = {}
+
+
+class _CompatibleStringDtype(pd.StringDtype):
+    def __init__(self, *args, **kwargs):
+        storage = args[0] if args else kwargs.get('storage', None)
+        try:
+            super().__init__(storage=storage)
+        except (TypeError, ValueError):
+            super().__init__(storage='python')
+
+
+class _CompatibleCacheUnpickler(pickle.Unpickler):
+    def find_class(self, module, name):
+        if name == 'StringDtype' and module.startswith('pandas.'):
+            return _CompatibleStringDtype
+        return super().find_class(module, name)
+
+
+def _load_legacy_pickle(f):
+    """Lida com pandas antigos que nao aceitam StringDtype(storage, na_value)."""
+    original_init = pd.StringDtype.__init__
+
+    def compatible_init(self, *args, **kwargs):
+        storage = args[0] if args else kwargs.pop('storage', None)
+        kwargs.pop('na_value', None)
+        try:
+            original_init(self, storage=storage)
+        except (TypeError, ValueError):
+            original_init(self, storage='python')
+
+    # Tambem cobre reconstrutores internos do pandas que instanciam
+    # pd.StringDtype diretamente, sem passar por find_class do Unpickler.
+    try:
+        pd.StringDtype.__init__ = compatible_init
+        return _CompatibleCacheUnpickler(f).load()
+    finally:
+        pd.StringDtype.__init__ = original_init
 
 
 def _dataset_cache_path(id):
@@ -347,7 +380,7 @@ def _save_dataset_to_disk(id, cont, cat_df, ref, nClusters, display):
         'source': source,
         'key': key,
         'cont': np.asarray(cont, dtype=float),
-        'cat_df': cat_df.copy(),
+        'cat_df': cat_df.astype(object),
         'ref': list(ref),
         'nClusters': nClusters,
         'display': display,
@@ -367,7 +400,13 @@ def _load_dataset_from_disk(id):
     """Le e valida um dataset previamente salvo em ./datasets."""
     path = _dataset_cache_path(id)
     with path.open('rb') as f:
-        payload = pickle.load(f)
+        try:
+            payload = pickle.load(f)
+        except TypeError as error:
+            if 'StringDtype.__init__()' not in str(error):
+                raise
+            f.seek(0)
+            payload = _load_legacy_pickle(f)
 
     source, key, nClusters, display = _REGISTRY[id]
 
@@ -379,7 +418,7 @@ def _load_dataset_from_disk(id):
         raise ValueError('registro local nao corresponde ao registro atual')
 
     cont = np.asarray(payload['cont'], dtype=float)
-    cat_df = payload['cat_df']
+    cat_df = payload['cat_df'].astype(object)
     ref = list(payload['ref'])
 
     # nClusters/display vem do registro atual para evitar novo download quando
@@ -400,11 +439,11 @@ def download_dataset(id, force=False):
             _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
             return path
         except Exception as error:
-            print(
-                '[AVISO] Cache local invalido para dataset %d: %s: %s. '
-                'Tentando baixar novamente.'
-                % (id, type(error).__name__, error)
-            )
+            raise RuntimeError(
+                'Nao foi possivel ler %s sem internet: %s: %s. '
+                'O arquivo local foi preservado.'
+                % (path, type(error).__name__, error)
+            ) from error
 
     source, key, nClusters, display = _REGISTRY[id]
     if source != 'uci':
@@ -468,6 +507,36 @@ def download_all_datasets(force=False):
         print('Todos os datasets estao prontos para uso offline.')
 
     return {'available': available, 'failed': failed}
+
+
+def repair_local_cache():
+    """Regrava caches antigos em formato compativel, sem acessar a internet."""
+    repaired = []
+    failed = {}
+    missing = []
+
+    for id in sorted(_REGISTRY):
+        path = _dataset_cache_path(id)
+        if not path.exists():
+            missing.append(id)
+            continue
+        try:
+            cont, cat_df, ref, nClusters, display = _load_dataset_from_disk(id)
+            backup = path.with_suffix('.pkl.bak')
+            if not backup.exists():
+                shutil.copy2(path, backup)
+            _save_dataset_to_disk(id, cont, cat_df, ref, nClusters, display)
+            _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
+            repaired.append(id)
+            print('Dataset %02d: cache recuperado' % id)
+        except Exception as error:
+            failed[id] = '%s: %s' % (type(error).__name__, error)
+            print('Dataset %02d: erro de leitura (%s)' % (id, failed[id]))
+
+    print('Recuperados: %d | Ausentes: %d | Falhas: %d' % (
+        len(repaired), len(missing), len(failed)
+    ))
+    return {'repaired': repaired, 'missing': missing, 'failed': failed}
 
 
 def _encode_frame(features, targets, cat_names):
@@ -616,26 +685,33 @@ def _from_uci(name):
 
 
 def _load(id):
+    """Busca diretamente na UCI; usa apenas cache em memoria durante a execucao.
+
+    Nenhum arquivo da pasta datasets e lido, sobrescrito ou excluido.
+    """
     if id not in _REGISTRY:
         raise ValueError('id %s nao esta no registro de datasets2' % id)
 
     if id not in _RAW_CACHE:
-        path = _dataset_cache_path(id)
-
-        if path.exists():
-            try:
-                cont, cat_df, ref, nClusters, display = _load_dataset_from_disk(id)
-                _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
-            except Exception as error:
-                print(
-                    '[AVISO] Nao foi possivel ler o cache local do dataset %d: '
-                    '%s: %s. Tentando baixar novamente.'
-                    % (id, type(error).__name__, error)
-                )
-                download_dataset(id, force=True)
-        else:
-            # Primeiro uso deste ID: baixa uma vez e persiste em ./datasets.
-            download_dataset(id, force=False)
+        source, key, nClusters, display = _REGISTRY[id]
+        if source != 'uci':
+            raise ValueError('fonte desconhecida: %s' % source)
+        print('[UCI] Obtendo dataset %02d - %s pela internet...' % (id, display))
+        try:
+            cont, cat_df, ref = _from_uci(key)
+        except ModuleNotFoundError as error:
+            if error.name == 'ucimlrepo':
+                raise RuntimeError(
+                    'Instale o pacote para baixar datasets da UCI: '
+                    'python -m pip install ucimlrepo'
+                ) from error
+            raise
+        except Exception as error:
+            raise RuntimeError(
+                'Falha no download do dataset %d (%s) da UCI: %s: %s'
+                % (id, display, type(error).__name__, error)
+            ) from error
+        _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
 
     cont, cat_df, ref, nClusters, display = _RAW_CACHE[id]
     return [cont.copy(), cat_df.copy(), list(ref), nClusters, display]

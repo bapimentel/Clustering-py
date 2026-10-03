@@ -1,11 +1,13 @@
 import numpy as np
 from timeit import default_timer as timer
 
+
 def euclidean_distance(x1, x2):
-    return np.sqrt(np.sum(np.square(x1-x2)))
+    return np.sqrt(np.sum(np.square(x1 - x2)))
+
 
 class KMeans:
-    
+
     def __init__(self, K=5, nRep=100):
         self.K = K
         self.nRep = nRep
@@ -18,90 +20,81 @@ class KMeans:
 
         np.random.seed(seed)
 
-        self.data = data
-        self.nObj, self.nVar = data.shape
-
-        ## inicialização dos centroids
-
-        # indices_amostras: lista de tamanho K que armazena valores entre 0 e nObj
-        # replace = false para evitar valores (índices) repetidos
+        self.data = np.asarray(data, dtype=float)
+        self.nObj, self.nVar = self.data.shape
 
         indices_amostras = centers
-        self.centroids = [self.data[ind] for ind in indices_amostras]
-        # print(indices_amostras)
-        # self.centroids = centers
+        self.centroids = self.data[np.asarray(indices_amostras), :].copy()
 
-        # print(f'Centers kmeans: {centers}')
+        J = 0.0
+        labels = np.zeros(self.nObj, dtype=int)
 
-        # Algoritmo
         for _ in range(self.nRep):
-            # Atualiza os clusters
-            self.clusters = self.update_clusters(self.centroids)
+            labels = self._assign_labels(self.centroids)
 
-            # Atualiza os centroids
             c_old = self.centroids
-            self.centroids = self.get_centroids(self.clusters)
+            self.centroids = self._compute_centroids(labels, c_old)
 
-            J = self.criterion(self.clusters, self.centroids)       # Colocar o criterio de parada para esse critério
+            diffs = self.data - self.centroids[labels]
+            J = np.sum(np.sqrt(np.einsum('ij,ij->i', diffs, diffs)))
 
-            # Checa se o algoritmo convergeu 
-            if self.converged(c_old, self.centroids):
+            if np.sum(np.sqrt(np.sum((c_old - self.centroids) ** 2, axis=1))) == 0:
                 break
 
-        # print(f'Clusters: {self.clusters}')
+        self.clusters = [np.where(labels == k)[0].tolist() for k in range(self.K)]
 
         end = timer()
         time = end - start
 
-        # J = self.criterion(self.clusters, self.centroids)
+        return (labels.astype(float), time, J)
 
-        return (self.get_clusters_labels(self.clusters), time, J)
+    def _assign_labels(self, centroids):
+        # ||x - c||^2 = ||x||^2 - 2 x.c + ||c||^2
+        diffs = self.data[:, np.newaxis, :] - centroids[np.newaxis, :, :]
+        dist2 = np.einsum('ijk,ijk->ij', diffs, diffs)
+        return np.argmin(dist2, axis=1)
+
+    def _compute_centroids(self, labels, c_old):
+        centroids = np.zeros((self.K, self.nVar))
+        for k in range(self.K):
+            mask = labels == k
+            if np.any(mask):
+                centroids[k] = self.data[mask].mean(axis=0)
+            else:
+                centroids[k] = c_old[k]
+        return centroids
 
     def get_clusters_labels(self, clusters):
         labels = np.empty(self.nObj)
-
         for ind, cluster in enumerate(clusters):
             for obj_ind in cluster:
                 labels[obj_ind] = ind
-
         return labels
 
     def update_clusters(self, centroids):
-        clusters = [[] for _ in range(self.K)]
+        labels = self._assign_labels(np.asarray(centroids))
+        return [np.where(labels == k)[0].tolist() for k in range(self.K)]
 
-        # Adiciona os objetos aos clusters com base no centroid mais próximo
-        for ind, obj in enumerate(self.data):
-            centroid_id = self.find_centroid(obj, centroids)
-            clusters[centroid_id].append(ind)
-
-        return clusters
-    
     def find_centroid(self, obj, centroids):
-        distances = [euclidean_distance(obj, centroid) for centroid in centroids]
-        closest_centroid = np.argmin(distances)
+        distances = np.sqrt(np.sum((np.asarray(centroids) - obj) ** 2, axis=1))
+        return np.argmin(distances)
 
-        return closest_centroid
-    
     def get_centroids(self, clusters):
         centroids = np.zeros((self.K, self.nVar))
-
         for ind, cluster in enumerate(clusters):
-            cluster_mean = np.mean(self.data[cluster], axis=0) # Acessa apenas os objetos que se encontram no cluster atual
+            cluster_mean = np.mean(self.data[cluster], axis=0)
             centroids[ind] = cluster_mean
-
         return centroids
-    
+
     def criterion(self, clusters, centroids):
-        J = 0
-
+        J = 0.0
         for ind, cluster in enumerate(clusters):
-            for obj_ind in cluster:
-                J += euclidean_distance(self.data[obj_ind], centroids[ind])
-
-        # print(f'criterio: {J}')
+            if len(cluster) == 0:
+                continue
+            pts = self.data[cluster]
+            J += np.sum(np.sqrt(np.sum((pts - centroids[ind]) ** 2, axis=1)))
         return J
-    
-    def converged(self, c_old, c_new):
-        distances = [euclidean_distance(c_old[i], c_new[i]) for i in range(self.K)]
 
-        return sum(distances) == 0
+    def converged(self, c_old, c_new):
+        distances = np.sqrt(np.sum((np.asarray(c_old) - np.asarray(c_new)) ** 2, axis=1))
+        return np.sum(distances) == 0
