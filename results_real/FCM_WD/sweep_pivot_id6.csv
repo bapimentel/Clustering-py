@@ -1,0 +1,9 @@
+condition,FCM_WD
+standard|pca=2|whiten=False,-0.0039458235322080175
+standard|pca=2|whiten=True,-0.0039458235322080175
+standard|pca=5|whiten=False,0.0011807492384031486
+standard|pca=5|whiten=True,0.0027681165664045575
+yeojohnson|pca=2|whiten=False,0.036137783864937954
+yeojohnson|pca=2|whiten=True,0.03613808334677155
+yeojohnson|pca=5|whiten=False,-0.002454787908313159
+yeojohnson|pca=5|whiten=True,0.008597655217892974
