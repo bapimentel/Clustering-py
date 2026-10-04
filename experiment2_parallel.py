@@ -477,13 +477,13 @@ if __name__ == "__main__":
     parser.add_argument(
         '--first-dataset',
         type=int,
-        default=1,
+        default=13,
         help='Primeiro ID de dataset. Padrao: 13.'
     )
     parser.add_argument(
         '--last-dataset',
         type=int,
-        default=51,
+        default=50,
         help='Ultimo ID de dataset, inclusive. Padrao: 50.'
     )
     args = parser.parse_args()

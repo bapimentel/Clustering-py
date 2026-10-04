@@ -1,0 +1,2 @@
+method,best_condition,best_ari,best_sd_ari,best_nmi,best_fr,avg_ari_conditions
+FCM_WD,standard|pca=5|whiten=False,0.030540054781485637,0.0,0.027996819452645635,0.5152390587539808,0.003228385910136575
