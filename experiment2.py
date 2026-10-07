@@ -424,13 +424,14 @@ if __name__ == "__main__":
     # 1) Metodos a comparar. Escolha entre AVAILABLE_METHODS:
     #    'FCM', 'MFCM', 'FCM_D', 'FCM_S', 'FCM_WD', 'IMFCM', 'GK',
     #    'FCM_MFCM', 'FCM_MahalanobisFisher', 'FCM_Mahalanobis'
-    METHODS = ['IMFCM', 'IMFCM2', 'IMFCM3', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
+    #METHODS = ['IMFCM', 'IMFCM2', 'IMFCM3', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
+    METHODS = ['GK']
 
     # 2) Datasets reais a usar. Escolha entre REAL_DATASETS:
     #    4 Heart Statlog | 6 Ionosphere | 7 Liver | 9 Lymphography |
     #    10 Monks | 11 Sonar | 13 WDBC | 14 Wine | 15 Zoo | 16 Iris |
     #    17 Glass | 18 KC2 | 19 Balance | 20 Scene | 21 Madelon | 22 Hiva
-    DATASETS = list(range(13,51))
+    DATASETS = list(range(47,51))
 
     # 3) Repeticoes.
     mc = 1        # reamostragens dos centros iniciais (variabilidade externa)
