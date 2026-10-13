@@ -1,0 +1,86 @@
+Traceback (most recent call last):
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\ucimlrepo\fetch.py", line 97, in fetch_ucirepo
+    df = pd.read_csv(data_url)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\pandas\io\parsers\readers.py", line 873, in read_csv
+    return _read(filepath_or_buffer, kwds)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\pandas\io\parsers\readers.py", line 300, in _read
+    parser = TextFileReader(filepath_or_buffer, **kwds)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\pandas\io\parsers\readers.py", line 1645, in __init__
+    self._engine = self._make_engine(f, self.engine)
+                   ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\pandas\io\parsers\readers.py", line 1904, in _make_engine
+    self.handles = get_handle(
+                   ~~~~~~~~~~^
+        f,
+        ^^
+    ...<6 lines>...
+        storage_options=self.options.get("storage_options", None),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\pandas\io\common.py", line 776, in get_handle
+    ioargs = _get_filepath_or_buffer(
+        path_or_buf,
+    ...<3 lines>...
+        storage_options=storage_options,
+    )
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\pandas\io\common.py", line 405, in _get_filepath_or_buffer
+    with urlopen(req_info) as req:
+         ~~~~~~~^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\pandas\io\common.py", line 282, in urlopen
+    return urllib.request.urlopen(*args, **kwargs)  # noqa: TID251
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 189, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 495, in open
+    response = meth(req, response)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 604, in http_response
+    response = self.parent.error(
+        'http', request, response, code, msg, hdrs)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 533, in error
+    return self._call_chain(*args)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 466, in _call_chain
+    result = func(*args)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 613, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 502: Bad Gateway
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\datasets2.py", line 694, in _load
+    cont, cat_df, ref = _from_uci(key)
+                        ~~~~~~~~~^^^^^
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\datasets2.py", line 634, in _from_uci
+    ds = fetch_ucirepo(name=name)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\ucimlrepo\fetch.py", line 99, in fetch_ucirepo
+    raise DatasetNotFoundError('Error reading data csv file for "{}" dataset (id={}).'.format(name, id))
+ucimlrepo.fetch.DatasetNotFoundError: Error reading data csv file for "Page Blocks Classification" dataset (id=78).
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py", line 518, in <module>
+    sweep_and_summarize(
+    ~~~~~~~~~~~~~~~~~~~^
+        indexData,
+        ^^^^^^^^^^
+    ...<4 lines>...
+        out_dir=str(METHOD_RESULTS_DIR),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py", line 406, in sweep_and_summarize
+    summary = run_once(indexData, mc, nRep, method, prep, verbose=True)
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py", line 179, in run_once
+    synthetic = selectDataset(indexData, prep)
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\datasets2.py", line 308, in selectDataset
+    cont, cat_df, ref, nClusters, name = _load(id)
+                                         ~~~~~^^^^
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\datasets2.py", line 703, in _load
+    raise RuntimeError(
+    ...<2 lines>...
+    ) from error
+RuntimeError: Falha no download do dataset 32 (Page Blocks) da UCI: DatasetNotFoundError: Error reading data csv file for "Page Blocks Classification" dataset (id=78).

@@ -6,3 +6,125 @@ C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py:225: Runti
   'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
 C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
   var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py:225: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py:225: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py:225: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py:225: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py:225: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py:225: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+Traceback (most recent call last):
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 1318, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+              encode_chunked=req.has_header('Transfer-encoding'))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1386, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1432, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1381, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1141, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1085, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1520, in connect
+    super().connect()
+    ~~~~~~~~~~~~~~~^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1051, in connect
+    self.sock = self._create_connection(
+                ~~~~~~~~~~~~~~~~~~~~~~~^
+        (self.host,self.port), self.timeout, self.source_address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\socket.py", line 844, in create_connection
+    for res in getaddrinfo(host, port, 0, SOCK_STREAM):
+               ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\socket.py", line 983, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+socket.gaierror: [Errno 11002] getaddrinfo failed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\ucimlrepo\fetch.py", line 68, in fetch_ucirepo
+    response = urllib.request.urlopen(api_url, context=ssl.create_default_context(cafile=certifi.where()))
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 189, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 489, in open
+    response = self._open(req, data)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 506, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 466, in _call_chain
+    result = func(*args)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 1366, in https_open
+    return self.do_open(http.client.HTTPSConnection, req,
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        context=self._context)
+                        ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 1321, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error [Errno 11002] getaddrinfo failed>
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\datasets2.py", line 694, in _load
+    cont, cat_df, ref = _from_uci(key)
+                        ~~~~~~~~~^^^^^
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\datasets2.py", line 634, in _from_uci
+    ds = fetch_ucirepo(name=name)
+  File "C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\ucimlrepo\fetch.py", line 71, in fetch_ucirepo
+    raise ConnectionError('Error connecting to server')
+ConnectionError: Error connecting to server
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py", line 518, in <module>
+    sweep_and_summarize(
+    ~~~~~~~~~~~~~~~~~~~^
+        indexData,
+        ^^^^^^^^^^
+    ...<4 lines>...
+        out_dir=str(METHOD_RESULTS_DIR),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py", line 406, in sweep_and_summarize
+    summary = run_once(indexData, mc, nRep, method, prep, verbose=True)
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2_parallel.py", line 179, in run_once
+    synthetic = selectDataset(indexData, prep)
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\datasets2.py", line 308, in selectDataset
+    cont, cat_df, ref, nClusters, name = _load(id)
+                                         ~~~~~^^^^
+  File "C:\Users\bappi\Documents\GitHub\Clustering-py\datasets2.py", line 703, in _load
+    raise RuntimeError(
+    ...<2 lines>...
+    ) from error
+RuntimeError: Falha no download do dataset 25 (Breast Cancer Wisconsin Original) da UCI: ConnectionError: Error connecting to server

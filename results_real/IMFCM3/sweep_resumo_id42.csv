@@ -1,0 +1,2 @@
+method,best_condition,best_ari,best_sd_ari,best_nmi,best_fr,avg_ari_conditions
+IMFCM3,yeojohnson|pca=2|whiten=False,0.07777815697576776,0.0,0.08307745422644353,0.570880319332743,0.030147451645609842

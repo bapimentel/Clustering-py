@@ -1,0 +1,9 @@
+condition,IMFCM
+standard|pca=2|whiten=False,-0.0005761171651523892
+standard|pca=2|whiten=True,-0.0005761171651523892
+standard|pca=5|whiten=False,0.005526850161659186
+standard|pca=5|whiten=True,0.030627617673024906
+yeojohnson|pca=2|whiten=False,-0.0005761171651523892
+yeojohnson|pca=2|whiten=True,0.012336116990577602
+yeojohnson|pca=5|whiten=False,0.03603113800112371
+yeojohnson|pca=5|whiten=True,-0.0011461395086937501

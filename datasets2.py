@@ -678,9 +678,11 @@ def _from_uci(name):
 
 
 def _load(id):
-    """Busca diretamente na UCI; usa apenas cache em memoria durante a execucao.
+    """Busca na UCI; se falhar e houver cache local em disco, usa o cache.
 
-    Nenhum arquivo da pasta datasets e lido, sobrescrito ou excluido.
+    Prioridade: cache em memoria (processo atual) > UCI online > cache local
+    em disco (datasets/dataset_XX.pkl), usado apenas como contingencia para
+    erros transitorios de rede/servidor da UCI.
     """
     if id not in _REGISTRY:
         raise ValueError('id %s nao esta no registro de datasets2' % id)
@@ -700,10 +702,19 @@ def _load(id):
                 ) from error
             raise
         except Exception as error:
-            raise RuntimeError(
-                'Falha no download do dataset %d (%s) da UCI: %s: %s'
-                % (id, display, type(error).__name__, error)
-            ) from error
+            cache_path = _dataset_cache_path(id)
+            if cache_path.exists():
+                print(
+                    '[AVISO] Falha ao baixar dataset %02d da UCI (%s: %s). '
+                    'Usando cache local em %s.'
+                    % (id, type(error).__name__, error, cache_path)
+                )
+                cont, cat_df, ref, nClusters, display = _load_dataset_from_disk(id)
+            else:
+                raise RuntimeError(
+                    'Falha no download do dataset %d (%s) da UCI: %s: %s'
+                    % (id, display, type(error).__name__, error)
+                ) from error
         _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
 
     cont, cat_df, ref, nClusters, display = _RAW_CACHE[id]

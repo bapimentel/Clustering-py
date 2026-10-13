@@ -1,0 +1,108 @@
+====================================================
+PROCESSO DO METODO: IMFCM2
+Datasets: 34 a 34
+mc=1 | nRep=200
+Saida: C:\Users\bappi\Documents\GitHub\Clustering-py\results_real\IMFCM2
+====================================================
+====================================================
+Dataset id 34 | Condicao: standard|pca=2|whiten=False | Metodo: IMFCM2
+[UCI] Obtendo dataset 34 - Pen Digits pela internet...
+----------------------------------------------------
+Dataset escolhido: Pen Digits
+Metodo: IMFCM2
+Rep: 1/200
+Rep: 2/200
+Rep: 3/200
+Rep: 4/200
+Rep: 5/200
+Rep: 6/200
+Rep: 7/200
+Rep: 8/200
+Rep: 9/200
+Rep: 10/200
+Rep: 11/200
+Rep: 12/200
+Rep: 13/200
+Rep: 14/200
+Rep: 15/200
+Rep: 16/200
+Rep: 17/200
+Rep: 18/200
+Rep: 19/200
+Rep: 20/200
+Rep: 21/200
+Rep: 22/200
+Rep: 23/200
+Rep: 24/200
+Rep: 25/200
+Rep: 26/200
+Rep: 27/200
+Rep: 28/200
+Rep: 29/200
+Rep: 30/200
+Rep: 31/200
+Rep: 32/200
+Rep: 33/200
+Rep: 34/200
+Rep: 35/200
+Rep: 36/200
+Rep: 37/200
+Rep: 38/200
+Rep: 39/200
+Rep: 40/200
+Rep: 41/200
+Rep: 42/200
+Rep: 43/200
+Rep: 44/200
+Rep: 45/200
+Rep: 46/200
+Rep: 47/200
+Rep: 48/200
+Rep: 49/200
+Rep: 50/200
+Rep: 51/200
+Rep: 52/200
+Rep: 53/200
+Rep: 54/200
+Rep: 55/200
+Rep: 56/200
+Rep: 57/200
+Rep: 58/200
+Rep: 59/200
+Rep: 60/200
+Rep: 61/200
+Rep: 62/200
+Rep: 63/200
+Rep: 64/200
+Rep: 65/200
+Rep: 66/200
+Rep: 67/200
+Rep: 68/200
+Rep: 69/200
+Rep: 70/200
+Rep: 71/200
+Rep: 72/200
+Rep: 73/200
+Rep: 74/200
+Rep: 75/200
+Rep: 76/200
+Rep: 77/200
+Rep: 78/200
+Rep: 79/200
+Rep: 80/200
+Rep: 81/200
+Rep: 82/200
+Rep: 83/200
+Rep: 84/200
+Rep: 85/200
+Rep: 86/200
+Rep: 87/200
+Rep: 88/200
+Rep: 89/200
+Rep: 90/200
+Rep: 91/200
+Rep: 92/200
+Rep: 93/200
+Rep: 94/200
+Rep: 95/200
+Rep: 96/200
