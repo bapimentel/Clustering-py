@@ -1673,3 +1673,33 @@ Rep: 197/200
 Rep: 198/200
 Rep: 199/200
 Rep: 200/200
+MC: 1/1
+Media ARI: 0.030255697949001473 (0.0)
+Media NMI: 0.07027130429404703 (0.0)
+Media FR:  0.8361747242537108 (0.0)
+
+====================================================
+Resumo por metodo | Dataset: Page Blocks
+(melhor condicao de cada metodo, ordenado por melhor ARI)
+method              best_condition  best_ari  best_sd_ari  best_nmi  best_fr  avg_ari_conditions
+ IMFCM standard|pca=5|whiten=False  0.077881          0.0  0.110618 0.844992            0.032373
+
+ARI medio por condicao x metodo:
+method                            IMFCM
+condition                              
+standard|pca=2|whiten=False    0.029065
+standard|pca=2|whiten=True     0.004218
+standard|pca=5|whiten=False    0.077881
+standard|pca=5|whiten=True     0.039076
+yeojohnson|pca=2|whiten=False  0.031617
+yeojohnson|pca=2|whiten=True   0.027224
+yeojohnson|pca=5|whiten=False  0.019649
+yeojohnson|pca=5|whiten=True   0.030256
+
+Resultados salvos em C:\Users\bappi\Documents\GitHub\Clustering-py\results_real\IMFCM
+
+====================================================
+Metodo IMFCM concluido.
+Tempo total: 1369.7s
+Resultados em: C:\Users\bappi\Documents\GitHub\Clustering-py\results_real\IMFCM
+====================================================
