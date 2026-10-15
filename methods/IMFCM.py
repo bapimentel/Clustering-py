@@ -116,120 +116,141 @@ def get_partition(memb):
 
 
 #######################################################################
-#   INTERPRETATION (vectorized)
+# INTERPRETATION - formulas fornecidas (sem usar as equacoes do PDF)
+# Substitua integralmente a secao INTERPRETATION no arquivo do IMFCM2.
+# Reutiliza compute_aij(u), ja existente no arquivo principal.
 #######################################################################
 
 
 def compute_overall_centroid(u, x, m):
-    nVar = x.shape[1]
-    z = np.zeros(nVar)
-    for j in range(nVar):
-        Usum_j = np.sum(u[j] ** m, axis=1)  # sum over prototypes, shape (nObj,)
-        z[j] = np.dot(Usum_j, x[:, j]) / np.sum(Usum_j)
-    return z
+    x = np.asarray(x, dtype=float)
+    U = np.asarray(u, dtype=float)
+    p = x.shape[1]
+    if U.ndim != 3 or U.shape[0] != p or U.shape[1] != x.shape[0]:
+        raise ValueError("As pertinencias devem ter formato (nVar, nObj, nProt).")
+
+    W = U ** m
+    masses = W.sum(axis=(1, 2))
+    if np.any(masses <= 0):
+        raise ValueError("O centroide nao esta definido para uma variavel sem massa.")
+
+    return np.einsum('pki,kp->p', W, x) / masses
 
 
-def compute_overall_dispersion(u, x, z, M, m):
-    nObj, nVar = x.shape
-    nProt = M.shape[0]
+def _interpretation_ssq(u, x, y, m):
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    U = np.asarray(u, dtype=float)
 
-    diffsq = (x - z[np.newaxis, :]) ** 2  # (nObj, nVar)
-    W = np.exp(1.0 - M[:, :, None] / M[:, None, :])  # (nProt, nVar, nVar)
-    term2 = np.einsum('kl,ijl->kij', diffsq, W)  # (nObj, nProt, nVar)
-    total = diffsq[:, np.newaxis, :] + term2  # (nObj, nProt, nVar)
+    if x.ndim != 2 or y.ndim != 2 or U.ndim != 3:
+        raise ValueError("x, y e as pertinencias devem ser arrays com 2, 2 e 3 dimensoes.")
 
-    # NOTE: faithfully reproduces the original's index reuse: the "i" loop
-    # (0..nProt-1, nProt taken from M) indexes directly into u[j]'s columns,
-    # so when M has been sliced to a subset of rows (interpretation indices
-    # for a single cluster), u is NOT re-sliced to match -- it always uses
-    # the first `nProt` columns of u[j].
-    Ustack = np.stack(u)[:, :, :nProt] ** m  # (nVar, nObj, nProt)
-    Upow_t = np.transpose(Ustack, (1, 2, 0))  # (nObj, nProt, nVar)
+    n, p = x.shape
+    c = y.shape[0]
+    if y.shape != (c, p) or U.shape != (p, n, c):
+        raise ValueError(f"Dimensoes incompativeis: x={x.shape}, y={y.shape}, U={U.shape}.")
+    if m <= 1:
+        raise ValueError("O parametro de fuzzificacao m deve ser maior que 1.")
+    if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)):
+        raise ValueError("Os dados e prototipos precisam ser finitos.")
+    if not np.all(np.isfinite(U)) or np.any(U < 0):
+        raise ValueError("As pertinencias precisam ser finitas e nao negativas.")
 
-    return np.sum(Upow_t * total)
+    A = np.asarray(compute_aij(u), dtype=float)
+    if A.shape != (c, p) or not np.all(np.isfinite(A)) or np.any(A <= 0):
+        raise ValueError("Os pesos a_ij devem ser finitos e estritamente positivos.")
+
+    z = compute_overall_centroid(u, x, m)
+
+    # E[i,j,l] = exp(1 - a_ij/a_il), sem recorte para uma variavel.
+    E = np.exp(1.0 - A[:, :, None] / A[:, None, :])
+
+    # U[k,i,j] = u[k,i,j]^m na notacao do texto anexado.
+    W = np.transpose(U ** m, (1, 2, 0))
+
+    # T_ij: somatorio em k das distancias ao centroide global.
+    delta_T = (x - z[None, :]) ** 2                  # (n,p)
+    cross_T = np.einsum('ijl,kl->kij', E, delta_T)    # (n,c,p)
+    T_ij = np.sum(W * (delta_T[:, None, :] + cross_T), axis=0)
+
+    # J_ij: somatorio em k das distancias aos prototipos.
+    delta_J = (x[:, None, :] - y[None, :, :]) ** 2   # (n,c,p)
+    cross_J = np.einsum('ijl,kil->kij', E, delta_J)  # (n,c,p)
+    J_ij = np.sum(W * (delta_J + cross_J), axis=0)
+
+    # B_ij: distancia prototipo-centroide independente de k.
+    delta_B = (y - z[None, :]) ** 2                  # (c,p)
+    cross_B = np.einsum('ijl,il->ij', E, delta_B)    # (c,p)
+    B_ij = W.sum(axis=0) * (delta_B + cross_B)
+
+    return T_ij, J_ij, B_ij
 
 
-def compute_within_cluster_dispersion(u, x, y, M, m):
-    nObj, nVar = x.shape
-    nProt = M.shape[0]
-
-    diff = x[:, np.newaxis, :] - y[np.newaxis, :, :]  # (nObj, nProt, nVar)
-    diffsq = diff ** 2
-    W = np.exp(1.0 - M[:, :, None] / M[:, None, :])  # (nProt, nVar, nVar)
-    term2 = np.einsum('kil,ijl->kij', diffsq, W)
-    total = diffsq + term2
-
-    Ustack = np.stack(u)[:, :, :nProt] ** m
-    Upow_t = np.transpose(Ustack, (1, 2, 0))
-
-    return np.sum(Upow_t * total)
-
-
-def compute_between_cluster_dispersion(u, y, z, M, m):
-    nProt = M.shape[0]
-    nVar = len(u)
-
-    diffsq = (y - z[np.newaxis, :]) ** 2  # (nProt, nVar)
-    W = np.exp(1.0 - M[:, :, None] / M[:, None, :])  # (nProt, nVar, nVar)
-    term2 = np.einsum('il,ijl->ij', diffsq, W)  # (nProt, nVar)
-    inner = diffsq + term2
-
-    Ustack = np.stack(u)[:, :, :nProt] ** m  # (nVar, nObj, nProt)
-    ColSum = Ustack.sum(axis=1)  # (nVar, nProt)
-
-    return np.sum(inner * ColSum.T)
+def _ratio(numerator, denominator):
+    a, b = np.broadcast_arrays(
+        np.asarray(numerator, dtype=float),
+        np.asarray(denominator, dtype=float)
+    )
+    return np.divide(a, b,
+                     out=np.full(a.shape, np.nan, dtype=float),
+                     where=np.abs(b) > 1e-15)
 
 
 def compute_interpretation_indices(u, x, y, m):
-    z = compute_overall_centroid(u, x, m)
-    M = compute_aij(u)
+    T_ij, J_ij, B_ij = _interpretation_ssq(u, x, y, m)
 
-    T = compute_overall_dispersion(u, x, z, M, m)
-    J = compute_within_cluster_dispersion(u, x, y, M, m)
-    B = compute_between_cluster_dispersion(u, y, z, M, m)
+    T_i, J_i, B_i = T_ij.sum(axis=1), J_ij.sum(axis=1), B_ij.sum(axis=1)
+    T_j, B_j = T_ij.sum(axis=0), B_ij.sum(axis=0)
+    T, J, B = T_i.sum(), J_i.sum(), B_i.sum()
 
-    R = B / T
-
-    COR_j = np.zeros(x.shape[1])
-    CTR_j = np.zeros(x.shape[1])
-    for j in range(x.shape[1]):
-        T_j = compute_overall_dispersion([u[j]], x[:, j:j+1], z[j:j+1], M[:, j:j+1], m)
-        B_j = compute_between_cluster_dispersion([u[j]], y[:, j:j+1], z[j:j+1], M[:, j:j+1], m)
-        COR_j[j] = B_j / T_j
-        CTR_j[j] = B_j / B
-
-    T_i = np.zeros(y.shape[0])
-    J_i = np.zeros(y.shape[0])
-    B_i = np.zeros(y.shape[0])
-    for i in range(y.shape[0]):
-        T_i[i] = compute_overall_dispersion(u, x, z, M[i:i+1, :], m)
-        J_i[i] = compute_within_cluster_dispersion(u, x, y[i:i+1, :], M[i:i+1, :], m)
-        B_i[i] = compute_between_cluster_dispersion(u, y[i:i+1, :], z, M[i:i+1, :], m)
-
-    T_rel = T_i / T
-    J_rel = J_i / J
-    B_rel = B_i / B
-
-    COR_ij = np.zeros((y.shape[0], x.shape[1]))
-    CTR_ij = np.zeros((y.shape[0], x.shape[1]))
-    CE_ij = np.zeros((y.shape[0], x.shape[1]))
-    for i in range(y.shape[0]):
-        for j in range(x.shape[1]):
-            T_ij = compute_overall_dispersion([u[j]], x[:, j:j+1], z[j:j+1], M[i:i+1, j:j+1], m)
-            B_ij = compute_between_cluster_dispersion([u[j]], y[i:i+1, j:j+1], z[j:j+1], M[i:i+1, j:j+1], m)
-            COR_ij[i, j] = B_ij / T_ij
-            CTR_ij[i, j] = B_ij / B_i[i]
-            CE_ij[i, j] = B_ij / B
-
-    indices = {
-        'R': R,
-        'COR_j': COR_j,
-        'CTR_j': CTR_j,
-        'T_rel': T_rel,
-        'J_rel': J_rel,
-        'B_rel': B_rel,
-        'COR_ij': COR_ij,
-        'CTR_ij': CTR_ij,
-        'CE_ij': CE_ij
+    return {
+        'R': float(_ratio(B, T)),
+        'COR_j': _ratio(B_j, T_j),
+        'CTR_j': _ratio(B_j, B),
+        'T_rel': _ratio(T_i, T),
+        'J_rel': _ratio(J_i, J),
+        'B_rel': _ratio(B_i, B),
+        'COR_ij': _ratio(B_ij, T_j[None, :]),
+        'CTR_ij': _ratio(B_ij, B_i[:, None]),
+        'CE_ij': _ratio(B_ij, B),
     }
-    return indices
+
+
+def validate_interpretation_indices(u, x, y, m, atol=1e-9):
+    T_ij, J_ij, B_ij = _interpretation_ssq(u, x, y, m)
+    result = compute_interpretation_indices(u, x, y, m)
+    T, J, B = T_ij.sum(), J_ij.sum(), B_ij.sum()
+
+    if min(T, J, B) <= 0:
+        raise ValueError("Os indices relativos exigem T, J e B positivos.")
+
+    identities = {
+        'sum_T_rel': result['T_rel'].sum(),
+        'sum_J_rel': result['J_rel'].sum(),
+        'sum_B_rel': result['B_rel'].sum(),
+        'sum_CTR_j': result['CTR_j'].sum(),
+        'sum_CE_ij': result['CE_ij'].sum(),
+    }
+    for name, value in identities.items():
+        if not np.isclose(value, 1.0, atol=atol, rtol=atol):
+            raise AssertionError(f"{name} = {value} (esperado 1).")
+
+    if not np.allclose(result['CTR_ij'].sum(axis=1), 1.0, atol=atol, rtol=atol):
+        raise AssertionError("As linhas de CTR_ij devem somar 1.")
+    if not np.allclose(result['CE_ij'].sum(axis=1), result['B_rel'], atol=atol, rtol=atol):
+        raise AssertionError("Soma das linhas de CE_ij difere de B_rel.")
+    if not np.allclose(result['COR_ij'].sum(axis=0), result['COR_j'], atol=atol, rtol=atol):
+        raise AssertionError("Soma de COR_ij por variavel difere de COR_j.")
+
+    # A igualdade T=J+B consta no texto fornecido, mas pode nao se
+    # verificar com os prototipos e o centroide das equacoes informadas.
+    # Registra-se o residuo: NAO se corrige os valores artificialmente.
+    return {
+        'normalizacoes': identities,
+        'T': float(T),
+        'J': float(J),
+        'B': float(B),
+        'T_menos_J_menos_B': float(T - (J + B)),
+        'erro_relativo_decomposicao': float(abs(T - J - B) / max(abs(T), 1e-15)),
+        'residuo_maximo_por_cluster_variavel': float(np.max(np.abs(T_ij - J_ij - B_ij))),
+    }

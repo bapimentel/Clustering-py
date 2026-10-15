@@ -85,7 +85,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
         if (Jmin > J):
             Jmin = J
             best_resp = resp
-            if method == 'IMFCM':
+            if method == 'IMFCM2':
                 indices = resp[5]
             if method == 'IMFCM_PSO':
                 bestPar = resp[6]
@@ -186,6 +186,8 @@ def run_once(indexData, mc, nRep, method, prep=None, verbose=True):
 
         if verbose:
             print(f'MC: {i+1}/{mc}')
+
+    if method=='IMFCM2' and mc==1: print(result['indices'])
 
     summary = {
         'dataset': dataName,
@@ -406,12 +408,12 @@ def sweep_and_summarize(indexData, methods, mc, nRep, conditions=None, out_dir=N
     print('\nARI medio por condicao x metodo:')
     print(pivot.to_string())
 
-    if out_dir is not None:
+    '''if out_dir is not None:
         os.makedirs(out_dir, exist_ok=True)
         df.to_csv(os.path.join(out_dir, f'sweep_full_id{indexData}.csv'), index=False)
         resumo.to_csv(os.path.join(out_dir, f'sweep_resumo_id{indexData}.csv'), index=False)
         pivot.to_csv(os.path.join(out_dir, f'sweep_pivot_id{indexData}.csv'))
-        print(f'\nResultados salvos em {out_dir}')
+        print(f'\nResultados salvos em {out_dir}')'''
 
     return df, resumo, pivot
 
@@ -425,13 +427,13 @@ if __name__ == "__main__":
     #    'FCM', 'MFCM', 'FCM_D', 'FCM_S', 'FCM_WD', 'IMFCM', 'GK',
     #    'FCM_MFCM', 'FCM_MahalanobisFisher', 'FCM_Mahalanobis'
     #METHODS = ['IMFCM', 'IMFCM2', 'IMFCM3', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
-    METHODS = ['FCM_WD']
+    METHODS = ['IMFCM2']
 
     # 2) Datasets reais a usar. Escolha entre REAL_DATASETS:
     #    4 Heart Statlog | 6 Ionosphere | 7 Liver | 9 Lymphography |
     #    10 Monks | 11 Sonar | 13 WDBC | 14 Wine | 15 Zoo | 16 Iris |
     #    17 Glass | 18 KC2 | 19 Balance | 20 Scene | 21 Madelon | 22 Hiva
-    DATASETS = list(range(49,51))
+    DATASETS = list(range(8,9))
 
     # 3) Repeticoes.
     mc = 1        # reamostragens dos centros iniciais (variabilidade externa)
@@ -440,12 +442,12 @@ if __name__ == "__main__":
     # 4) Sequencia de pre-processamento (itens 3 a 9). Ajuste os fatores se
     #    quiser reduzir o custo. O produto padrao tem 3x3x2 = 18 condicoes.
     CONDITIONS = preprocessing_conditions(
-        # scalers=('standard', 'robust', 'yeojohnson'),
-        scalers=('standard','yeojohnson'),
-        # variances=(0.90, 0.95, 0.99),
-        variances=([2,5]),
-         whitens=(False, True),
-#        whitens=([True]),
+        #scalers=('standard','yeojohnson'),
+        #variances=([2,5]),
+        #whitens=(False, True),
+        scalers=(['standard']),
+        variances=([None]),
+        whitens=([False]),
     )
 
     # =======================================================================

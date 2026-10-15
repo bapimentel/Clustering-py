@@ -181,7 +181,7 @@ def experiment(indexData, mc, nRep, method, temPCA=False):
 
     #print(f'Labels previstos: {filtered_result}\nLabels reais: {ref}')
     
-    if method=='IMFCM' and mc==1: print(result['indices'])
+    if method=='IMFCM2' and mc==1: print(result['indices'])
     
     #save_metrics_to_file(indexData, method, results_list)
 
@@ -400,8 +400,8 @@ def save_metrics_to_file(indexData, method, results_list):
     
 
 if __name__ == "__main__":
-    mc = 3
-    nRep = 100
+    mc = 1
+    nRep = 200
     indexData = 27
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
     # methods = ['FCM_D', 'FCM_S', 'FCM_PFCV', 'GG', 'GK', 'FCM', 'MFCM', 'FCM_WD', 'FCM_Mahalanobis', 'FCM_CM', 'FCM_SM', 'FCM_MahalanobisFisher']
