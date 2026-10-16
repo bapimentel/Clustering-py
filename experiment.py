@@ -262,10 +262,10 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
             U = result['bestM']
     
             metrics = calculate_accuracy(L, ref, U, dataset)
-            metrics = metrics + [result['Jmin']]
-            
+            metrics = metrics + [result['Jmin']] + [result['bestPar']]
+
             # print(metrics[0])
-    
+
             ari_scores.append(metrics[0])
             nmi_scores.append(metrics[1])
             silhouette_scores.append(metrics[2])
@@ -291,7 +291,10 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
         # sd_J = np.std(J_scores)
         
         results_list_m.append([mean_ari, mean_nmi, mean_silhouette, mean_db, mean_fr, mean_J])
-    
+
+        # Um arquivo por valor de m com as mc execuções (ex.: m=1.1 -> IMFCM2_11.txt)
+        save_metrics_to_file(str(indexData)+'_m', f'{method}_{int(round(m * 10))}', results_list)
+
     #save_metrics_to_file(str(indexData)+'_m', method, results_list_m)
 
     return result

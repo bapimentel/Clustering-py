@@ -80,22 +80,38 @@ def teste_wilcoxon(resultados, metodo='IMFCM'):
     return p_valores_metricas
 
 
-def plot_analysis_J3(dataset):
+def carregar_resultados_m(dataset, method='IMFCM'):
+    """
+    Retorna um DataFrame com uma linha por valor de m (médias das métricas e de J).
+    Usa os arquivos {method}_{m*10}.txt (um por m, com as execuções de MC) quando
+    existem; caso contrário, lê o resumo {method}.txt (uma linha por m).
+    """
+    path = f"results/{dataset}_m"
+    m_values = [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5]
+    arquivos_m = [f"{path}/{method}_{int(round(m * 10))}.txt" for m in m_values]
+
+    if all(os.path.exists(arquivo) for arquivo in arquivos_m):
+        df = pd.DataFrame([pd.read_csv(arquivo, sep="\t").mean() for arquivo in arquivos_m])
+    else:
+        df = pd.read_csv(f"{path}/{method}.txt", sep="\t")
+
+    df["m"] = m_values
+    return df
+
+
+def plot_analysis_J3(dataset, method='IMFCM'):
     """
     Analyzes and plots the objective function J and its second derivative with respect to m,
     highlighting the point two steps before the maximum value of the first derivative dJ/dm.
 
     Parameters:
         dataset (int or str): The dataset identifier used to locate the corresponding file.
+        method (str): Algorithm whose results are plotted.
     """
 
     # Load data
     path = f"results/{dataset}_m"
-    df = pd.read_csv(f"{path}/IMFCM.txt", sep="\t")
-
-    # Define list of m values
-    m_values = [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5]
-    df["m"] = m_values
+    df = carregar_resultados_m(dataset, method)
 
     # Sort by m
     df_sorted = df.sort_values("m")
@@ -146,23 +162,20 @@ def plot_analysis_J3(dataset):
     fig.tight_layout()
 
     # Save the figure
-    save_path = os.path.join(path, "IMFCM_m.png")
+    save_path = os.path.join(path, f"{method}_m_{dataset}.png")
     plt.savefig(save_path, dpi=300)
-    plt.show() 
-    
-    
-    
-    
-def plot_analysis_J_all(dataset):
-    
+    plt.show()
+    plt.close(fig)
+
+
+
+
+def plot_analysis_J_all(dataset, method='IMFCM'):
+
     # Load data
     path = f"results/{dataset}_m"
-    df = pd.read_csv(f"{path}/IMFCM.txt", sep="\t")
-        
-    # Inserção dos valores de m
-    m_values = [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5]
-    df["m"] = m_values
-    
+    df = carregar_resultados_m(dataset, method)
+
     # Ordenação e cálculo das derivadas
     df_sorted = df.sort_values("m")
     df_sorted["dJ/dm"] = np.gradient(df_sorted["J"].values, df_sorted["m"].values)
@@ -208,29 +221,26 @@ def plot_analysis_J_all(dataset):
     fig.tight_layout()
     
     # Save the figure
-    save_path = os.path.join(path, "IMFCM_m_all.png")
+    save_path = os.path.join(path, f"{method}_m_all_{dataset}.png")
     plt.savefig(save_path, dpi=300)
     plt.show()
-    
+    plt.close(fig)
 
-def plot_metrics(dataset):
+
+def plot_metrics(dataset, method='IMFCM'):
     """
     Plots ARI, NMI, and FR for a given dataset as a function of the fuzzifier parameter m.
 
     Parameters:
         dataset (int or str): Identifier used to locate the dataset folder.
+        method (str): Algorithm whose results are plotted.
     """
 
     # Load data
-    path = f"results/{dataset}_m/IMFCM.txt"
-    df = pd.read_csv(path, sep="\t")
-
-    # Define m values
-    m_values = [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5]
-    df["m"] = m_values
+    df = carregar_resultados_m(dataset, method)
 
     # Create plot
-    plt.figure(figsize=(12, 6))
+    fig = plt.figure(figsize=(12, 6))
     plt.plot(df["m"], df["ARI"], marker='o', label="ARI", color='dodgerblue')
     plt.plot(df["m"], df["NMI"], marker='s', label="NMI", color='darkorange')
     plt.plot(df["m"], df["FR"], marker='^', label="FR", color='green', linestyle='--')
@@ -245,9 +255,10 @@ def plot_metrics(dataset):
     plt.tight_layout()
 
     # Save figure
-    save_path = f"results/{dataset}_m/IMFCM_metrics.png"
+    save_path = f"results/{dataset}_m/{method}_metrics_{dataset}.png"
     plt.savefig(save_path, dpi=300)
     plt.show()
+    plt.close(fig)
 
 
 
@@ -382,12 +393,18 @@ dataset = '39'
 # methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
 methods = ['FCM_D', 'FCM_PFCV', 'GK', 'FCM', 'MFCM', 'FCM_WD', 'FCM_Mahalanobis', 'FCM_CM', 'FCM_SM', 'FCM_MahalanobisFisher']
 metricas_desejadas = {"ARI", "NMI", "FR"}
-resultados = coletar_txt(dataset, methods, metricas_desejadas)
-estatisticas = coletar_estatisticas_resultados(resultados)
-p_valores_imfcm = teste_wilcoxon(resultados, metodo='FCM_MahalanobisFisher')
+# resultados = coletar_txt(dataset, methods, metricas_desejadas)
+# estatisticas = coletar_estatisticas_resultados(resultados)
+# p_valores_imfcm = teste_wilcoxon(resultados, metodo='FCM_MahalanobisFisher')
 # p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
 # plot_analysis_J_all(dataset)
 # plot_metrics(dataset)
 # plot_nemenyi_test(resultados)
-print_latex_tables_estatisticas(estatisticas, methods, dataset, resultados)
+# print_latex_tables_estatisticas(estatisticas, methods, dataset, resultados)
 # print_latex_tables_derivadas(dataset)
+
+# Figuras do IMFCM2 em função de m (results/{id}_m/IMFCM2_{m*10}.txt)
+for dataset in ['32', '37', '38', '36', '30', '31', '27', '29', '34', '35']:
+    plot_metrics(dataset, method='IMFCM2')
+    plot_analysis_J3(dataset, method='IMFCM2')
+    plot_analysis_J_all(dataset, method='IMFCM2')
