@@ -8,7 +8,7 @@ Created on Fri Feb 14 13:09:43 2025
 import os
 import pandas as pd
 import numpy as np
-from scipy.stats import wilcoxon
+from scipy.stats import wilcoxon, ranksums
 from autorank import autorank, plot_stats
 import matplotlib.pyplot as plt
 
@@ -78,6 +78,41 @@ def teste_wilcoxon(resultados, metodo='IMFCM'):
         p_valores_metricas[metrica] = p_valores
     
     return p_valores_metricas
+
+
+def holm(p_valores):
+    """Ajuste de Holm para um dicionário {nome: p}; retorna {nome: p ajustado}."""
+    nomes = sorted(p_valores, key=p_valores.get)
+    k = len(nomes)
+    ajustados, acumulado = {}, 0.0
+    for i, nome in enumerate(nomes):
+        acumulado = max(acumulado, min(1.0, (k - i) * p_valores[nome]))
+        ajustados[nome] = acumulado
+    return ajustados
+
+
+def teste_wilcoxon_ranksum(resultados, metodo='IMFCM'):
+    """
+    Teste de Wilcoxon rank-sum bilateral do `metodo` contra cada outro algoritmo,
+    por métrica, com ajuste de Holm sobre as comparações de cada métrica.
+    As replicações de Monte Carlo não são pareadas entre algoritmos (GK consome
+    o mesmo gerador usado na geração das amostras), por isso o teste é para
+    amostras independentes.
+    Retorna {métrica: {algoritmo: (p_holm, sinal)}}, com sinal +1 se `metodo`
+    tem mediana maior, -1 se menor.
+    """
+    df_ref = resultados[metodo]
+    saida = {}
+    for metrica in df_ref.columns:
+        p_brutos, sinais = {}, {}
+        for algoritmo, df in resultados.items():
+            if algoritmo == metodo or metrica not in df.columns:
+                continue
+            p_brutos[algoritmo] = ranksums(df_ref[metrica], df[metrica]).pvalue
+            sinais[algoritmo] = int(np.sign(df_ref[metrica].median() - df[metrica].median()))
+        p_holm = holm(p_brutos)
+        saida[metrica] = {a: (p_holm[a], sinais[a]) for a in p_brutos}
+    return saida
 
 
 def carregar_resultados_m(dataset, method='IMFCM'):
@@ -216,8 +251,6 @@ def plot_analysis_J_all(dataset, method='IMFCM'):
     labels = [line.get_label() for line in lines]
     ax1.legend(lines, labels, loc='upper right', fontsize=11)
     
-    # Título e layout
-    plt.title("Objective function $J$, its derivatives, and maximum points of ARI, NMI, FR", fontsize=15)
     fig.tight_layout()
     
     # Save the figure
@@ -247,7 +280,6 @@ def plot_metrics(dataset, method='IMFCM'):
 
     plt.xlabel("Fuzzifier value $m$", fontsize=14)
     plt.ylabel("Metric value", fontsize=14)
-    plt.title(f"ARI, NMI and FR for dataset {dataset}", fontsize=16)
     plt.grid(True, linestyle='--', linewidth=0.5)
     plt.legend(fontsize=12)
     plt.xticks(fontsize=12)
@@ -404,7 +436,8 @@ metricas_desejadas = {"ARI", "NMI", "FR"}
 # print_latex_tables_derivadas(dataset)
 
 # Figuras do IMFCM2 em função de m (results/{id}_m/IMFCM2_{m*10}.txt)
-for dataset in ['32', '37', '38', '36', '30', '31', '27', '29', '34', '35']:
-    plot_metrics(dataset, method='IMFCM2')
-    plot_analysis_J3(dataset, method='IMFCM2')
-    plot_analysis_J_all(dataset, method='IMFCM2')
+if __name__ == "__main__":
+    for dataset in ['32', '37', '38', '36', '30', '31', '27', '29', '34', '35']:
+        plot_metrics(dataset, method='IMFCM2')
+        plot_analysis_J3(dataset, method='IMFCM2')
+        plot_analysis_J_all(dataset, method='IMFCM2')
