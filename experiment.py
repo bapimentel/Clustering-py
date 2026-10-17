@@ -144,8 +144,8 @@ def experiment(indexData, mc, nRep, method, temPCA=False):
             print('----------------------------------------------------')
             print(f'Dataset escolhido: {dataName}')
             print(f'Metodo: {method}')
-            plot_scatter(dataset, ref)
-        
+            plot_scatter(dataset, ref, f"results/{indexData}.png")
+
 
         centersMC = np.zeros((nRep, nClusters))
 
@@ -300,94 +300,63 @@ def experiment_parM(indexData, mc, nRep, method, list_m):
     return result
 
 
-def plot_scatter(synthetic, data_ref):
-    sns.set_style("darkgrid")  # Aplica estilo consistente
-    feature_names = [f"Variable {i+1}" for i in range(synthetic.shape[1])]
-    num_features = synthetic.shape[1]
-    
-    unique_labels = np.unique(data_ref)
-    palette = sns.color_palette("deep", n_colors=len(unique_labels))
-    color_mapping = {label: palette[i] for i, label in enumerate(unique_labels)}
-    colors = [color_mapping[label] for label in data_ref]
-    
-    fig = plt.figure(figsize=(10, 8))
-    
-    if num_features == 3:
-        # Criar subplot com 3D e 2D scatter plots
-        ax3d = fig.add_subplot(221, projection='3d')
-        scatter_3d = ax3d.scatter(
-            synthetic[:, 0], synthetic[:, 1], synthetic[:, 2], 
-            c=colors, edgecolor="black"
-        )
-        ax3d.set_xlabel(feature_names[0])
-        ax3d.set_ylabel(feature_names[1])
-        ax3d.set_zlabel(feature_names[2])
-        # ax3d.set_title("3D Scatter Plot")
-        
-        # Gera todas as combinações possíveis de pares de variáveis para 2D
-        pairs = list(combinations(range(num_features), 2))
-        for idx, (x_idx, y_idx) in enumerate(pairs):
-            ax = fig.add_subplot(2, 2, idx + 2)
-            scatter = sns.scatterplot(
-                x=synthetic[:, x_idx], 
-                y=synthetic[:, y_idx], 
-                hue=data_ref, 
-                palette=color_mapping, 
-                edgecolor="black",
-                ax=ax
-            )
-            
-            handles, labels = scatter.get_legend_handles_labels()
-            if labels:
-                labels = [str(int(float(label)) + 1) for label in labels]
-                ax.legend(handles, labels, title="Classes")
-            
-            ax.set_xlabel(feature_names[x_idx])
-            ax.set_ylabel(feature_names[y_idx])
-            # ax.set_title(f"Scatter Plot: {feature_names[x_idx]} vs {feature_names[y_idx]}")
-            ax.grid(True, linestyle="--", alpha=0.6)
-        
-        plt.tight_layout()
+SCATTER_AXES = ["$x$", "$y$", "$z$"]
+SCATTER_MARKERS = ["o", "s", "^", "D", "v", "P"]
+SCATTER_COLORS = ["#4C72B0", "#DD8452", "#55A868", "#C44E52", "#8172B3", "#937860"]
+SCATTER_PANEL = 2.3  # polegadas por painel
+SCATTER_STYLE = {
+    "font.size": 9, "axes.labelsize": 10, "xtick.labelsize": 8, "ytick.labelsize": 8,
+    "legend.fontsize": 9, "axes.grid": True, "grid.color": "0.88", "grid.linewidth": 0.6,
+    "axes.edgecolor": "0.3", "axes.linewidth": 0.8, "font.family": "serif",
+    "mathtext.fontset": "cm", "axes.facecolor": "white", "figure.facecolor": "white",
+}
+
+
+def scatter_panel(ax, data, labels, x_idx, y_idx):
+    """Desenha um par de variáveis com cor e marcador por classe."""
+    names = SCATTER_AXES if data.shape[1] <= 3 else [f"$x_{{{i + 1}}}$" for i in range(data.shape[1])]
+    for k, label in enumerate(np.unique(labels)):
+        mask = labels == label
+        ax.scatter(data[mask, x_idx], data[mask, y_idx], s=14,
+                   marker=SCATTER_MARKERS[k % len(SCATTER_MARKERS)],
+                   c=SCATTER_COLORS[k % len(SCATTER_COLORS)],
+                   edgecolors="black", linewidths=0.3, alpha=0.75, label=f"Class {k + 1}")
+    ax.set_xlabel(names[x_idx])
+    ax.set_ylabel(names[y_idx])
+
+
+def plot_scatter(synthetic, data_ref, save_path=None):
+    """
+    Um painel por par de variáveis: 1x1 para 2 variáveis e 1x3 para 3 variáveis
+    (até 3 painéis por linha para mais variáveis), com legenda única acima.
+    """
+    synthetic = np.asarray(synthetic)
+    data_ref = np.asarray(data_ref)
+    pairs = list(combinations(range(synthetic.shape[1]), 2))
+    cols = min(3, len(pairs))
+    rows = -(-len(pairs) // cols)
+    n_classes = len(np.unique(data_ref))
+    legend_cols = n_classes if cols > 1 else min(2, n_classes)
+    legend_height = 0.13 + 0.2 * -(-n_classes // legend_cols)
+
+    with plt.rc_context(SCATTER_STYLE):
+        fig, axes = plt.subplots(rows, cols, figsize=(cols * SCATTER_PANEL, rows * SCATTER_PANEL + legend_height),
+                                 squeeze=False)
+        for ax, (x_idx, y_idx) in zip(axes.flat, pairs):
+            scatter_panel(ax, synthetic, data_ref, x_idx, y_idx)
+        for ax in axes.flat[len(pairs):]:
+            ax.remove()
+
+        handles, labels = axes.flat[0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc="upper center", ncol=legend_cols, frameon=False,
+                   bbox_to_anchor=(0.5, 1.0), markerscale=1.6, handletextpad=0.2, columnspacing=1.0)
+        fig.tight_layout(rect=(0, 0, 1, 1 - legend_height / fig.get_figheight()))
+
+        if save_path:
+            os.makedirs(os.path.dirname(save_path) or ".", exist_ok=True)
+            fig.savefig(save_path, dpi=300)
         plt.show()
-        return
-    
-    # Gera todas as combinações possíveis de pares de variáveis para 2D apenas
-    pairs = list(combinations(range(num_features), 2))
-    num_plots = len(pairs)
-    cols = min(3, num_plots)  # Máximo de 3 colunas por linha
-    rows = -(-num_plots // cols)  # Cálculo para ajustar as linhas (arredondando para cima)
-    
-    fig, axes = plt.subplots(rows, cols, figsize=(cols * 5, rows * 5))
-    axes = np.array(axes).flatten()  # Garante que podemos iterar mesmo com 1 linha apenas
-
-    sns.set_style("darkgrid")
-    
-    for idx, (x_idx, y_idx) in enumerate(pairs):
-        ax = axes[idx]
-        scatter = sns.scatterplot(
-            x=synthetic[:, x_idx], 
-            y=synthetic[:, y_idx], 
-            hue=data_ref, 
-            palette=color_mapping, 
-            edgecolor="black",
-            ax=ax
-        )
-
-        handles, labels = scatter.get_legend_handles_labels()
-        if labels:
-            labels = [str(int(float(label)) + 1) for label in labels]
-            ax.legend(handles, labels, title="Classes")
-
-        ax.set_xlabel(feature_names[x_idx])
-        ax.set_ylabel(feature_names[y_idx])
-        # ax.set_title(f"Scatter Plot: {feature_names[x_idx]} vs {feature_names[y_idx]}")
-        ax.grid(True, linestyle="--", alpha=0.6)
-
-    for ax in axes[num_plots:]:
-        ax.remove()
-    
-    plt.tight_layout()
-    plt.show()
+        plt.close(fig)
 
     
 def save_metrics_to_file(indexData, method, results_list):
