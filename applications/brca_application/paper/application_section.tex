@@ -1,0 +1,271 @@
+Breast cancer is the most frequently diagnosed cancer in women worldwide~\cite{bray2024global}. It is not a
+single disease: gene expression studies identified \emph{intrinsic subtypes} with distinct biology and
+prognosis~\cite{perou2000molecular,sorlie2001gene}. The \emph{luminal A} and \emph{luminal B} subtypes express
+the estrogen receptor (ER) and differ mainly in proliferation, which is higher in luminal B; the
+\emph{HER2-enriched} subtype is driven by the amplification of the \emph{ERBB2} gene, which encodes the HER2
+receptor; and the \emph{basal-like} subtype lacks the hormone receptors and is highly proliferative. These
+subtypes guide treatment, because endocrine therapy targets the hormone receptors and anti-HER2 drugs target
+HER2. In clinical practice they are approximated by immunohistochemistry (IHC), a pathology test that stains
+the tumor tissue for ER, the progesterone receptor (PR), HER2 and the proliferation marker
+Ki-67~\cite{goldhirsch2013personalizing,cheang2009ki67}.
+
+This section uses this well-established biology to check whether the variables that IMFCM identifies as
+relevant for each cluster agree with the oncology literature. We use the breast cancer data of The Cancer
+Genome Atlas (TCGA)~\cite{tcga2012comprehensive,hoadley2018cell}, obtained through the public interface of the
+cBioPortal~\cite{cerami2012cbio,gao2013integrative}. The variables are the expression levels of five genes
+(Table~\ref{tab:brca_data}): \emph{ESR1} and \emph{PGR}, which encode ER and PR; \emph{ERBB2} and
+\emph{GRB7}, which lie in the same chromosomal region (17q12) and are amplified together in HER2-driven
+tumors; and \emph{MKI67}, which encodes Ki-67. These genes form the estrogen, HER2 and proliferation groups of
+the 21-gene recurrence score used in clinical practice~\cite{paik2004multigene}, so the panel was defined by
+clinical knowledge and not by the data.
+
+The dataset is suited to this purpose for three reasons. First, each tumor has two independent references:
+the intrinsic subtype assigned by the PAM50 gene signature~\cite{parker2009supervised}, and the ER, PR and
+HER2 status determined by the pathologist. The pathology status was obtained by IHC, with equivocal HER2
+results resolved by in situ hybridization~\cite{wolff2013recommendations}; it is independent of the gene
+expression and is used to validate the clusters without entering the fit. Second, the literature defines,
+\emph{a priori}, which genes should characterize each subtype. Third, the data are challenging for
+clustering. The subtypes are imbalanced (499 luminal A, 197 luminal B, 78 HER2-enriched and 171 basal-like
+tumors). Luminal A and B form a continuum of proliferation rather than separate groups~\cite{parker2009supervised}.
+Moreover, the subtypes do not coincide with the clinical categories: about one quarter of basal-like tumors
+are not triple-negative~\cite{bertucci2008basal}. Hence, many tumors lie between subtypes, which is the
+situation in which fuzzy membership degrees are informative.
+
+\begin{table}[!htbp]
+\centering
+\caption{Breast cancer data: genes used as variables and their median expression ($\log_2$ scale) by intrinsic
+subtype.}
+\label{tab:brca_data}
+\begin{tabular}{|l|p{5.4cm}|c|c|c|c|}
+\hline
+Gene & Role & Luminal A & Luminal B & HER2-enr. & Basal-like \\
+ & & ($n=499$) & ($n=197$) & ($n=78$) & ($n=171$) \\
+\hline
+\emph{ESR1} & Estrogen receptor (ER) & 13.4 & 13.6 & 7.6 & 6.5 \\
+\hline
+\emph{PGR} & Progesterone receptor (PR), induced by estrogen signaling & 11.4 & 9.8 & 5.3 & 4.4 \\
+\hline
+\emph{ERBB2} & HER2 receptor, amplified in HER2-driven tumors & 12.9 & 12.7 & 16.4 & 11.8 \\
+\hline
+\emph{GRB7} & Adaptor protein co-amplified with \emph{ERBB2} & 8.9 & 8.9 & 12.3 & 9.0 \\
+\hline
+\emph{MKI67} & Ki-67, marker of cell proliferation & 10.1 & 11.4 & 11.4 & 11.9 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Setup}\label{subsec:application_setup}
+
+\noindent\textbf{Data and preprocessing.} We used the 945 primary tumors of the TCGA PanCancer Atlas with an
+intrinsic subtype among the four above; the normal-like subtype ($n=36$), which is thought to largely reflect
+normal breast tissue in the sample~\cite{parker2009supervised}, was excluded. Gene expression, measured by RNA sequencing, was log-transformed
+($\log_2(x+1)$), as is standard for these data, and each gene was standardized to zero mean and unit variance.
+Of the 945 tumors, 753 have complete pathology status, which classifies them into the clinical groups HER2
+positive, hormone receptor positive and HER2 negative (HR+/HER2$-$), and triple-negative (negative for ER, PR
+and HER2)~\cite{goldhirsch2013personalizing}.
+
+\noindent\textbf{Number of clusters and fuzzifier.} The number of clusters was set to the number of subtypes
+($k=4$). The fuzzifier $m$ was selected by the third-order rule of Section~\ref{subsubsec:recommending_m}. To
+make the curve of $J$ less dependent on a particular sample, $J$ was averaged over 30 bootstrap resamples of the
+tumors (samples of the same size drawn with replacement)~\cite{efron1993introduction}, giving $\bar{J}$.
+
+\noindent\textbf{Competitors.} IMFCM was compared with the competitors of Section~\ref{subsubsec:protocol},
+under the same protocol.
+
+\noindent\textbf{Interpretation and its validation.} The clusters were interpreted with the weights $a_{ij}$
+(Eq.~\ref{aij_imfcm}) and the indices $\mathrm{CTR}(i,j)$ and $\mathrm{COR}(i,j)$ of
+Section~\ref{sec:interpretation}. The subtypes and the pathology status were used only after the fit. Since
+clusters have no labels, each cluster was first assigned to one subtype by the one-to-one matching that
+maximizes the number of tumors whose cluster and subtype agree; this assignment problem was solved by the
+Hungarian algorithm~\cite{kuhn1955hungarian}. Coherence with the literature was then assessed in four ways:
+\begin{enumerate}
+    \item \emph{Expected signatures:} the signs of the standardized mean profile of each cluster were compared
+    with the expression pattern expected for its subtype, namely high \emph{ESR1} and \emph{PGR} with low
+    \emph{MKI67} in luminal A, high \emph{ESR1} with high \emph{MKI67} in luminal B, high \emph{ERBB2} and
+    \emph{GRB7} with low \emph{ESR1} and \emph{PGR} in HER2-enriched, and low \emph{ESR1}, \emph{PGR} and
+    \emph{ERBB2} with high \emph{MKI67} in basal-like tumors~\cite{perou2000molecular,sorlie2001gene,tcga2012comprehensive}.
+    \item \emph{Agreement with pathology:} the clusters were cross-tabulated with the clinical groups defined
+    by IHC.
+    \item \emph{Weights versus homogeneity:} since $a_{ij}$ is larger when variable $j$ is homogeneous within
+    cluster $i$, the weights were compared, by Spearman rank correlation, with the homogeneity of each gene
+    within each subtype, measured by the inverse of its standard deviation (1/SD).
+    \item \emph{Contributions versus effect size:} $\mathrm{CTR}(i,j)$ was compared, also by Spearman rank
+    correlation, with how strongly each gene separates each subtype from the other tumors, measured by the
+    absolute Cohen's $d$, the difference between the two group means divided by the pooled standard
+    deviation~\cite{cohen1988statistical}.
+\end{enumerate}
+The robustness of the interpretation was assessed with 200 bootstrap resamples, from which we report 95\%
+percentile confidence intervals of the indices and the percentage of resamples in which the most and the
+least relevant variables of each cluster remain the same. The interpretation was also recomputed for the
+values of $m$ around the selected one.
+
+\subsection{Results}\label{subsec:application_results}
+
+\noindent\textbf{Selection of $m$.} Fig.~\ref{fig:brca_m} shows $\bar{J}$ and its derivatives. As in the
+simulated scenarios, $\bar{J}$ peaks at the transition from the crisp regime ($m=1.7$) and then decays. The
+third-order rule selected $m=2.0$. For $m\leq 1.5$ the partition was nearly crisp and the weights concentrated
+on a single gene (largest weight of 0.89), and the agreement with the subtypes dropped (ARI of 0.18). For
+$m$ between 1.7 and 2.5, the agreement varied little (ARI between 0.436 and 0.443), and the ordering of the
+indices was preserved (rank correlation with the selected solution of at least 0.97 for $a_{ij}$ and 0.83 for
+$\mathrm{CTR}(i,j)$).
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.8\linewidth]{brca_m_selection.png}
+    \caption{Selection of $m$ in the breast cancer data: mean objective function $\bar{J}$ over the bootstrap
+    resamples (left axis) and its first three derivatives (right axis). The dotted line marks the value
+    selected by the third-order rule.}
+    \label{fig:brca_m}
+\end{figure}
+
+\noindent\textbf{Agreement with the subtypes.} Table~\ref{tab:brca_agreement} compares the partitions with the
+intrinsic subtypes and with the clinical groups. IMFCM obtained the largest ARI and NMI with respect to the
+subtypes and assigned 72.6\% of the tumors to the cluster of their subtype. The agreement is moderate for all
+methods because luminal A and B overlap, as expected from their biology~\cite{parker2009supervised}. With
+respect to the clinical groups, which do not distinguish luminal A from B, the methods performed similarly,
+except MFCM, which failed to recover the structure.
+
+\begin{table}[!htbp]
+\centering
+\caption{Agreement of each method with the intrinsic subtypes (ARI, NMI and FR) and with the clinical groups
+defined by IHC (ARI), in the breast cancer data. The best value in each column is in bold.}
+\label{tab:brca_agreement}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+Method & ARI (subtypes) & NMI (subtypes) & FR (subtypes) & ARI (clinical groups) \\
+\hline
+IMFCM & \textbf{0.436} & \textbf{0.515} & 0.755 & 0.337 \\
+\hline
+FCM & 0.419 & \textbf{0.515} & 0.755 & 0.337 \\
+\hline
+GK & 0.377 & 0.434 & 0.730 & \textbf{0.358} \\
+\hline
+MFCM & 0.027 & 0.032 & 0.751 & 0.023 \\
+\hline
+FCM-D & 0.359 & 0.450 & 0.759 & 0.333 \\
+\hline
+FCM-S & 0.401 & 0.469 & 0.756 & 0.355 \\
+\hline
+FCM-WD & 0.395 & 0.461 & \textbf{0.867} & 0.323 \\
+\hline
+FCM-MFCM & 0.420 & 0.506 & 0.756 & 0.333 \\
+\hline
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Agreement with pathology.} Table~\ref{tab:brca_ihc} shows that the clusters reproduce the
+clinical groups. Of the tumors in the HER2-enriched cluster with pathology status, 98\% were HER2 positive.
+In the basal-like cluster, 76\% were triple-negative, the same proportion reported for basal-like tumors in
+an independent cohort (77\%)~\cite{bertucci2008basal}; most of the others were hormone receptor positive. The
+luminal clusters were mostly HR+/HER2$-$.
+
+\begin{table}[!htbp]
+\centering
+\caption{IMFCM clusters ($m=2.0$) versus the clinical groups defined by IHC, for the 753 tumors with
+complete pathology status (number of tumors).}
+\label{tab:brca_ihc}
+\begin{tabular}{|l|c|c|c|}
+\hline
+Cluster & HER2 positive & HR+/HER2$-$ & Triple-negative \\
+\hline
+Luminal A & 29 & 220 & 0 \\
+\hline
+Luminal B & 36 & 231 & 4 \\
+\hline
+HER2-enriched & 80 & 2 & 0 \\
+\hline
+Basal-like & 12 & 24 & 115 \\
+\hline
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Interpretation.} The standardized profiles of the IMFCM clusters reproduce those of the
+subtypes (Fig.~\ref{fig:brca_profiles}) and match all 14 expected signs. Fig.~\ref{fig:brca_weights} reports
+$a_{ij}$ and $\mathrm{CTR}(i,j)$; with five variables, a weight of $1/5=0.20$ means that the gene has
+average relevance in the cluster.
+\begin{itemize}
+    \item In the \emph{HER2-enriched} cluster, the separation from the other clusters was led by \emph{ERBB2}
+    ($\mathrm{CTR}=0.243$; largest in 100\% of the resamples), followed by \emph{GRB7} (0.225), that is, by the
+    amplified region that defines the subtype~\cite{paik2004multigene}. These same genes received the smallest
+    weights ($a_{ij}=0.183$ and 0.185; smallest in 98\% of the resamples). This indicates that they are high
+    but heterogeneous in these tumors, as the level of amplification varies; indeed, they are the least
+    homogeneous genes within the subtype. Thus, $\mathrm{CTR}$ and $a_{ij}$ provide complementary
+    information: which genes define the cluster, and how uniform they are within it.
+    \item In the \emph{basal-like} cluster, the separation was led by the hormone receptors (\emph{PGR},
+    $\mathrm{CTR}=0.226$, and \emph{ESR1}, 0.221), whose absence characterizes the subtype. \emph{ESR1}
+    received the smallest weight ($a_{ij}=0.183$; smallest in 100\% of the resamples), in agreement with the
+    minority of basal-like tumors that express ER~\cite{bertucci2008basal}, which the pathology also shows
+    (Table~\ref{tab:brca_ihc}).
+    \item In the \emph{luminal B} cluster, the separation was led by \emph{ESR1} ($\mathrm{CTR}=0.259$; largest
+    in 100\% of the resamples), and \emph{PGR} received the smallest weight (0.189). This agrees with the
+    lower PR expression of luminal B tumors, whose level is used clinically to distinguish them from luminal
+    A~\cite{prat2013prognostic}.
+    \item In the \emph{luminal A} cluster, \emph{ESR1} and \emph{PGR} led the separation ($\mathrm{CTR}=0.222$
+    and 0.221), and \emph{MKI67} received the smallest weight ($a_{ij}=0.185$; smallest in 100\% of the
+    resamples). This reflects hormone receptor positive tumors with low but variable proliferation, the
+    feature that separates them from luminal B~\cite{cheang2009ki67}.
+\end{itemize}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{brca_profiles.png}
+    \caption{Standardized mean expression profiles in the breast cancer data: (a) by intrinsic subtype; (b) by
+    IMFCM cluster, matched to the subtypes. Red indicates values above the overall mean and blue values below
+    it.}
+    \label{fig:brca_profiles}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{brca_imfcm_weights.png}
+    \caption{Interpretation of the IMFCM clusters ($m=2.0$), matched to the intrinsic subtypes: (a) feature
+    weights $a_{ij}$; (b) contributions $\mathrm{CTR}(i,j)$. Darker cells indicate larger values.}
+    \label{fig:brca_weights}
+\end{figure}
+
+Fig.~\ref{fig:brca_coherence} relates both indices to the data. The weights followed the homogeneity of the
+genes within each subtype (Spearman correlation of 0.32 over all cluster--gene pairs, 1.00 in luminal A and
+0.80 in HER2-enriched), and the contributions followed the effect sizes (0.45 over all pairs, 0.70 in
+HER2-enriched and 0.60 in basal-like). The correlations are not higher because the indices are computed from
+the fuzzy partition, whereas the reference values are computed from the hard subtype labels. In the
+basal-like cluster, for example, \emph{ESR1} received the smallest weight although it is not the least
+homogeneous gene within the subtype; this weight reflects the tumors of the cluster that are ER positive by
+pathology, which have lower membership degrees than the ER negative ones (medians of 0.62 and 0.76). The
+clusters were stable: the mean Jaccard similarity between each cluster and its
+counterpart in the bootstrap resamples ranged from 0.91 to 0.99, and the median ARI between the bootstrap
+and the original partitions was 0.92.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{brca_interpretation_coherence.png}
+    \caption{Coherence of the IMFCM indices with the data; each point is a cluster--gene pair. (a)
+    $\mathrm{CTR}(i,j)$ versus the absolute Cohen's $d$ of each gene (subtype versus the other tumors). (b)
+    $a_{ij}$ versus the homogeneity of each gene within the subtype (1/SD).}
+    \label{fig:brca_coherence}
+\end{figure}
+
+\noindent\textbf{Membership degrees.} The 259 tumors assigned to a cluster other than that of their subtype
+had lower largest membership degrees than the remaining 686 (medians of 0.55 and 0.62;
+Fig.~\ref{fig:brca_memberships}); the difference was significant by the one-sided Mann--Whitney
+test~\cite{mann1947test} ($p=2.5\times10^{-12}$). The area under the ROC curve (AUC), which is the probability
+that a randomly chosen discordant tumor has a lower membership than a randomly chosen concordant one, was
+0.65~\cite{hanley1982meaning}. Nearly three quarters of the discordant tumors (189 of 259) are luminal A tumors
+assigned to the luminal B cluster or vice versa. They lie in the luminal continuum, where a hard assignment is
+arbitrary and the membership degrees express the intermediate position of the tumor.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{brca_memberships.png}
+    \caption{IMFCM membership degrees in the breast cancer data. (a) Standardized \emph{ESR1} and \emph{ERBB2}
+    expression, by intrinsic subtype; the opacity of each point is its largest membership degree. (b) Largest
+    membership degree of the tumors whose cluster agrees (concordant) or disagrees (discordant) with the
+    subtype.}
+    \label{fig:brca_memberships}
+\end{figure}
+
+\noindent\textbf{Limitations.} The five genes are part of the PAM50 signature, so the agreement with the
+subtypes is partly expected; for this reason, the validation against pathology, which is independent of the
+expression data, is the most informative. The weights differ only moderately from the average value (between
+0.18 and 0.22), although these differences are systematic across resamples. Finally, the result depends on
+the panel: with only the four IHC genes ($p=4$), the third-order rule selected $m=1.3$, which led to a nearly
+crisp partition with weights concentrated on one gene.
