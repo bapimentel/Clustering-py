@@ -1,0 +1,43 @@
+{
+  "n": 8652,
+  "k": 4,
+  "m": {
+    "d1": 1.5,
+    "d2": 1.5,
+    "d3": 2.0,
+    "rule_admissible": true,
+    "used": 2.0,
+    "admissible": [
+      1.7,
+      2.0
+    ]
+  },
+  "match": {
+    "Estrogen": "C3 (Estrogen)",
+    "Levothyroxine": "C2 (Levothyroxine)",
+    "TPOAb+ untreated": "C1 (TPOAb+ untreated)"
+  },
+  "coherence": {
+    "signature_cluster_vs_literature": 1.0,
+    "signature_group_vs_literature": 1.0,
+    "rho_A_vs_homog": {
+      "Estrogen": 0.9999999999999999,
+      "Levothyroxine": 0.3,
+      "TPOAb+ untreated": -0.3,
+      "All cells": 0.017857142857142853
+    },
+    "rho_CTR_vs_d": {
+      "Estrogen": 0.7,
+      "Levothyroxine": 0.7999999999999999,
+      "TPOAb+ untreated": -0.19999999999999998,
+      "All cells": 0.36428571428571427
+    },
+    "rho_profile_cluster_vs_group": {
+      "Estrogen": 0.7,
+      "Levothyroxine": 0.6,
+      "TPOAb+ untreated": 0.7999999999999999,
+      "All cells": 0.6142857142857142
+    }
+  },
+  "median_boot_ARI": 0.8599643076543847
+}

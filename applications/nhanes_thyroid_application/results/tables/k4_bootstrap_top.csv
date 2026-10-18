@@ -1,0 +1,5 @@
+,Top a_ij,P(top a_ij kept),Top CTR,P(top CTR kept),Jaccard
+C1 (TPOAb+ untreated),FT3,1.0,TT4,1.0,0.9319800702231518
+C2 (Levothyroxine),FT3,1.0,TT4,0.94,0.8773790045680044
+C3 (Estrogen),FT3,1.0,TT3,1.0,0.8909982747230017
+C4,FT3,1.0,TT4,0.58,0.7771164616922289
