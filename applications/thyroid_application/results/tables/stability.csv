@@ -1,0 +1,4 @@
+,Euthyroid,Hyperthyroid,Hypothyroid,Median bootstrap ARI
+IMFCM,0.92,0.886,0.898,0.925
+k-means,0.967,0.853,1.0,0.925
+PAM,0.94,0.767,0.997,0.894

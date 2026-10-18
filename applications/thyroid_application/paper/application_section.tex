@@ -1,0 +1,198 @@
+The thyroid gland produces the hormones thyroxine (T4) and triiodothyronine (T3), which regulate the
+metabolism of almost every tissue. Disorders of thyroid function are among the most common endocrine
+diseases~\cite{taylor2018global}: \emph{hyperthyroidism} is an excess of thyroid hormones, and
+\emph{hypothyroidism} is a deficiency; a patient with normal thyroid function is called \emph{euthyroid}.
+Because the symptoms of both disorders are nonspecific (for instance, fatigue and weight change), the
+diagnosis relies on laboratory tests~\cite{chaker2017hypothyroidism}. These tests are interpreted through
+the feedback loop of the hypothalamic--pituitary--thyroid axis: the pituitary secretes the
+thyroid-stimulating hormone (TSH), which stimulates the gland, and the pituitary is in turn inhibited by
+the thyroid hormones. Thus, in hyperthyroidism T4 and T3 are high and TSH is suppressed, whereas in primary
+hypothyroidism T4 and T3 are low and TSH is high~\cite{ross2016ata,garber2012hypothyroidism}.
+
+This section uses this well-understood physiology to check whether the variables that IMFCM identifies as
+relevant for each cluster agree with clinical knowledge. We use the thyroid gland data of Coomans et
+al.~\cite{coomans1983comparison}, available in the UCI repository~\cite{uciRepository}, which contain five
+laboratory tests of 215 patients (Table~\ref{tab:thyroid_data}). The dataset is suited to this purpose for
+three reasons. First, the diagnosis of each patient was established from the complete medical record
+(clinical history, scintigraphy and other examinations), independently of the five tests; it can therefore
+be used to validate the clusters and their interpretation without entering the fit. Second, the physiology
+defines, \emph{a priori}, which tests should characterize each functional state. Third, the data are
+challenging for clustering: the classes are imbalanced (150 euthyroid, 35 hyperthyroid and 30 hypothyroid
+patients); the TSH values are strongly skewed and span two orders of magnitude; and the inverse
+relationship between TSH and T4 is nonlinear~\cite{hadlow2013relationship}, so the transition between
+functional states is gradual and some patients lie between them. This last feature is precisely the
+situation in which fuzzy membership degrees are informative.
+
+\begin{table}[!htbp]
+\centering
+\caption{Laboratory tests of the thyroid data and their median value by clinical diagnosis.}
+\label{tab:thyroid_data}
+\begin{tabular}{|l|p{6.2cm}|c|c|c|}
+\hline
+Test & Description & Euthyroid & Hyperthyroid & Hypothyroid \\
+ & & ($n=150$) & ($n=35$) & ($n=30$) \\
+\hline
+T3-resin & T3-resin uptake test, an indirect measure of the binding of thyroid hormones to plasma proteins (\%) & 110 & 94 & 120 \\
+\hline
+T4 & Total serum thyroxine & 9.1 & 17.2 & 3.6 \\
+\hline
+T3 & Total serum triiodothyronine & 1.7 & 3.7 & 1.1 \\
+\hline
+TSH & Basal thyroid-stimulating hormone & 1.3 & 1.0 & 10.2 \\
+\hline
+TRH response & Maximal increase of TSH after an injection of thyrotropin-releasing hormone (TRH), which stimulates the pituitary & 2.2 & 0.0 & 12.1 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Setup}\label{subsec:application_setup}
+
+\noindent\textbf{Preprocessing.} T3, TSH and the TRH response are strongly right-skewed, so they were
+log-transformed, as is standard for TSH~\cite{baloch2003laboratory}; the TRH response, which can be zero,
+was shifted to a positive range before the transformation. All variables were then standardized to zero
+mean and unit variance, so that tests measured in different units are comparable.
+
+\noindent\textbf{Number of clusters and fuzzifier.} The number of clusters was set to the number of
+functional states ($k=3$), as in the other experiments. The fuzzifier $m$ was selected by the third-order rule of
+Section~\ref{subsubsec:recommending_m}. To make the curve of $J$ less dependent on a particular sample, $J$
+was averaged over 30 bootstrap resamples of the patients (samples of the same size drawn with
+replacement)~\cite{efron1993introduction}, giving $\bar{J}$. In addition, the selected $m$ was required to
+be \emph{admissible}, that is, to yield a solution that can be interpreted: (i) the $k$ prototypes are
+distinct, so that no two clusters collapse into one; (ii) no cluster is empty; (iii) the partition is
+neither crisp nor uniform, that is, the median of the largest membership degree of each patient lies
+between $1.5/k$ and $0.9$; and (iv) no variable dominates a cluster, that is, $\max_{ij} a_{ij}<0.5$.
+
+\noindent\textbf{Competitors.} IMFCM was compared with the competitors of
+Section~\ref{subsubsec:protocol}, under the same protocol.
+
+\noindent\textbf{Interpretation and its validation.} The clusters were interpreted with the weights
+$a_{ij}$ (Eq.~\ref{aij_imfcm}) and the indices $\mathrm{CTR}(i,j)$ and $\mathrm{COR}(i,j)$ of
+Section~\ref{sec:interpretation}. The diagnosis was used only after the fit. Since clusters have no
+labels, each cluster was first assigned to one diagnosis by the one-to-one matching that maximizes the
+number of patients whose cluster and diagnosis agree; this assignment problem was solved by the Hungarian
+algorithm~\cite{kuhn1955hungarian}. Coherence with the clinical knowledge was then assessed in three ways:
+\begin{enumerate}
+    \item \emph{Expected signatures:} the signs of the standardized mean profile of each cluster were
+    compared with the expected hormonal pattern, namely high T4 and T3, suppressed TSH and absent TRH
+    response in hyperthyroidism, and the opposite pattern in
+    hypothyroidism~\cite{ross2016ata,garber2012hypothyroidism,ormston1971thyrotrophin}. T3-resin was
+    excluded, because its direction in these data is opposite to that of the classical test and the data
+    documentation warns that the attribute order may have been mixed up.
+    \item \emph{Weights versus homogeneity:} since $a_{ij}$ is larger when variable $j$ is homogeneous within
+    cluster $i$, the weights were compared, by Spearman rank correlation, with the homogeneity of each test
+    within each diagnosis, measured by the inverse of its standard deviation (1/SD).
+    \item \emph{Contributions versus effect size:} $\mathrm{CTR}(i,j)$ was compared, also by Spearman rank
+    correlation, with how strongly each test separates each diagnosis from the other patients, measured by
+    the absolute Cohen's $d$, the difference between the two group means divided by the pooled standard
+    deviation~\cite{cohen1988statistical}.
+\end{enumerate}
+The robustness of the interpretation was assessed with 200 bootstrap resamples, from which we report 95\%
+percentile confidence intervals of the indices and the percentage of resamples in which the most relevant
+variable of each cluster remains the same. The interpretation was also recomputed for every admissible
+value of $m$.
+
+\subsection{Results}\label{subsec:application_results}
+
+\noindent\textbf{Selection of $m$.} Fig.~\ref{fig:thyroid_m} shows $\bar{J}$ and its derivatives. As in the
+simulated scenarios, $\bar{J}$ peaks at the transition from the crisp regime ($m=1.7$) and then decays. The
+third-order rule selected $m=2.2$, which is admissible, so no adjustment was needed; the admissible values
+were $m\in[1.7,\,2.5]$. For $m\leq 1.5$ the partition was nearly crisp and the weights concentrated on a
+single variable, and for $m\geq 2.7$ two prototypes coincided. Without the log transformation, the rule
+selected an inadmissible value ($m=1.3$, with one weight of $0.96$), and the partition lost its relation
+with the diagnosis (ARI of 0.19). Hence, the transformation recommended in the clinical literature is a
+prerequisite for the procedure.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.8\linewidth]{thyroid_m_selection.png}
+    \caption{Selection of $m$ in the thyroid data: mean objective function $\bar{J}$ over the bootstrap
+    resamples (left axis) and its first three derivatives (right axis). The dotted line marks the value
+    selected by the third-order rule.}
+    \label{fig:thyroid_m}
+\end{figure}
+
+\noindent\textbf{Agreement with the diagnosis.} IMFCM recovered the three functional states with ARI of
+0.790, NMI of 0.740 and FR of 0.758; after the matching, 93.5\% of the patients were in the cluster of
+their diagnosis. These values are comparable to those of the competitors: ARI ranged from 0.790 to 0.848
+for FCM, FCM-S, FCM-D, FCM-WD and FCM-MFCM, whereas GK (0.322) and MFCM (0.020) failed to recover the
+states. The contribution of IMFCM in this application therefore lies in the interpretation of the
+partition rather than in its accuracy.
+
+\noindent\textbf{Interpretation.} The standardized profiles of the IMFCM clusters reproduce those of the
+clinical diagnoses (Fig.~\ref{fig:thyroid_profiles}), and the hyperthyroid and hypothyroid clusters match
+all eight expected signs. Fig.~\ref{fig:thyroid_weights} reports $a_{ij}$ and $\mathrm{CTR}(i,j)$; with five
+variables, a weight of $1/5=0.20$ means that the variable has average relevance in the cluster.
+\begin{itemize}
+    \item In the \emph{hyperthyroid} cluster, the largest weight was assigned to TSH ($a_{ij}=0.213$; 95\%
+    confidence interval 0.209--0.217; largest in 100\% of the resamples). This indicates that TSH is
+    homogeneously suppressed in these patients, as expected when excess thyroid hormones inhibit the
+    pituitary~\cite{ross2016ata}. The variable that most separates this cluster from the others was the
+    TRH response ($\mathrm{CTR}=0.238$; largest in 99\% of the resamples), in agreement with the absent
+    TSH response to TRH in hyperthyroidism~\cite{ormston1971thyrotrophin}. $\mathrm{COR}(i,j)$ was also
+    largest for this test (0.227).
+    \item In the \emph{hypothyroid} cluster, TSH received the smallest weight ($a_{ij}=0.182$). In these
+    patients TSH is high but very heterogeneous (from 1.2 to 56.4), because TSH rises steeply as thyroxine
+    falls~\cite{hadlow2013relationship}. T4 and T3-resin shared the largest weight (0.207), with no stable
+    order between them across resamples. T4 and TSH most separated this cluster from the others
+    ($\mathrm{CTR}=0.226$ and 0.212), and T3 contributed least (0.183). This agrees with clinical guidelines,
+    which base the diagnosis of hypothyroidism on TSH and T4 and state that T3 is not useful for
+    it~\cite{garber2012hypothyroidism}. $\mathrm{COR}(i,j)$ was largest for T4 (0.273).
+    \item The \emph{euthyroid} cluster, the reference state located at the center of the data, had nearly
+    uniform weights and accounted for less than 2\% of the dispersion between clusters
+    ($B_{\mathrm{rel}}=0.018$); its $\mathrm{CTR}$ values therefore carry little interpretive weight.
+\end{itemize}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{thyroid_profiles.png}
+    \caption{Standardized mean profiles of the thyroid data: (a) by clinical diagnosis; (b) by IMFCM cluster,
+    matched to the diagnoses. Red indicates values above the overall mean and blue values below it.}
+    \label{fig:thyroid_profiles}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{thyroid_weights.png}
+    \caption{Interpretation of the IMFCM clusters ($m=2.2$), matched to the functional states: (a) feature
+    weights $a_{ij}$; (b) contributions $\mathrm{CTR}(i,j)$. Darker cells indicate larger values.}
+    \label{fig:thyroid_weights}
+\end{figure}
+
+Fig.~\ref{fig:thyroid_coherence} relates both indices to the clinical data. The weights followed the
+homogeneity of the tests within each diagnosis (Spearman correlation of 0.49 over all cluster--variable
+pairs and 0.80 in the hyperthyroid state). The correlation between $\mathrm{CTR}(i,j)$ and the effect size
+was weaker (0.27). This is expected, because $\mathrm{CTR}(i,j)$ measures the role of a variable in the
+multivariate partition, whereas Cohen's $d$ evaluates each test in isolation: in hyperthyroidism, for
+instance, T4 has the largest effect size, but $\mathrm{CTR}$ highlights the TRH response. The interpretation
+was stable across the admissible values of $m$: the rank correlation of $a_{ij}$ with the selected solution
+was at least 0.90 for all of them, and that of $\mathrm{CTR}(i,j)$ was at least 0.98 for $m\in[2.0,\,2.5]$,
+dropping only at the lower bound $m=1.7$, where the partition approaches the crisp regime. One limitation is
+that the weights differ only moderately from the average value (between 0.18 and 0.21), although these
+differences are systematic across resamples.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{thyroid_coherence.png}
+    \caption{Coherence of the IMFCM indices with the clinical data; each point is a cluster--variable pair.
+    (a) $\mathrm{CTR}(i,j)$ versus the absolute Cohen's $d$ of each test (diagnosis versus the other
+    patients). (b) $a_{ij}$ versus the homogeneity of each test within the diagnosis (1/SD).}
+    \label{fig:thyroid_coherence}
+\end{figure}
+
+\noindent\textbf{Membership degrees.} Fourteen patients were assigned to a cluster other than that of their
+diagnosis. Their largest membership degree was lower than that of the remaining 201 patients (medians of
+0.49 and 0.70; Fig.~\ref{fig:thyroid_memberships}); the difference was significant by the one-sided
+Mann--Whitney test~\cite{mann1947test} ($p=9.0\times10^{-7}$). The largest membership degree also
+discriminated the two groups well: the area under the ROC curve (AUC), which is the probability that a
+randomly chosen discordant patient has a lower membership than a randomly chosen concordant one, was
+0.88~\cite{hanley1982meaning}. The membership degrees therefore flag the patients whose functional state
+lies at the boundary between clusters, which a hard partition cannot express.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\linewidth]{thyroid_memberships.png}
+    \caption{IMFCM membership degrees in the thyroid data. (a) Total T4 and log TSH (standardized), by
+    clinical diagnosis; the opacity of each point is its largest membership degree. (b) Largest membership
+    degree of the patients whose cluster agrees (concordant) or disagrees (discordant) with the diagnosis.}
+    \label{fig:thyroid_memberships}
+\end{figure}

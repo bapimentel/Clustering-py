@@ -1,0 +1,4 @@
+,Top a_ij variable,P(top a_ij kept),Top CTR variable,P(top CTR kept)
+Euthyroid,TSH,0.94,TSH,0.85
+Hyperthyroid,TSH,1.0,dTSH,0.99
+Hypothyroid,T4,0.51,T4,0.87

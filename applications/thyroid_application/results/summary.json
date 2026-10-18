@@ -1,0 +1,136 @@
+{
+  "n": 215,
+  "k": 3,
+  "m": {
+    "d1": 1.7,
+    "d2": 1.5,
+    "d3": 2.2,
+    "rule_admissible": true,
+    "used": 2.2
+  },
+  "admissible_m": [
+    1.7,
+    2.0,
+    2.2,
+    2.5
+  ],
+  "agreement": {
+    "IMFCM": {
+      "ARI": 0.7897,
+      "NMI": 0.7399,
+      "Accuracy (matched)": 0.9349,
+      "FR": 0.7584
+    },
+    "k-means": {
+      "ARI": 0.829,
+      "NMI": 0.7548,
+      "Accuracy (matched)": 0.9488,
+      "FR": NaN
+    },
+    "PAM": {
+      "ARI": 0.7804,
+      "NMI": 0.7085,
+      "Accuracy (matched)": 0.9349,
+      "FR": NaN
+    },
+    "FCM": {
+      "ARI": 0.8183,
+      "NMI": 0.7652,
+      "Accuracy (matched)": 0.9442,
+      "FR": 0.7907
+    },
+    "GK": {
+      "ARI": 0.3217,
+      "NMI": 0.3035,
+      "Accuracy (matched)": 0.7395,
+      "FR": 0.7295
+    },
+    "MFCM": {
+      "ARI": 0.0196,
+      "NMI": 0.0499,
+      "Accuracy (matched)": 0.4279,
+      "FR": 0.6942
+    },
+    "FCM-D": {
+      "ARI": 0.8463,
+      "NMI": 0.7801,
+      "Accuracy (matched)": 0.9535,
+      "FR": 0.8087
+    },
+    "FCM-S": {
+      "ARI": 0.7897,
+      "NMI": 0.7399,
+      "Accuracy (matched)": 0.9349,
+      "FR": 0.7928
+    },
+    "FCM-WD": {
+      "ARI": 0.8303,
+      "NMI": 0.7569,
+      "Accuracy (matched)": 0.9488,
+      "FR": 0.9438
+    },
+    "FCM-MFCM": {
+      "ARI": 0.8476,
+      "NMI": 0.7945,
+      "Accuracy (matched)": 0.9535,
+      "FR": 0.7988
+    }
+  },
+  "signature_agreement": {
+    "Signature agreement (IMFCM profile vs literature)": 1.0,
+    "Signature agreement (true diagnosis vs literature)": 1.0
+  },
+  "rank_agreement": {
+    "CTR_vs_d": {
+      "Euthyroid": 0.3,
+      "Hyperthyroid": -0.3,
+      "Hypothyroid": 0.3,
+      "All cells": 0.275
+    },
+    "A_vs_homog": {
+      "Euthyroid": 0.7,
+      "Hyperthyroid": 0.8,
+      "Hypothyroid": 0.5,
+      "All cells": 0.486
+    }
+  },
+  "stability": {
+    "IMFCM": {
+      "Euthyroid": 0.92,
+      "Hyperthyroid": 0.886,
+      "Hypothyroid": 0.898,
+      "Median bootstrap ARI": 0.925
+    },
+    "k-means": {
+      "Euthyroid": 0.967,
+      "Hyperthyroid": 0.853,
+      "Hypothyroid": 1.0,
+      "Median bootstrap ARI": 0.925
+    },
+    "PAM": {
+      "Euthyroid": 0.94,
+      "Hyperthyroid": 0.767,
+      "Hypothyroid": 0.997,
+      "Median bootstrap ARI": 0.894
+    }
+  },
+  "membership": {
+    "median_max": 0.6923592180157243,
+    "frac_max_below_05": 0.06046511627906977,
+    "frac_ambiguous": 0.05116279069767442,
+    "n_discordant": 14,
+    "mannwhitney_p": 9.017449988425621e-07,
+    "auc_low_membership_for_discordance": 0.8820184790334045
+  },
+  "raw_scale": {
+    "m1": 1.3,
+    "m2": 1.5,
+    "m3": 1.3,
+    "m3 admissible": false,
+    "max a_ij at m3": 0.9588917105727522,
+    "ARI": 0.19439575698167066,
+    "NMI": 0.24775384972689504,
+    "Accuracy (matched)": 0.6465116279069767,
+    "FR": 0.7455149881451546
+  }
+}

@@ -1,0 +1,5 @@
+,"Spearman(CTR, |d|)","Spearman(a_ij, 1/SD)"
+Euthyroid,0.3,0.7
+Hyperthyroid,-0.3,0.7999999999999999
+Hypothyroid,0.3,0.49999999999999994
+All cells,0.27499999999999997,0.48571428571428565
