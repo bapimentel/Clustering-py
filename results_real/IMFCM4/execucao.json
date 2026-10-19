@@ -2,7 +2,7 @@
   "metodo": "IMFCM4",
   "mc": 1,
   "nrep": 200,
-  "tempo_total_s": 614.9,
+  "tempo_total_s": 1241.6,
   "datasets": [
     {
       "id": 1,
@@ -173,6 +173,12 @@
       "tempo_s": 274.5
     },
     {
+      "id": 36,
+      "dataset": "German Credit",
+      "status": "ok",
+      "tempo_s": 876.5
+    },
+    {
       "id": 38,
       "dataset": "Vehicle Silhouettes",
       "status": "ok",
@@ -207,6 +213,12 @@
       "dataset": "Banknote Authentication",
       "status": "ok",
       "tempo_s": 102.1
+    },
+    {
+      "id": 45,
+      "dataset": "Phishing Websites",
+      "status": "ok",
+      "tempo_s": 1240.4
     },
     {
       "id": 46,
