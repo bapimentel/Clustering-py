@@ -19,6 +19,7 @@ from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
 from methods.IMFCM2 import IMFCM2
 from methods.IMFCM3 import IMFCM3
+from methods.IMFCM4 import IMFCM4
 from methods.GK import GK
 from methods.FCM_MFCM import FCM_MFCM
 from methods.FCM_MahalanobisFisher import FCM_MahalanobisFisher
@@ -62,6 +63,8 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = IMFCM2(dataset, centers, parM)
         elif method == 'IMFCM3':
             resp = IMFCM3(dataset, centers, parM)
+        elif method == 'IMFCM4':
+            resp = IMFCM4(dataset, centers, parM)
         elif method=='GK':
             resp = GK(dataset, centers, parM)
         elif method=='FCM_PFCV':
@@ -86,7 +89,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
         if (Jmin > J):
             Jmin = J
             best_resp = resp
-            if method=='IMFCM':
+            if method=='IMFCM' or method=='IMFCM4':
                 indices = resp[5]
             if method=='IMFCM_PSO':
                 bestPar = resp[6]
@@ -181,7 +184,7 @@ def experiment(indexData, mc, nRep, method, temPCA=False):
 
     #print(f'Labels previstos: {filtered_result}\nLabels reais: {ref}')
     
-    if method=='IMFCM2' and mc==1: print(result['indices'])
+    if (method=='IMFCM2' or method=='IMFCM4') and mc==1: print(result['indices'])
     
     #save_metrics_to_file(indexData, method, results_list)
 

@@ -1,0 +1,2 @@
+dataset,id,method,mean_ari,sd_ari,mean_nmi,sd_nmi,mean_silhouette,sd_silhouette,mean_db,sd_db,mean_fr,sd_fr,mean_J,sd_J,condition
+Pen Digits,34,IMFCM4,0.1201295286762564,0.0,0.251198758418913,0.0,-0.03315183394694665,0.0,5.036317713879277,0.0,0.9126840823924569,0.0,478.4415744360376,0.0,standard|pca=2|whiten=False

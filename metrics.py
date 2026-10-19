@@ -33,30 +33,49 @@ def FR_Index(U, ref):
         )
 
     nObj = U.shape[0]
-    nClass = U.shape[1]
+    nPares = nObj * (nObj - 1) / 2.0
 
-    soma = 0
+    # Mesma medida do laco duplo sobre pares da versao anterior: para cada par,
+    # |Ep - Eq|, com E = 1 - ||v1 - v2||^2 / nClass, v = linha de U (Ep) ou
+    # indicador da classe (Eq). Para Eq, ||vq1 - vq2||^2 vale 0 (mesma classe)
+    # ou 2 (classes diferentes).
+    #
+    # Se cada linha de U e nao negativa e soma no maximo 1, d = ||vp1 - vp2||^2
+    # fica em [0, 2] e o modulo se resolve sem percorrer os pares:
+    #   mesma classe:       |Ep - Eq| = d / nClass
+    #   classes diferentes: |Ep - Eq| = (2 - d) / nClass
+    # As somas de d sobre todos os pares e sobre os pares de cada classe saem de
+    # sum_{i<j} ||vi - vj||^2 = n * sum_i ||vi - media||^2, em O(n * nClass).
+    if np.all(U >= -1e-12) and np.all(U.sum(axis=1) <= 1.0 + 1e-9):
+        soma_d_todos = nObj * np.sum((U - U.mean(axis=0)) ** 2)
+        soma_d_mesma = 0.0
+        pares_mesma = 0.0
+        for k in range(nClass):
+            Uk = U[ref_encoded == k]
+            nk = Uk.shape[0]
+            if nk > 1:
+                soma_d_mesma += nk * np.sum((Uk - Uk.mean(axis=0)) ** 2)
+            pares_mesma += nk * (nk - 1) / 2.0
+        pares_diferentes = nPares - pares_mesma
+        soma = (2.0 * pares_diferentes + 2.0 * soma_d_mesma - soma_d_todos) / nClass
+    else:
+        soma = _soma_pares(U, ref_encoded, nClass)
 
-    for i in range(nObj):
-        vp1 = U[i, :]
-
-        vq1 = np.zeros(nClass)
-        vq1[int(ref[i]) - 1] = 1.0
-
-        if i > 0:
-            for j in range(i):
-                vp2 = U[j, :]
-
-                distp = np.sum(np.square(vp1 - vp2)) / nClass
-                Ep = 1.0 - distp
-
-                vq2 = np.zeros(nClass)
-                vq2[int(ref[j]) - 1] = 1.0
-
-                distq = np.sum(np.square(vq1 - vq2)) / nClass
-                Eq = 1.0 - distq
-
-                soma += abs(Ep - Eq)
-
-    fr = 1.0 - soma / (nObj * (nObj - 1) / 2.0)
+    fr = 1.0 - soma / nPares
     return fr
+
+
+def _soma_pares(U, rotulos, nClass, bloco=256):
+    # Caso geral (linhas de U fora do simplex): soma |Ep - Eq| par a par, em
+    # blocos de linhas, sem laco em Python sobre cada par.
+    nObj = U.shape[0]
+    normas = np.sum(U ** 2, axis=1)
+    soma = 0.0
+    for a in range(0, nObj, bloco):
+        b = min(nObj, a + bloco)
+        distp = normas[a:b, None] + normas[None, :] - 2.0 * (U[a:b] @ U.T)
+        distq = 2.0 * (rotulos[a:b, None] != rotulos[None, :])
+        diff = np.abs(distp - distq) / nClass
+        acima = np.arange(nObj)[None, :] > np.arange(a, b)[:, None]
+        soma += diff[acima].sum()
+    return soma

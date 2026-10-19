@@ -1,0 +1,136 @@
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+C:\Users\bappi\Documents\GitHub\Clustering-py\experiment2.py:203: RuntimeWarning: Mean of empty slice
+  'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+C:\Users\bappi\AppData\Local\Programs\Python\Python313\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,

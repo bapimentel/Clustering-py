@@ -17,6 +17,7 @@ from methods.FCM_WD import FCM_WD
 from methods.IMFCM import IMFCM
 from methods.IMFCM2 import IMFCM2
 from methods.IMFCM3 import IMFCM3
+from methods.IMFCM4 import IMFCM4
 from methods.GK import GK
 from methods.FCM_MFCM import FCM_MFCM
 from methods.FCM_MahalanobisFisher import FCM_MahalanobisFisher
@@ -36,7 +37,7 @@ RESULTS_DIR = PASTA_SCRIPT / "results_real"
 # Metodos disponiveis (os que execute() reconhece). Use estes nomes ao
 # escolher METHODS na secao de configuracao, no final do arquivo.
 AVAILABLE_METHODS = [
-    'FCM', 'MFCM', 'FCM_D', 'FCM_S', 'FCM_WD', 'IMFCM', 'GK',
+    'FCM', 'MFCM', 'FCM_D', 'FCM_S', 'FCM_WD', 'IMFCM', 'IMFCM4', 'GK',
     'FCM_MFCM', 'FCM_MahalanobisFisher', 'FCM_Mahalanobis',
 ]
 
@@ -71,6 +72,8 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             resp = IMFCM2(dataset, centers, parM)
         elif method == 'IMFCM3':
             resp = IMFCM3(dataset, centers, parM)
+        elif method == 'IMFCM4':
+            resp = IMFCM4(dataset, centers, parM)
         elif method == 'GK':
             resp = GK(dataset, centers, parM)
         elif method == 'FCM_MFCM':
@@ -85,7 +88,7 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
         if (Jmin > J):
             Jmin = J
             best_resp = resp
-            if method == 'IMFCM2':
+            if method == 'IMFCM2' or method == 'IMFCM4':
                 indices = resp[5]
             if method == 'IMFCM_PSO':
                 bestPar = resp[6]
@@ -187,7 +190,7 @@ def run_once(indexData, mc, nRep, method, prep=None, verbose=True):
         if verbose:
             print(f'MC: {i+1}/{mc}')
 
-    if method=='IMFCM2' and mc==1: print(result['indices'])
+    if (method=='IMFCM2' or method=='IMFCM4') and mc==1: print(result['indices'])
 
     summary = {
         'dataset': dataName,
