@@ -3,7 +3,8 @@ import numpy as np
 # IMFCM4: IMFCM2 com o prototipo que minimiza J (Proposicao 1 corrigida).
 # Diferencas para IMFCM2.py: update_prototypes recebe os pesos A e pondera cada
 # objeto por w_kij em vez de u_kij^m; o centroide global dos indices de
-# interpretacao (compute_overall_centroid) usa os mesmos pesos w_kij.
+# interpretacao (compute_overall_centroid) usa os mesmos pesos w_kij; e as
+# medidas T_ij, J_ij e B_ij atribuem cada quadrado a variavel em que ele e medido.
 
 
 def IMFCM4(data, centers, parM, parAlpha=1.0):
@@ -128,7 +129,7 @@ def get_partition(memb):
 
 #######################################################################
 # INTERPRETATION - formulas fornecidas (sem usar as equacoes do PDF)
-# Igual a IMFCM2.py, exceto compute_overall_centroid.
+# Igual a IMFCM2.py, exceto compute_overall_centroid e _interpretation_ssq.
 #######################################################################
 
 
@@ -174,26 +175,18 @@ def _interpretation_ssq(u, x, y, m):
 
     z = compute_overall_centroid(u, x, m)
 
-    # E[i,j,l] = exp(1 - a_ij/a_il), sem recorte para uma variavel.
-    E = np.exp(1.0 - A[:, :, None] / A[:, None, :])
-
-    # U[k,i,j] = u[k,i,j]^m na notacao do texto anexado.
-    W = np.transpose(U ** m, (1, 2, 0))
-
-    # T_ij: somatorio em k das distancias ao centroide global.
-    delta_T = (x - z[None, :]) ** 2                  # (n,p)
-    cross_T = np.einsum('ijl,kl->kij', E, delta_T)    # (n,c,p)
-    T_ij = np.sum(W * (delta_T[:, None, :] + cross_T), axis=0)
-
-    # J_ij: somatorio em k das distancias aos prototipos.
-    delta_J = (x[:, None, :] - y[None, :, :]) ** 2   # (n,c,p)
-    cross_J = np.einsum('ijl,kil->kij', E, delta_J)  # (n,c,p)
-    J_ij = np.sum(W * (delta_J + cross_J), axis=0)
-
-    # B_ij: distancia prototipo-centroide independente de k.
-    delta_B = (y - z[None, :]) ** 2                  # (c,p)
-    cross_B = np.einsum('ijl,il->ij', E, delta_B)    # (c,p)
-    B_ij = W.sum(axis=0) * (delta_B + cross_B)
+    # Cada quadrado e atribuido a variavel j em que ele e medido, com o peso
+    # w_kij do prototipo (coeficiente de (x_kj - y_ij)^2 em J):
+    #   T_ij = sum_k w_kij (x_kj - z_j)^2
+    #   J_ij = sum_k w_kij (x_kj - y_ij)^2
+    #   B_ij = (y_ij - z_j)^2 sum_k w_kij
+    # T, J, B e T_i, J_i, B_i coincidem com a soma por bloco de pertinencia (os
+    # termos so mudam de agrupamento). Com o prototipo de update_prototypes,
+    # T_ij = J_ij + B_ij vale em cada (i, j).
+    W = prototype_weights(U, A, m)                   # (p,n,c): W[j,k,i] = w_kij
+    T_ij = np.einsum('jki,kj->ij', W, (x - z[None, :]) ** 2)
+    J_ij = np.einsum('jki,kij->ij', W, (x[:, None, :] - y[None, :, :]) ** 2)
+    B_ij = W.sum(axis=1).T * (y - z[None, :]) ** 2
 
     return T_ij, J_ij, B_ij
 
@@ -254,8 +247,9 @@ def validate_interpretation_indices(u, x, y, m, atol=1e-9):
     if not np.allclose(result['COR_ij'].sum(axis=0), result['COR_j'], atol=atol, rtol=atol):
         raise AssertionError("Soma de COR_ij por variavel difere de COR_j.")
 
-    # Com o prototipo de update_prototypes, T = J + B vale para qualquer centroide z,
-    # desde que y seja calculado com as mesmas pertinencias e pesos usados aqui.
+    # Com o prototipo de update_prototypes, T_ij = J_ij + B_ij vale em cada (i, j),
+    # para qualquer centroide z, desde que y seja calculado com as mesmas
+    # pertinencias e pesos usados aqui.
     # Registra-se o residuo: NAO se corrige os valores artificialmente.
     return {
         'normalizacoes': identities,
