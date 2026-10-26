@@ -1,8 +1,9 @@
 import numpy as np
 
 # IMFCM4: IMFCM2 com o prototipo que minimiza J (Proposicao 1 corrigida).
-# A unica diferenca para IMFCM2.py e update_prototypes, que agora recebe os
-# pesos A e pondera cada objeto por w_kij em vez de u_kij^m.
+# Diferencas para IMFCM2.py: update_prototypes recebe os pesos A e pondera cada
+# objeto por w_kij em vez de u_kij^m; o centroide global dos indices de
+# interpretacao (compute_overall_centroid) usa os mesmos pesos w_kij.
 
 
 def IMFCM4(data, centers, parM, parAlpha=1.0):
@@ -49,14 +50,18 @@ def initialize_pesos(data, centers):
     return np.ones((nProt, nVar))
 
 
-def update_prototypes(data, memberships, pesos, parM):
-    # y_ij = sum_k w_kij x_kj / sum_k w_kij, com
-    # w_kij = u_kij^m + sum_s u_kis^m exp(1 - a_is/a_ij).
-    # y_ij aparece em d2_kij no termo da propria variavel j e no termo l = j da
-    # soma interna de todas as variaveis s do cluster i; w_kij soma esses coeficientes.
+def prototype_weights(memberships, pesos, parM):
+    # w_kij = u_kij^m + sum_s u_kis^m exp(1 - a_is/a_ij): coeficiente de
+    # (x_kj - y_ij)^2 em J. O quadrado aparece no termo da propria variavel j e
+    # no termo l = j da soma interna de todas as variaveis s do cluster i.
     Um = np.stack(memberships) ** parM                       # (nVar, nObj, nProt)
     E = np.exp(1.0 - pesos[:, :, None] / pesos[:, None, :])  # E[i, s, j] = exp(1 - a_is/a_ij)
-    W = Um + np.einsum('ski,isj->jki', Um, E)                # (nVar, nObj, nProt)
+    return Um + np.einsum('ski,isj->jki', Um, E)             # (nVar, nObj, nProt)
+
+
+def update_prototypes(data, memberships, pesos, parM):
+    # y_ij = sum_k w_kij x_kj / sum_k w_kij
+    W = prototype_weights(memberships, pesos, parM)
     numerator = np.einsum('jki,kj->ij', W, data)
     denominator = W.sum(axis=1).T
     return numerator / denominator
@@ -123,23 +128,25 @@ def get_partition(memb):
 
 #######################################################################
 # INTERPRETATION - formulas fornecidas (sem usar as equacoes do PDF)
-# Mesma secao de IMFCM2.py.
+# Igual a IMFCM2.py, exceto compute_overall_centroid.
 #######################################################################
 
 
 def compute_overall_centroid(u, x, m):
+    # z_j = sum_i sum_k w_kij x_kj / sum_i sum_k w_kij: em T, o coeficiente de
+    # (x_kj - z_j)^2 e sum_i w_kij, entao este z minimiza T.
     x = np.asarray(x, dtype=float)
     U = np.asarray(u, dtype=float)
     p = x.shape[1]
     if U.ndim != 3 or U.shape[0] != p or U.shape[1] != x.shape[0]:
         raise ValueError("As pertinencias devem ter formato (nVar, nObj, nProt).")
 
-    W = U ** m
+    W = prototype_weights(U, compute_aij(U), m)
     masses = W.sum(axis=(1, 2))
     if np.any(masses <= 0):
         raise ValueError("O centroide nao esta definido para uma variavel sem massa.")
 
-    return np.einsum('pki,kp->p', W, x) / masses
+    return np.einsum('jki,kj->j', W, x) / masses
 
 
 def _interpretation_ssq(u, x, y, m):
