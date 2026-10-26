@@ -1,7 +1,7 @@
 # Aplicação do IMFCM aos subtipos moleculares do câncer de mama (TCGA)
 
 Todos os números vêm de `results/tables/` e `results/summary.json`, gerados por `python run_all.py`.
-Figuras em `results/figures/` (PNG, 300 dpi, estilo `experiment.SCATTER_STYLE`), copiadas para `paper/` com o
+Figuras em `results/figures/` (PNG, 600 dpi, estilo `experiment.SCATTER_STYLE`), copiadas para `paper/` com o
 prefixo `brca_`.
 
 **Versão IMFCM4.** O IMFCM desta aplicação é o `methods/IMFCM4.py` (protótipo corrigido da Proposição 1 e índices

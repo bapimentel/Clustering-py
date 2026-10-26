@@ -18,7 +18,8 @@ from experiment import SCATTER_COLORS, SCATTER_MARKERS, SCATTER_PANEL, SCATTER_S
 def _save(fig, name):
     C.FIG_DIR.mkdir(parents=True, exist_ok=True)
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=300, bbox_inches="tight")
+    # 600 dpi: mantém pelo menos 300 dpi efetivos mesmo com a figura ampliada até o dobro no artigo
+    fig.savefig(buf, format="png", dpi=600, bbox_inches="tight")
     plt.close(fig)
     for attempt in range(5):
         try:
