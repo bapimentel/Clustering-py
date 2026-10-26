@@ -10,7 +10,7 @@ python run_all.py   # baixa os dados (curl.exe) e roda tudo; usa o cache em resu
 
 | Arquivo | Conteúdo |
 |---|---|
-| `core.py` | download, coorte, variáveis e assinatura esperada; métodos importados de `thyroid_application/core.py` |
+| `core.py` | download, coorte, variáveis e assinatura esperada; ajuste do IMFCM com `methods/IMFCM4.py`; competidores importados de `thyroid_application/core.py` |
 | `figures.py` | figuras no estilo do artigo |
 | `run_all.py` | regra de m, ajustes, interpretação, validação, bootstrap e figuras |
 

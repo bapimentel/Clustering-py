@@ -4,7 +4,8 @@ Aplicação: subtipos moleculares do câncer de mama (TCGA BRCA PanCancer Atlas)
 Variáveis: expressão (RNA-seq, log2(RSEM + 1)) dos genes dos grupos estrogênio (ESR1, PGR), HER2 (ERBB2, GRB7)
 e proliferação (MKI67) do escore de 21 genes (Paik et al., 2004). Validação: subtipo PAM50 e status de
 receptores por imuno-histoquímica (patologia), que não entram no agrupamento.
-Reaproveita os métodos de applications/thyroid_application/core.py por importação, sem alterá-los.
+Reaproveita os métodos de applications/thyroid_application/core.py por importação, sem alterá-los. O IMFCM
+desta aplicação é o methods/IMFCM4.py (protótipo corrigido da Proposição 1), ajustado por fit_imfcm abaixo.
 """
 import importlib.util
 import json
@@ -37,6 +38,36 @@ EXPECTED = pd.DataFrame({
     "ESR1": [+1, +1, -1, -1], "PGR": [+1, 0, -1, -1], "ERBB2": [0, 0, +1, -1], "GRB7": [0, 0, +1, 0],
     "MKI67": [-1, +1, +1, +1],
 }, index=SUBTYPES)
+
+from methods import IMFCM4 as imfcm_mod  # noqa: E402  (raiz do repositório já está no sys.path via T)
+
+
+def imfcm_fit_once(X, centers, m):
+    """Mesmo laço de methods.IMFCM4.IMFCM4, devolvendo também protótipos e pesos."""
+    f = imfcm_mod
+    J = np.iinfo(np.int32).max
+    P, A = f.initialize_prototypes(X, centers), f.initialize_pesos(X, centers)
+    U, Jbefore, count = None, J + 1.0, 0
+    while abs(Jbefore - J) > 0.0001 and count < 100:
+        count += 1
+        D = f.update_distances(X, P, A, 1.0)
+        U = f.update_membership(D, m)
+        A = f.compute_aij(U)
+        P = f.update_prototypes(X, U, A, m)
+        Jbefore, J = J, f.update_criterion(U, D, m)
+    memb = f.aggregate_matrix(U, np.ones((len(centers), X.shape[1])))
+    return dict(J=float(J), U_list=U, memb=memb, labels=f.get_partition(memb), P=P, A=A, m=m)
+
+
+def fit_imfcm(X, m, k=K, n_rep=T.N_REP, seed=T.SEED):
+    """Melhor de n_rep inicializações (menor J), com o mesmo sorteio de centros de T.fit_imfcm."""
+    rng = np.random.default_rng(seed)
+    best = None
+    for _ in range(n_rep):
+        r = imfcm_fit_once(X, list(rng.choice(len(X), size=k, replace=False)), m)
+        if best is None or r["J"] < best["J"]:
+            best = r
+    return best
 
 
 def download():

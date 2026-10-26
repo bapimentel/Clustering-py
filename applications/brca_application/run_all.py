@@ -37,7 +37,7 @@ def save(df, name, index=True, fmt="%.3f"):
 
 
 def _J(X, idx, m, seed):
-    return T.fit_imfcm(X[idx], m, C.K, 20, seed)["J"]
+    return C.fit_imfcm(X[idx], m, C.K, 20, seed)["J"]
 
 
 def select_m(X, seed=T.SEED, grid=T.M_GRID):
@@ -55,18 +55,18 @@ def select_m(X, seed=T.SEED, grid=T.M_GRID):
 
 
 def _fit_m(X, m):
-    r = T.fit_imfcm(X, m, C.K, 50, T.SEED)
+    r = C.fit_imfcm(X, m, C.K, 50, T.SEED)
     return m, r
 
 
 def _boot_one(X, ref, m, b):
     rng = np.random.default_rng(T.SEED + 1000 + b)
     idx = np.unique(rng.choice(len(X), size=len(X), replace=True))
-    r = T.fit_imfcm(X[idx], m, C.K, 20, T.SEED + b)
+    r = C.fit_imfcm(X[idx], m, C.K, 20, T.SEED + b)
     k = C.K
     M = np.array([[np.sum((ref[idx] == a) & (r["labels"] == c)) for c in range(k)] for a in range(k)])
     _, perm = linear_sum_assignment(-M)
-    ind = T.imfcm2_mod.compute_interpretation_indices(r["U_list"], X[idx], r["P"], m)
+    ind = C.imfcm_mod.compute_interpretation_indices(r["U_list"], X[idx], r["P"], m)
     lb, r_ = r["labels"], ref[idx]
     jac = [max(((r_ == c) & (lb == j)).sum() / ((r_ == c) | (lb == j)).sum() for j in range(k)) for c in range(k)]
     return dict(A=r["A"][perm], CTR=ind["CTR_ij"][perm], ari=adjusted_rand_score(r_, lb), jac=jac)
@@ -122,7 +122,7 @@ def main():
     print(f"m: d1={sel['m1']} d2={sel['m2']} d3={m}", flush=True)
 
     fits = cached(f"fits_m{m:g}", lambda: {
-        "IMFCM": T.fit_imfcm(X, m, C.K, 100, T.SEED),
+        "IMFCM": C.fit_imfcm(X, m, C.K, 100, T.SEED),
         **{n: T.fit_competitor(n, X, 2.0, C.K, 100, T.SEED) for n in T.COMPETITORS}})
     rows, maps = [], {}
     for name, f in fits.items():
@@ -137,7 +137,7 @@ def main():
     save(agree, "agreement")
 
     f, (mp, pred) = fits["IMFCM"], maps["IMFCM"]
-    ind = T.imfcm2_mod.compute_interpretation_indices(f["U_list"], X, f["P"], m)
+    ind = C.imfcm_mod.compute_interpretation_indices(f["U_list"], X, f["P"], m)
     A = pd.DataFrame(C.ordered(f["A"], mp), index=C.SUBTYPES, columns=C.FEATURES)
     CTR = pd.DataFrame(C.ordered(ind["CTR_ij"], mp), index=C.SUBTYPES, columns=C.FEATURES)
     COR = pd.DataFrame(C.ordered(ind["COR_ij"], mp), index=C.SUBTYPES, columns=C.FEATURES)
@@ -192,7 +192,7 @@ def main():
     neighbours = [g for g in sel["grid"] if abs(g - m) <= 0.55]
     for mm, r in Parallel(n_jobs=N_JOBS)(delayed(_fit_m)(X, g) for g in neighbours):
         a, mp2, _ = agreement(r["labels"], y, r["memb"])
-        i2 = T.imfcm2_mod.compute_interpretation_indices(r["U_list"], X, r["P"], mm)
+        i2 = C.imfcm_mod.compute_interpretation_indices(r["U_list"], X, r["P"], mm)
         A2 = C.ordered(r["A"], mp2)
         CTR2 = C.ordered(i2["CTR_ij"], mp2)
         rows.append({"m": mm, **a, "median largest membership": float(np.median(r["memb"].max(1))),

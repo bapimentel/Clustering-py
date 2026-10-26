@@ -7,11 +7,11 @@
   },
   "agreement": {
     "IMFCM": {
-      "ARI": 0.4358,
-      "NMI": 0.515,
-      "Accuracy (matched)": 0.7259,
-      "FR": 0.7552,
-      "ARI (IHC groups)": 0.3372
+      "ARI": 0.4105,
+      "NMI": 0.5087,
+      "Accuracy (matched)": 0.7048,
+      "FR": 0.7547,
+      "ARI (IHC groups)": 0.3359
     },
     "FCM": {
       "ARI": 0.4186,
@@ -69,26 +69,26 @@
   },
   "rank_agreement": {
     "CTR_vs_d": {
-      "LumA": 0.1,
-      "LumB": 0.3,
-      "Her2": 0.7,
-      "Basal": 0.6,
-      "All cells": 0.447
+      "LumA": 1.0,
+      "LumB": 0.4,
+      "Her2": 0.9,
+      "Basal": 1.0,
+      "All cells": 0.626
     },
     "A_vs_homog": {
-      "LumA": 1.0,
+      "LumA": 0.9,
       "LumB": -0.3,
       "Her2": 0.8,
-      "Basal": -0.7,
-      "All cells": 0.322
+      "Basal": -0.9,
+      "All cells": 0.355
     }
   },
-  "median_boot_ARI": 0.9193818175357966,
+  "median_boot_ARI": 0.9095486642387529,
   "membership": {
-    "median largest membership (concordant)": 0.62042954324085,
-    "median largest membership (discordant)": 0.5463648578933323,
-    "n discordant": 259.0,
-    "Mann-Whitney p": 2.5423321027501487e-12,
-    "AUC": 0.6454123844794399
+    "median largest membership (concordant)": 0.6351547813462127,
+    "median largest membership (discordant)": 0.5539579601821852,
+    "n discordant": 279.0,
+    "Mann-Whitney p": 3.737308346470483e-12,
+    "AUC": 0.6410604152539636
   }
 }
