@@ -140,9 +140,7 @@ The 31 UCI datasets are identified as in the paper (`D02`, ..., `D43`; `datasets
 python real_data.py performance
 ```
 
-Runs the eight algorithms with `m = 2` and 200 random initializations on each dataset; the run with the lowest objective function is evaluated.
-
-The published runs drew their initializations from random streams that earlier runs had already used: on each dataset, IMFCM was first run under two other preprocessing conditions, and each competitor ran a sweep over a list of datasets (eight preprocessing conditions per dataset, including datasets that are not in the paper). `real_data.replay_earlier_draws` repeats these draws before each run, so that every algorithm starts from the same initial prototypes as in the paper; `real_data.SWEEPS` lists the size and number of classes of each dataset in the order of the original sweeps.
+Runs the eight algorithms with `m = 2` and 200 random initializations on each dataset; the run with the lowest objective function is evaluated. Each run starts from the same seed, so on each dataset the eight algorithms draw the same 200 sets of initial prototypes.
 
 Outputs in `results/real/`:
 
@@ -209,7 +207,7 @@ The subtypes and the IHC status are used only after the fit. Outputs in `results
 
 ## Reproducibility
 
-* **Seeds.** Every task (one algorithm on one synthetic or UCI dataset, or the whole sweep of `m` on one synthetic dataset) starts with `numpy.random.seed(42)` and `random.seed(42)`. Synthetic samples use the `numpy` generator; initial prototypes are drawn with `random.sample(range(1, n), c)`. GK also draws its initial memberships from the `numpy` generator, so its synthetic samples differ from those of the other algorithms, and the Monte Carlo replications are not paired across algorithms. On the UCI datasets, the draws of the original runs are repeated first (see the real-world experiments). The application uses `numpy.random.default_rng(42)` (bootstrap resample `b` uses seed `42 + b`).
+* **Seeds.** Every task (one algorithm on one synthetic or UCI dataset, or the whole sweep of `m` on one synthetic dataset) starts with `numpy.random.seed(42)` and `random.seed(42)`. Synthetic samples use the `numpy` generator; initial prototypes are drawn with `random.sample(range(1, n), c)`. GK also draws its initial memberships from the `numpy` generator, so its synthetic samples differ from those of the other algorithms, and the Monte Carlo replications are not paired across algorithms. The UCI datasets are fixed, so all algorithms draw the same initial prototypes. The application uses `numpy.random.default_rng(42)` (bootstrap resample `b` uses seed `42 + b`).
 * **Repetitions.** Synthetic: 100 replications x 100 initializations. UCI: 200 initializations. Application: 100 initializations for the final fits, 20 for each bootstrap fit, 30 bootstrap resamples for `m` and 200 for the stability analysis.
 * **Stopping.** `|J(t) - J(t+1)| < 1e-4` or 100 iterations, except FCM-S and GK, whose implementations use `1e-6`.
 * **NMI.** `sklearn.metrics.normalized_mutual_info_score` with its default arithmetic-mean normalization, as in all published results.

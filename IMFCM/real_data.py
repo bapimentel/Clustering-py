@@ -22,49 +22,9 @@ from datasets import REAL, SEED, UCI_DIR, read_uci, real_dataset, remove_constan
 NREP = 200
 RESULTS = Path(__file__).resolve().parent / 'results' / 'real'
 
-# The published runs drew their initial prototypes from random streams shared with earlier runs: IMFCM first ran two
-# other preprocessing conditions on the same dataset, and each competitor ran eight conditions on every earlier
-# dataset of its sweep (GK and FCM-MFCM restarted the second sweep at Dry Bean). These draws are repeated below.
-CONDITIONS_BEFORE = 2
-CONDITIONS_PER_DATASET = 8
-SWEEPS = [
-    [('Heart Statlog', 270, 2), ('D02', 351, 2), ('Liver Disorders', 345, 2), ('Lymphography', 148, 4),
-     ('D04', 432, 2), ('D05', 208, 2), ('D06', 569, 2), ('D07', 178, 3), ('D08', 101, 7), ('Iris', 150, 3),
-     ('D10', 214, 6)],
-    [('Primary Tumor', 132, 22), ('Maternal Health Risk', 1014, 3), ('D13', 470, 2), ('D14', 958, 2),
-     ('D15', 1728, 4), ('D16', 12960, 5), ('Congressional Voting', 435, 2), ('Hayes-Roth', 160, 3),
-     ('D18', 267, 2), ('D19', 3196, 2), ('D20', 47, 4), ('Adult', 48842, 2), ('D21', 683, 2), ('D22', 666, 2),
-     ('Dermatology', 358, 6), ('Ecoli', 336, 8), ('D25', 306, 2), ('D26', 83, 2), ('D27', 8124, 2),
-     ('D28', 5473, 5), ('D29', 5620, 10), ('D30', 10992, 10), ('D31', 4601, 2), ('D32', 1000, 2),
-     ('D33', 6435, 6), ('Vehicle Silhouettes', 845, 4), ('D35', 19020, 2), ('D36', 830, 2), ('D37', 195, 2),
-     ('D38', 748, 2), ('Vertebral Column', 310, 3), ('Banknote Authentication', 1372, 2), ('D41', 11055, 2),
-     ('Chronic Kidney Disease', 215, 2), ('Dry Bean', 13611, 7), ('D43', 210, 7)],
-]
-RESTARTED = {'GK': 'Dry Bean', 'FCM-MFCM': 'Dry Bean'}
-
-
-def replay_earlier_draws(indexData, method, n, k):
-    earlier = []
-    if method != 'IMFCM':
-        sweep = next(s for s in SWEEPS if indexData in [name for name, _, _ in s])
-        names = [name for name, _, _ in sweep]
-        position = names.index(indexData)
-        first = 0
-        if method in RESTARTED and RESTARTED[method] in names[:position]:
-            first = names.index(RESTARTED[method])
-        earlier = [(n0, k0) for _, n0, k0 in sweep[first:position] for condition in range(CONDITIONS_PER_DATASET)]
-    earlier += [(n, k)] * CONDITIONS_BEFORE
-
-    for n0, k0 in earlier:
-        for c in range(NREP):
-            random.sample(range(1, n0), k0)
-            if method == 'GK':
-                np.random.rand(n0, k0)
-
 
 def run_once(indexData, method):
     dataset, ref, nClusters, dataName = real_dataset(indexData)
-    replay_earlier_draws(indexData, method, len(dataset), nClusters)
 
     centersMC = np.zeros((NREP, nClusters))
     for c in range(NREP):

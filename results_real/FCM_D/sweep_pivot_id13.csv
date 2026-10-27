@@ -1,9 +1,0 @@
-condition,FCM_D
-standard|pca=2|whiten=False,0.06918567733376232
-standard|pca=2|whiten=True,0.08290707486459328
-standard|pca=5|whiten=False,0.13577522037246764
-standard|pca=5|whiten=True,0.12464266613534118
-yeojohnson|pca=2|whiten=False,0.0951425506215097
-yeojohnson|pca=2|whiten=True,0.10716030113435904
-yeojohnson|pca=5|whiten=False,0.10541131432513086
-yeojohnson|pca=5|whiten=True,0.1206656958888381

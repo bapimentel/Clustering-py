@@ -1,6 +1,6 @@
 import os
 
-# Paralelismo por dataset: cada processo usa uma unica thread de BLAS, para que
+# Paralelismo por execucao: cada processo usa uma unica thread de BLAS, para que
 # os nucleos sejam ocupados pelos processos (definido antes de importar numpy).
 for _var in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
     os.environ.setdefault(_var, '1')
@@ -9,7 +9,6 @@ import argparse
 import contextlib
 import json
 import pickle
-import random
 import time
 import traceback
 from multiprocessing import Pool
@@ -23,23 +22,26 @@ import experiment2
 
 
 # ---------------------------------------------------------------------------
-# Executa um metodo nos datasets reais com um processo por dataset.
+# Executa metodos nos datasets reais, com um processo por execucao
+# (metodo, dataset, condicao).
 #
 # Cada dataset roda as mesmas 8 condicoes de experiment2_parallel.py
 # (standard/yeojohnson x PCA 2/5 x branqueamento), com run_once de
-# experiment2.py, mc=1 e nRep=200. Cada dataset comeca com a semente 42, como
-# se fosse um processo novo de experiment2_parallel.py com
-# --first-dataset ID --last-dataset ID.
+# experiment2.py, mc=1 e nRep=200. run_once fixa a semente 42 no inicio de
+# cada execucao, entao o resultado nao depende da ordem das execucoes nem do
+# processo, e e o mesmo de experiment2_parallel.py.
+#
+# Os dados de cada dataset sao lidos uma unica vez, no processo principal
+# (arquivo local em datasets/ ou UCI), e enviados aos processos.
 #
 # Saida em results_real/<METODO>/, no formato de experiment2_parallel.py
 # (sweep_full_id*.csv, lido por consolidar_result_reais.py). O log de cada
-# dataset fica em results_real/<METODO>/logs/.
+# execucao fica em results_real/<METODO>/logs/.
 #
 # Exemplo:
-#   python experiment2_datasets_parallel.py --method IMFCM4
+#   python experiment2_datasets_parallel.py --methods IMFCM4 FCM GK
 # ---------------------------------------------------------------------------
 
-SEED = 42
 PASTA_SCRIPT = Path(__file__).resolve().parent
 RESULTS_DIR = PASTA_SCRIPT / "results_real"
 
@@ -82,16 +84,18 @@ def local_cache_paths():
     return paths
 
 
-def load_local(id, path):
-    # Preenche o cache em memoria de datasets2 com o arquivo local (somente
-    # leitura). Sem isso, selectDataset buscaria o dataset na UCI pela internet.
+def load_raw(id, path):
+    # Dados brutos no formato do cache em memoria de datasets2. Usa o arquivo
+    # local (somente leitura) quando existe; senao, busca na UCI pela internet,
+    # como selectDataset.
+    if path is None:
+        return datasets2._load(id)
     payload = _read_pickle(path)
     _, key, nClusters, display = datasets2._REGISTRY[id]
     if payload.get('key') != key:
         raise ValueError(f'{path} nao corresponde ao dataset {id} ({key})')
-    datasets2._RAW_CACHE[id] = [np.asarray(payload['cont'], dtype=float),
-                                payload['cat_df'].astype(object),
-                                list(payload['ref']), nClusters, display]
+    return [np.asarray(payload['cont'], dtype=float), payload['cat_df'].astype(object),
+            list(payload['ref']), nClusters, display]
 
 
 def save_summaries(df, out_dir, id):
@@ -114,73 +118,82 @@ def save_summaries(df, out_dir, id):
     pivot.to_csv(out_dir / f'sweep_pivot_id{id}.csv')
 
 
-def run_dataset(task):
-    method, id, mc, nRep, out_dir, cache_path = task
+def run_condition(task):
+    method, id, k, mc, nRep, out_dir, raw = task
     out_dir = Path(out_dir)
+    cond_name, prep = conditions()[k]
     inicio = time.time()
-    np.random.seed(SEED)
-    random.seed(SEED)
     try:
-        with open(out_dir / 'logs' / f'id{id}.log', 'w', encoding='utf-8') as log, \
+        with open(out_dir / 'logs' / f'id{id}_c{k + 1}.log', 'w', encoding='utf-8') as log, \
                 contextlib.redirect_stdout(log):
-            if cache_path is not None:
-                load_local(id, cache_path)
-            rows = []
-            for cond_name, prep in conditions():
-                summary = experiment2.run_once(id, mc, nRep, method, prep, verbose=True)
-                summary['condition'] = cond_name
-                rows.append(summary)
-                # Grava a cada condicao para nao perder o que ja terminou.
-                pd.DataFrame(rows).to_csv(out_dir / f'sweep_full_id{id}.csv', index=False)
-        df = pd.DataFrame(rows)
-        save_summaries(df, out_dir, id)
-        return {'id': id, 'dataset': str(df['dataset'].iloc[0]), 'status': 'ok',
+            datasets2._RAW_CACHE[id] = raw
+            summary = experiment2.run_once(id, mc, nRep, method, prep, verbose=True)
+        summary['condition'] = cond_name
+        return {'method': method, 'id': id, 'k': k, 'summary': summary, 'status': 'ok',
                 'tempo_s': round(time.time() - inicio, 1)}
     except Exception as error:
-        (out_dir / f'erro_id{id}.txt').write_text(traceback.format_exc(), encoding='utf-8')
-        return {'id': id, 'dataset': datasets2._REGISTRY.get(id, ('', '', '', '?'))[3],
+        (out_dir / f'erro_id{id}_c{k + 1}.txt').write_text(traceback.format_exc(), encoding='utf-8')
+        return {'method': method, 'id': id, 'k': k, 'summary': None,
                 'status': f'erro: {type(error).__name__}: {error}',
                 'tempo_s': round(time.time() - inicio, 1)}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description='Executa um metodo nos datasets reais, com um processo por dataset.')
-    parser.add_argument('--method', default='IMFCM4', choices=METHODS)
+        description='Executa metodos nos datasets reais, com um processo por execucao '
+                    '(metodo, dataset, condicao).')
+    parser.add_argument('--methods', nargs='+', default=['IMFCM4'], choices=METHODS)
     parser.add_argument('--datasets', type=int, nargs='*', default=None,
                         help='IDs do registro de datasets2 (padrao: todos).')
     parser.add_argument('--mc', type=int, default=1)
     parser.add_argument('--nrep', type=int, default=200)
     parser.add_argument('--processes', type=int, default=os.cpu_count())
-    parser.add_argument('--out-dir', default=None,
-                        help='Pasta de saida (padrao: results_real/<METODO>).')
+    parser.add_argument('--out-dir', default=str(RESULTS_DIR),
+                        help='Pasta de saida; cada metodo grava em <pasta>/<METODO> (padrao: results_real).')
     args = parser.parse_args()
 
     ids = args.datasets or sorted(datasets2._REGISTRY)
     paths = local_cache_paths()
-    # Maiores primeiro: os datasets longos comecam cedo e os pequenos ocupam os
-    # nucleos que forem liberando.
-    ids = sorted(ids, key=lambda i: -paths.get(i, (None, 0))[1])
+    raw = {i: load_raw(i, paths.get(i, (None, 0))[0]) for i in ids}
 
-    out_dir = Path(args.out_dir) if args.out_dir else RESULTS_DIR / args.method
-    (out_dir / 'logs').mkdir(parents=True, exist_ok=True)
+    out_dirs = {m: Path(args.out_dir) / m for m in args.methods}
+    for out_dir in out_dirs.values():
+        (out_dir / 'logs').mkdir(parents=True, exist_ok=True)
 
-    tasks = [(args.method, i, args.mc, args.nrep, str(out_dir), paths.get(i, (None, 0))[0])
-             for i in ids]
-    print(f'Metodo {args.method}: {len(tasks)} datasets, {args.processes} processos, '
-          f'mc={args.mc}, nRep={args.nrep}. Saida: {out_dir}', flush=True)
+    # Maiores primeiro, e IMFCM4 antes dos demais: as execucoes longas comecam
+    # cedo e as curtas ocupam os nucleos que forem liberando.
+    nConditions = len(conditions())
+    tasks = [(m, i, k, args.mc, args.nrep, str(out_dirs[m]), raw[i])
+             for m in args.methods for i in ids for k in range(nConditions)]
+    tasks.sort(key=lambda t: -len(raw[t[1]][2]) * (1000 if t[0] == 'IMFCM4' else 1))
+    print(f'Metodos {args.methods}: {len(ids)} datasets x {nConditions} condicoes, '
+          f'{len(tasks)} execucoes, {args.processes} processos, mc={args.mc}, nRep={args.nrep}. '
+          f'Saida: {args.out_dir}', flush=True)
 
     inicio = time.time()
-    status = []
+    rows = {(m, i): {} for m in args.methods for i in ids}
+    status = {m: {} for m in args.methods}
     with Pool(args.processes, maxtasksperchild=1) as pool:
-        for res in pool.imap_unordered(run_dataset, tasks):
-            status.append(res)
-            print(f"[{len(status)}/{len(tasks)}] id {res['id']} {res['dataset']}: "
+        for n, res in enumerate(pool.imap_unordered(run_condition, tasks), start=1):
+            m, i, k = res['method'], res['id'], res['k']
+            if res['summary'] is not None:
+                rows[(m, i)][k] = res['summary']
+                # Grava a cada condicao para nao perder o que ja terminou.
+                df = pd.DataFrame([rows[(m, i)][c] for c in sorted(rows[(m, i)])])
+                df.to_csv(out_dirs[m] / f'sweep_full_id{i}.csv', index=False)
+                if len(rows[(m, i)]) == nConditions:
+                    save_summaries(df, out_dirs[m], i)
+
+            entry = status[m].setdefault(i, {'id': i, 'dataset': raw[i][4], 'status': 'ok', 'tempo_s': 0})
+            entry['tempo_s'] = round(entry['tempo_s'] + res['tempo_s'], 1)
+            if res['status'] != 'ok':
+                entry['status'] = res['status']
+            print(f"[{n}/{len(tasks)}] {m} id {i} {raw[i][4]} condicao {k + 1}: "
                   f"{res['status']} ({res['tempo_s']} s)", flush=True)
-            with open(out_dir / 'execucao.json', 'w', encoding='utf-8') as f:
-                json.dump({'metodo': args.method, 'mc': args.mc, 'nrep': args.nrep,
+            with open(out_dirs[m] / 'execucao.json', 'w', encoding='utf-8') as f:
+                json.dump({'metodo': m, 'mc': args.mc, 'nrep': args.nrep,
                            'tempo_total_s': round(time.time() - inicio, 1),
-                           'datasets': sorted(status, key=lambda r: r['id'])},
+                           'datasets': sorted(status[m].values(), key=lambda r: r['id'])},
                           f, indent=2, ensure_ascii=False)
 
     print(f'Concluido em {time.time() - inicio:.1f} s', flush=True)

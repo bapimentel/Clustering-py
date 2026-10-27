@@ -143,6 +143,11 @@ def calculate_accuracy(L, ref, U, dataset):
 # ---------------------------------------------------------------------------
 
 def run_once(indexData, mc, nRep, method, prep=None, verbose=True):
+    # Cada execucao (metodo, dataset, condicao) comeca com a semente 42: todos os
+    # metodos recebem os mesmos centros iniciais, que nao dependem das execucoes
+    # anteriores do mesmo processo.
+    np.random.seed(SEED)
+    random.seed(SEED)
     exec_time = 0
 
     ari_scores, nmi_scores = [], []
