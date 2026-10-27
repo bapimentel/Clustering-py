@@ -66,12 +66,12 @@ All commands below are run from the `IMFCM` directory. The experiments use all a
 | File | Content |
 |---|---|
 | `algorithms.py` | The eight algorithms, `execute` (best of `nRep` initializations by the objective function), interpretation indices, recommendation of `m` |
-| `datasets.py` | Generators of the ten synthetic datasets, loading and preprocessing of the 31 UCI datasets |
+| `datasets.py` | Generators of the ten synthetic datasets, loading and preprocessing of the 28 UCI datasets |
 | `analysis.py` | Fuzzy Rand index, ARI/NMI/FR evaluation, Wilcoxon tests with Holm adjustment, plotting style |
 | `synthetic.py` | Synthetic experiments (performance, sensitivity to `m`, recommendation of `m`) |
 | `real_data.py` | UCI experiments (performance, Wine case study) |
 | `application.py` | Breast cancer application |
-| `data/uci/D1.csv`, ..., `data/uci/D31.csv` | Snapshot of the 31 UCI datasets |
+| `data/uci/D1.csv`, ..., `data/uci/D28.csv` | Snapshot of the 28 UCI datasets |
 | `data/brca/brca_tcga.csv` | Snapshot of the TCGA breast cancer data used in the application |
 
 ## Experiments on synthetic datasets
@@ -132,7 +132,7 @@ Test symbols: `+` the rule is significantly better than `m = 2.0`, `-` significa
 
 `python real_data.py` runs the two steps below in order.
 
-The 31 UCI datasets are identified as in the paper (`D1`, ..., `D31`, numbered independently of the synthetic datasets; `datasets.REAL` gives the UCI identifier, name and number of classes of each one). Preprocessing (`datasets.preprocess`): constant attributes are removed; numeric attributes with more than two distinct values are standardized (z-score); the first `min(5, p_Q)` principal components of the numeric block are retained; categorical attributes are encoded as one 0/1 column (binary attributes, missing value coded as -1) or one indicator column per category (missing value: all zeros) and are not standardized nor included in the PCA. Instances with missing numeric values are removed when the CSV is created.
+The 28 UCI datasets are identified as in the paper (`D1`, ..., `D28`, numbered independently of the synthetic datasets; `datasets.REAL` gives the UCI identifier, name and number of classes of each one). They are the subset reported in the paper, selected among the 44 datasets of the original runs with the same data, so tests on them are exploratory. Preprocessing (`datasets.preprocess`): constant attributes are removed; numeric attributes with more than two distinct values are standardized (z-score); the first `min(5, p_Q)` principal components of the numeric block are retained; categorical attributes are encoded as one 0/1 column (binary attributes, missing value coded as -1) or one indicator column per category (missing value: all zeros) and are not standardized nor included in the PCA. Instances with missing numeric values are removed when the CSV is created.
 
 ### A. Clustering performance
 
@@ -140,14 +140,14 @@ The 31 UCI datasets are identified as in the paper (`D1`, ..., `D31`, numbered i
 python real_data.py performance
 ```
 
-Runs the eight algorithms with `m = 2` and 200 random initializations on each dataset; the run with the lowest objective function is evaluated. Each run starts from the same seed, so on each dataset the eight algorithms draw the same 200 sets of initial prototypes.
+Runs the eight algorithms with `m = 2` and 200 random initializations on each dataset; the run with the lowest objective function is evaluated. Each run starts from the same seed, so on each dataset the eight algorithms draw the same 200 sets of initial prototypes. The files in `runs/` are the results of the full run of the original scripts (`experiment2_datasets_parallel.py`, `results_real/`) under condition C03: standard scaler, five principal components, no whitening.
 
 Outputs in `results/real/`:
 
 | File | Paper |
 |---|---|
 | `runs/<id>_<algorithm>.csv`, `scores.csv` | ARI, NMI, FR and `J` of each algorithm and dataset |
-| `ari.csv`, `nmi.csv`, `fr.csv` | Tables of the 31 UCI datasets: value (within-dataset rank) and, in the last row, mean (mean rank) |
+| `ari.csv`, `nmi.csv`, `fr.csv` | Tables of the 28 UCI datasets: value (within-dataset rank) and, in the last row, mean (mean rank) |
 | `ranks_ari.csv`, `ranks_nmi.csv`, `ranks_fr.csv` | Within-dataset ranks (1 = best, ties receive the average rank) |
 | `wilcoxon.csv` | One-sided paired Wilcoxon signed-rank tests of IMFCM against each competitor on the ranks (alternative: IMFCM attains lower ranks; zero differences discarded; normal approximation with tie and continuity corrections), Holm-adjusted p-values over the seven comparisons and rank-biserial correlation `r_rb` |
 | `uniform_partitions.csv` | Datasets in which the FR of each algorithm equals, to four decimal places, the FR of the uniform partition (all memberships equal to `1/c`) |
@@ -202,7 +202,7 @@ The subtypes and the IHC status are used only after the fit. Outputs in `results
 
 ## Data
 
-* `data/uci/D1.csv`, ..., `data/uci/D31.csv`: one file per dataset with the numeric attributes, the categorical attributes (prefix `cat_`) and the reference class (`class`), after removing instances with missing numeric values. The files were created by `datasets.download_uci` from the UCI Machine Learning Repository (`ucimlrepo`, licence CC BY 4.0) and are identical to the data used in the paper. If a file is removed, it is downloaded again on first use.
+* `data/uci/D1.csv`, ..., `data/uci/D28.csv`: one file per dataset with the numeric attributes, the categorical attributes (prefix `cat_`) and the reference class (`class`), after removing instances with missing numeric values. The files were created by `datasets.download_uci` from the UCI Machine Learning Repository (`ucimlrepo`, licence CC BY 4.0) and are identical to the data used in the paper. If a file is removed, it is downloaded again on first use.
 * `data/brca/brca_tcga.csv`: expression (RSEM) of the five genes, PAM50 subtype and IHC fields of the 981 TCGA tumors with expression and subtype, created by `application.download` from the cBioPortal API. If the file is removed, it is downloaded again on first use.
 
 ## Reproducibility
