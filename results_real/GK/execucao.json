@@ -1,0 +1,272 @@
+{
+  "metodo": "GK",
+  "mc": 1,
+  "nrep": 200,
+  "tempo_total_s": 9723.8,
+  "datasets": [
+    {
+      "id": 1,
+      "dataset": "Heart Statlog",
+      "status": "ok",
+      "tempo_s": 19.6
+    },
+    {
+      "id": 2,
+      "dataset": "Ionosphere",
+      "status": "ok",
+      "tempo_s": 18.6
+    },
+    {
+      "id": 4,
+      "dataset": "Lymphography",
+      "status": "ok",
+      "tempo_s": 47.7
+    },
+    {
+      "id": 5,
+      "dataset": "Monk's Problem",
+      "status": "ok",
+      "tempo_s": 19.0
+    },
+    {
+      "id": 6,
+      "dataset": "Sonar",
+      "status": "ok",
+      "tempo_s": 29.6
+    },
+    {
+      "id": 7,
+      "dataset": "WDBC",
+      "status": "ok",
+      "tempo_s": 30.2
+    },
+    {
+      "id": 8,
+      "dataset": "Wine",
+      "status": "ok",
+      "tempo_s": 23.6
+    },
+    {
+      "id": 9,
+      "dataset": "Zoo",
+      "status": "ok",
+      "tempo_s": 47.4
+    },
+    {
+      "id": 10,
+      "dataset": "Iris",
+      "status": "ok",
+      "tempo_s": 23.1
+    },
+    {
+      "id": 11,
+      "dataset": "Glass",
+      "status": "ok",
+      "tempo_s": 72.2
+    },
+    {
+      "id": 12,
+      "dataset": "Balance Scale",
+      "status": "ok",
+      "tempo_s": 21.6
+    },
+    {
+      "id": 14,
+      "dataset": "Maternal Health Risk",
+      "status": "ok",
+      "tempo_s": 67.2
+    },
+    {
+      "id": 15,
+      "dataset": "Thoracic Surgery",
+      "status": "ok",
+      "tempo_s": 75.1
+    },
+    {
+      "id": 16,
+      "dataset": "Tic-Tac-Toe",
+      "status": "ok",
+      "tempo_s": 34.9
+    },
+    {
+      "id": 17,
+      "dataset": "Car Evaluation",
+      "status": "ok",
+      "tempo_s": 41.2
+    },
+    {
+      "id": 18,
+      "dataset": "Nursery",
+      "status": "ok",
+      "tempo_s": 1369.3
+    },
+    {
+      "id": 19,
+      "dataset": "Congressional Voting",
+      "status": "ok",
+      "tempo_s": 35.9
+    },
+    {
+      "id": 21,
+      "dataset": "SPECT Heart",
+      "status": "ok",
+      "tempo_s": 18.3
+    },
+    {
+      "id": 22,
+      "dataset": "Chess kr-vs-kp",
+      "status": "ok",
+      "tempo_s": 830.5
+    },
+    {
+      "id": 23,
+      "dataset": "Soybean Small",
+      "status": "ok",
+      "tempo_s": 22.4
+    },
+    {
+      "id": 25,
+      "dataset": "Breast Cancer Wisconsin Original",
+      "status": "ok",
+      "tempo_s": 28.3
+    },
+    {
+      "id": 26,
+      "dataset": "Credit Approval",
+      "status": "ok",
+      "tempo_s": 175.4
+    },
+    {
+      "id": 27,
+      "dataset": "Dermatology",
+      "status": "ok",
+      "tempo_s": 96.4
+    },
+    {
+      "id": 28,
+      "dataset": "Ecoli",
+      "status": "ok",
+      "tempo_s": 120.9
+    },
+    {
+      "id": 29,
+      "dataset": "Haberman Survival",
+      "status": "ok",
+      "tempo_s": 15.0
+    },
+    {
+      "id": 30,
+      "dataset": "Hepatitis",
+      "status": "ok",
+      "tempo_s": 28.8
+    },
+    {
+      "id": 31,
+      "dataset": "Mushroom",
+      "status": "ok",
+      "tempo_s": 1390.9
+    },
+    {
+      "id": 32,
+      "dataset": "Page Blocks",
+      "status": "ok",
+      "tempo_s": 490.5
+    },
+    {
+      "id": 33,
+      "dataset": "Optical Digits",
+      "status": "ok",
+      "tempo_s": 1005.8
+    },
+    {
+      "id": 34,
+      "dataset": "Pen Digits",
+      "status": "ok",
+      "tempo_s": 2259.4
+    },
+    {
+      "id": 35,
+      "dataset": "Spambase",
+      "status": "ok",
+      "tempo_s": 77.2
+    },
+    {
+      "id": 36,
+      "dataset": "German Credit",
+      "status": "ok",
+      "tempo_s": 722.3
+    },
+    {
+      "id": 37,
+      "dataset": "Landsat Satellite",
+      "status": "ok",
+      "tempo_s": 586.5
+    },
+    {
+      "id": 38,
+      "dataset": "Vehicle Silhouettes",
+      "status": "ok",
+      "tempo_s": 101.6
+    },
+    {
+      "id": 39,
+      "dataset": "MAGIC Gamma",
+      "status": "ok",
+      "tempo_s": 529.6
+    },
+    {
+      "id": 40,
+      "dataset": "Mammographic Mass",
+      "status": "ok",
+      "tempo_s": 10.9
+    },
+    {
+      "id": 41,
+      "dataset": "Parkinsons",
+      "status": "ok",
+      "tempo_s": 21.9
+    },
+    {
+      "id": 42,
+      "dataset": "Blood Transfusion",
+      "status": "ok",
+      "tempo_s": 19.5
+    },
+    {
+      "id": 43,
+      "dataset": "Vertebral Column",
+      "status": "ok",
+      "tempo_s": 37.1
+    },
+    {
+      "id": 44,
+      "dataset": "Banknote Authentication",
+      "status": "ok",
+      "tempo_s": 22.3
+    },
+    {
+      "id": 45,
+      "dataset": "Phishing Websites",
+      "status": "ok",
+      "tempo_s": 305.1
+    },
+    {
+      "id": 47,
+      "dataset": "Dry Bean",
+      "status": "ok",
+      "tempo_s": 1982.4
+    },
+    {
+      "id": 48,
+      "dataset": "Image Segmentation",
+      "status": "ok",
+      "tempo_s": 84.8
+    },
+    {
+      "id": 49,
+      "dataset": "Contraceptive Method Choice",
+      "status": "ok",
+      "tempo_s": 284.6
+    }
+  ]
+}

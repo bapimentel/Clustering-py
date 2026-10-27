@@ -1,0 +1,9 @@
+condition,GK
+standard|pca=2|whiten=False,0.16898959706077507
+standard|pca=2|whiten=True,0.16898959706077507
+standard|pca=5|whiten=False,0.20262604696202657
+standard|pca=5|whiten=True,0.20262604696202657
+yeojohnson|pca=2|whiten=False,0.335710766280758
+yeojohnson|pca=2|whiten=True,0.335710766280758
+yeojohnson|pca=5|whiten=False,0.01569531877046883
+yeojohnson|pca=5|whiten=True,0.01569531877046883

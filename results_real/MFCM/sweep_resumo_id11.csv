@@ -1,0 +1,2 @@
+method,best_condition,best_ari,best_sd_ari,best_nmi,best_fr,avg_ari_conditions
+MFCM,standard|pca=2|whiten=False,0.14238186784178716,0.0,0.21890681908791002,0.8572946269303734,0.053125763186343836

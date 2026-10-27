@@ -1,0 +1,9 @@
+condition,MFCM
+standard|pca=2|whiten=False,0.022658817208997893
+standard|pca=2|whiten=True,0.003209831790501671
+standard|pca=5|whiten=False,-0.005283247760096602
+standard|pca=5|whiten=True,-0.005768811254805751
+yeojohnson|pca=2|whiten=False,0.0031238589930689792
+yeojohnson|pca=2|whiten=True,0.006040194340434577
+yeojohnson|pca=5|whiten=False,-0.0027086711571060232
+yeojohnson|pca=5|whiten=True,0.023358860648622904
