@@ -10,41 +10,41 @@ from sklearn.preprocessing import StandardScaler
 SEED = 42
 UCI_DIR = Path(__file__).resolve().parent / 'data' / 'uci'
 
-SYNTHETIC = [32, 37, 38, 36, 30, 31, 27, 29, 34, 35]
-SCENARIO = {32: 1, 37: 1, 38: 1, 36: 1, 30: 2, 31: 2, 27: 3, 29: 3, 34: 3, 35: 3}
+SYNTHETIC = [f'D{k}' for k in range(1, 11)]
+SCENARIO = {'D1': 1, 'D2': 1, 'D3': 1, 'D4': 1, 'D5': 2, 'D6': 2, 'D7': 3, 'D8': 3, 'D9': 3, 'D10': 3}
 
 REAL = {
-    'D02': (52, 'Ionosphere', 2),
-    'D04': (70, "Monk's Problem", 2),
-    'D05': (151, 'Sonar', 2),
-    'D06': (17, 'WDBC', 2),
-    'D07': (109, 'Wine', 3),
-    'D08': (111, 'Zoo', 7),
-    'D10': (42, 'Glass', 6),
-    'D13': (277, 'Thoracic Surgery', 2),
-    'D14': (101, 'Tic-Tac-Toe', 2),
-    'D15': (19, 'Car Evaluation', 4),
-    'D16': (76, 'Nursery', 5),
-    'D18': (95, 'SPECT Heart', 2),
-    'D19': (22, 'Chess kr-vs-kp', 2),
-    'D20': (91, 'Soybean Small', 4),
-    'D21': (15, 'Breast Cancer Wisconsin Original', 2),
-    'D22': (27, 'Credit Approval', 2),
-    'D25': (43, 'Haberman Survival', 2),
-    'D26': (46, 'Hepatitis', 2),
-    'D27': (73, 'Mushroom', 2),
-    'D28': (78, 'Page Blocks', 5),
-    'D29': (80, 'Optical Digits', 10),
-    'D30': (81, 'Pen Digits', 10),
-    'D31': (94, 'Spambase', 2),
-    'D32': (144, 'German Credit', 2),
-    'D33': (146, 'Landsat Satellite', 6),
-    'D35': (159, 'MAGIC Gamma', 2),
-    'D36': (161, 'Mammographic Mass', 2),
-    'D37': (174, 'Parkinsons', 2),
-    'D38': (176, 'Blood Transfusion', 2),
-    'D41': (327, 'Phishing Websites', 2),
-    'D43': (50, 'Image Segmentation', 7),
+    'D1': (52, 'Ionosphere', 2),
+    'D2': (70, "Monk's Problem", 2),
+    'D3': (151, 'Sonar', 2),
+    'D4': (17, 'WDBC', 2),
+    'D5': (109, 'Wine', 3),
+    'D6': (111, 'Zoo', 7),
+    'D7': (42, 'Glass', 6),
+    'D8': (277, 'Thoracic Surgery', 2),
+    'D9': (101, 'Tic-Tac-Toe', 2),
+    'D10': (19, 'Car Evaluation', 4),
+    'D11': (76, 'Nursery', 5),
+    'D12': (95, 'SPECT Heart', 2),
+    'D13': (22, 'Chess kr-vs-kp', 2),
+    'D14': (91, 'Soybean Small', 4),
+    'D15': (15, 'Breast Cancer Wisconsin Original', 2),
+    'D16': (27, 'Credit Approval', 2),
+    'D17': (43, 'Haberman Survival', 2),
+    'D18': (46, 'Hepatitis', 2),
+    'D19': (73, 'Mushroom', 2),
+    'D20': (78, 'Page Blocks', 5),
+    'D21': (80, 'Optical Digits', 10),
+    'D22': (81, 'Pen Digits', 10),
+    'D23': (94, 'Spambase', 2),
+    'D24': (144, 'German Credit', 2),
+    'D25': (146, 'Landsat Satellite', 6),
+    'D26': (159, 'MAGIC Gamma', 2),
+    'D27': (161, 'Mammographic Mass', 2),
+    'D28': (174, 'Parkinsons', 2),
+    'D29': (176, 'Blood Transfusion', 2),
+    'D30': (327, 'Phishing Websites', 2),
+    'D31': (50, 'Image Segmentation', 7),
 }
 
 
@@ -59,41 +59,83 @@ def generate_mixed_gumbel(n, loc1, scale1, loc2, scale2, mix_ratio=0.5):
 
 
 def synthetic_dataset(id):
-    if id == 27:
-        n1, n2, n3 = 100, 100, 100
+    if id == 'D1':
+        n1, n2, n3 = 150, 100, 50
         nClusters = 3
 
-        x1 = np.random.beta(0.2, 0.2, n1)
-        y1 = np.random.normal(0, 0.03, n1)
+        x1 = np.random.normal(0, 0.22, n1)
+        y1 = np.random.normal(0, 0.22, n1)
 
-        x2 = 0.15 + np.random.beta(0.2, 0.2, n2)
-        y2 = -0.15 + np.random.normal(0, 0.03, n2)
+        x2 = np.random.normal(0.5, 0.16, n2)
+        y2 = np.random.normal(0.5, 0.16, n2)
 
-        x3 = 0.85 + np.random.normal(0, 0.05, n3)
-        y3 = -0.5 + np.random.beta(2, 7, n3)
+        x3 = np.random.normal(-0.25, 0.09, n3)
+        y3 = np.random.normal(0.4, 0.09, n3)
 
         synthetic = np.vstack((np.column_stack((x1, y1)), np.column_stack((x2, y2)), np.column_stack((x3, y3))))
         data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
-        return [synthetic, data_ref, nClusters, 'Beta + Normal']
+        return [synthetic, data_ref, nClusters, 'Spherical Gaussians (2D)']
 
-    elif id == 29:
+    elif id == 'D2':
         n1, n2, n3 = 100, 100, 100
         nClusters = 3
 
-        x1 = arcsine.rvs(size=n1)
-        y1 = np.random.normal(0, 0.03, n1)
+        x1 = np.random.normal(0, 0.18, n1)
+        y1 = np.random.normal(0, 0.18, n1)
+        z1 = np.random.normal(0, 0.18, n1)
 
-        x2 = 0.15 + arcsine.rvs(size=n2)
-        y2 = -0.15 + np.random.normal(0, 0.03, n2)
+        x2 = np.random.normal(0.2, 0.18, n2)
+        y2 = np.random.normal(-0.2, 0.18, n2)
+        z2 = np.random.normal(-0.2, 0.18, n2)
 
-        x3 = 0.85 + np.random.normal(0, 0.05, n3)
-        y3 = -0.7 + arcsine.rvs(size=n3)
+        x3 = np.random.normal(-0.2, 0.18, n3)
+        y3 = np.random.normal(0.2, 0.18, n3)
+        z3 = np.random.normal(0.2, 0.18, n3)
+
+        synthetic = np.vstack((np.column_stack((x1, y1, z1)), np.column_stack((x2, y2, z2)),
+                               np.column_stack((x3, y3, z3))))
+        data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
+        return [synthetic, data_ref, nClusters, 'Spherical Gaussians (3D)']
+
+    elif id == 'D3':
+        n1, n2, n3 = 200, 100, 50
+        nClusters = 3
+
+        x1 = np.random.normal(0, 2.8, n1)
+        y1 = np.random.normal(0, 0.05, n1)
+
+        x2 = np.random.normal(0.3, 2.5, n2)
+        y2 = np.random.normal(-0.13, 0.04, n2)
+
+        x3 = np.random.normal(-0.3, 2.2, n3)
+        y3 = np.random.normal(0.11, 0.04, n3)
 
         synthetic = np.vstack((np.column_stack((x1, y1)), np.column_stack((x2, y2)), np.column_stack((x3, y3))))
         data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
-        return [synthetic, data_ref, nClusters, 'Arcsine + Normal']
+        return [synthetic, data_ref, nClusters, 'Elliptical Gaussians (2D)']
 
-    elif id == 30:
+    elif id == 'D4':
+        n1, n2, n3 = 100, 100, 100
+        nClusters = 3
+
+        x1 = np.random.normal(0, 1.5, n1)
+        y1 = np.random.normal(0, 0.04, n1)
+        z1 = np.random.normal(0, 1.5, n1)
+
+        x2 = np.random.normal(0.2, 1.5, n2)
+        y2 = np.random.normal(-0.1, 0.04, n2)
+        z2 = np.random.normal(0.2, 1.5, n2)
+
+        x3 = np.random.normal(-0.2, 1.5, n3)
+        y3 = np.random.normal(0.1, 0.04, n3)
+        z3 = np.random.normal(-0.2, 1.5, n3)
+
+        synthetic = np.vstack((np.column_stack((x1, y1, z1)), np.column_stack((x2, y2, z2)),
+                               np.column_stack((x3, y3, z3))))
+        data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
+        return [synthetic, data_ref, nClusters, 'Elliptical Gaussians (3D)']
+
+    elif id == 'D5':
         n1, n2, n3 = 100, 100, 100
         nClusters = 3
 
@@ -110,7 +152,7 @@ def synthetic_dataset(id):
         data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
         return [synthetic, data_ref, nClusters, 'Gaussian mixtures (2D)']
 
-    elif id == 31:
+    elif id == 'D6':
         n1, n2, n3, n4 = 100, 100, 100, 100
         nClusters = 4
 
@@ -135,24 +177,41 @@ def synthetic_dataset(id):
         data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2), np.full(n4, 3)])
         return [synthetic, data_ref, nClusters, 'Gaussian mixtures (3D)']
 
-    elif id == 32:
-        n1, n2, n3 = 150, 100, 50
+    elif id == 'D7':
+        n1, n2, n3 = 100, 100, 100
         nClusters = 3
 
-        x1 = np.random.normal(0, 0.22, n1)
-        y1 = np.random.normal(0, 0.22, n1)
+        x1 = np.random.beta(0.2, 0.2, n1)
+        y1 = np.random.normal(0, 0.03, n1)
 
-        x2 = np.random.normal(0.5, 0.16, n2)
-        y2 = np.random.normal(0.5, 0.16, n2)
+        x2 = 0.15 + np.random.beta(0.2, 0.2, n2)
+        y2 = -0.15 + np.random.normal(0, 0.03, n2)
 
-        x3 = np.random.normal(-0.25, 0.09, n3)
-        y3 = np.random.normal(0.4, 0.09, n3)
+        x3 = 0.85 + np.random.normal(0, 0.05, n3)
+        y3 = -0.5 + np.random.beta(2, 7, n3)
 
         synthetic = np.vstack((np.column_stack((x1, y1)), np.column_stack((x2, y2)), np.column_stack((x3, y3))))
         data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
-        return [synthetic, data_ref, nClusters, 'Spherical Gaussians (2D)']
+        return [synthetic, data_ref, nClusters, 'Beta + Normal']
 
-    elif id == 34:
+    elif id == 'D8':
+        n1, n2, n3 = 100, 100, 100
+        nClusters = 3
+
+        x1 = arcsine.rvs(size=n1)
+        y1 = np.random.normal(0, 0.03, n1)
+
+        x2 = 0.15 + arcsine.rvs(size=n2)
+        y2 = -0.15 + np.random.normal(0, 0.03, n2)
+
+        x3 = 0.85 + np.random.normal(0, 0.05, n3)
+        y3 = -0.7 + arcsine.rvs(size=n3)
+
+        synthetic = np.vstack((np.column_stack((x1, y1)), np.column_stack((x2, y2)), np.column_stack((x3, y3))))
+        data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
+        return [synthetic, data_ref, nClusters, 'Arcsine + Normal']
+
+    elif id == 'D9':
         n1, n2, n3 = 100, 100, 100
         nClusters = 3
 
@@ -168,7 +227,7 @@ def synthetic_dataset(id):
         data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
         return [synthetic, data_ref, nClusters, 'Gumbel mixtures + Normal']
 
-    elif id == 35:
+    elif id == 'D10':
         n1, n2, n3 = 100, 100, 100
         nClusters = 3
 
@@ -188,65 +247,6 @@ def synthetic_dataset(id):
                                np.column_stack((x3, y3, z3))))
         data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
         return [synthetic, data_ref, nClusters, 'Beta + Normal (3D)']
-
-    elif id == 36:
-        n1, n2, n3 = 100, 100, 100
-        nClusters = 3
-
-        x1 = np.random.normal(0, 1.5, n1)
-        y1 = np.random.normal(0, 0.04, n1)
-        z1 = np.random.normal(0, 1.5, n1)
-
-        x2 = np.random.normal(0.2, 1.5, n2)
-        y2 = np.random.normal(-0.1, 0.04, n2)
-        z2 = np.random.normal(0.2, 1.5, n2)
-
-        x3 = np.random.normal(-0.2, 1.5, n3)
-        y3 = np.random.normal(0.1, 0.04, n3)
-        z3 = np.random.normal(-0.2, 1.5, n3)
-
-        synthetic = np.vstack((np.column_stack((x1, y1, z1)), np.column_stack((x2, y2, z2)),
-                               np.column_stack((x3, y3, z3))))
-        data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
-        return [synthetic, data_ref, nClusters, 'Elliptical Gaussians (3D)']
-
-    elif id == 37:
-        n1, n2, n3 = 100, 100, 100
-        nClusters = 3
-
-        x1 = np.random.normal(0, 0.18, n1)
-        y1 = np.random.normal(0, 0.18, n1)
-        z1 = np.random.normal(0, 0.18, n1)
-
-        x2 = np.random.normal(0.2, 0.18, n2)
-        y2 = np.random.normal(-0.2, 0.18, n2)
-        z2 = np.random.normal(-0.2, 0.18, n2)
-
-        x3 = np.random.normal(-0.2, 0.18, n3)
-        y3 = np.random.normal(0.2, 0.18, n3)
-        z3 = np.random.normal(0.2, 0.18, n3)
-
-        synthetic = np.vstack((np.column_stack((x1, y1, z1)), np.column_stack((x2, y2, z2)),
-                               np.column_stack((x3, y3, z3))))
-        data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
-        return [synthetic, data_ref, nClusters, 'Spherical Gaussians (3D)']
-
-    elif id == 38:
-        n1, n2, n3 = 200, 100, 50
-        nClusters = 3
-
-        x1 = np.random.normal(0, 2.8, n1)
-        y1 = np.random.normal(0, 0.05, n1)
-
-        x2 = np.random.normal(0.3, 2.5, n2)
-        y2 = np.random.normal(-0.13, 0.04, n2)
-
-        x3 = np.random.normal(-0.3, 2.2, n3)
-        y3 = np.random.normal(0.11, 0.04, n3)
-
-        synthetic = np.vstack((np.column_stack((x1, y1)), np.column_stack((x2, y2)), np.column_stack((x3, y3))))
-        data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
-        return [synthetic, data_ref, nClusters, 'Elliptical Gaussians (2D)']
 
     raise ValueError(f'Unknown synthetic dataset: {id}')
 

@@ -50,7 +50,7 @@ def run_performance(task):
     np.random.seed(SEED)
     random.seed(SEED)
     df = monte_carlo(indexData, method, 2)
-    path = RESULTS / 'performance' / str(indexData) / f'{method}.csv'
+    path = RESULTS / 'performance' / indexData / f'{method}.csv'
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False)
     return f'{method} on {indexData}', time.time() - start
@@ -62,7 +62,7 @@ def run_sensitivity(indexData):
     random.seed(SEED)
     for m in M_GRID:
         df = monte_carlo(indexData, 'IMFCM', m)
-        path = RESULTS / 'sensitivity' / str(indexData) / f'm_{m:.1f}.csv'
+        path = RESULTS / 'sensitivity' / indexData / f'm_{m:.1f}.csv'
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_csv(path, index=False)
     return f'IMFCM on {indexData}, {len(M_GRID)} values of m', time.time() - start
@@ -84,7 +84,7 @@ def p_text(p):
 
 def performance_tables():
     out = RESULTS / 'performance'
-    runs = {(d, a): pd.read_csv(out / str(d) / f'{a}.csv') for d in SYNTHETIC for a in ORDER}
+    runs = {(d, a): pd.read_csv(out / d / f'{a}.csv') for d in SYNTHETIC for a in ORDER}
     competitors = ORDER[:-1]
     summary = []
 
@@ -164,7 +164,7 @@ def plot_samples():
 
 
 def load_sensitivity(d):
-    folder = RESULTS / 'sensitivity' / str(d)
+    folder = RESULTS / 'sensitivity' / d
     return {m: pd.read_csv(folder / f'm_{m:.1f}.csv') for m in M_GRID}
 
 
@@ -248,7 +248,7 @@ def recommendation_outputs():
         table = []
         wtl = {r: {'+': 0, '~': 0, '-': 0} for r in RULES.values()}
         for _, sel in selected.iterrows():
-            d = int(sel['Dataset'])
+            d = sel['Dataset']
             base = runs[d][2.0][metric]
             others = {r: runs[d][sel[r]][metric].to_numpy() for r in RULES.values() if sel[r] != 2.0}
             res = rank_sum_tests(base.to_numpy(), others) if others else {}

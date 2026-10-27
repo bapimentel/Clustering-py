@@ -86,12 +86,12 @@ def wine_case_study():
 
     np.random.seed(SEED)
     random.seed(SEED)
-    best, X, ref = run_once('D07', 'IMFCM')
+    best, X, ref = run_once('D5', 'IMFCM')
     J, L, memb, count, U, P, A = best
     ind = compute_interpretation_indices(U, X, P, 2)
     ari, nmi, fr = evaluate(L, ref, memb)
 
-    cont, cat_df, _, names = read_uci('D07')
+    cont, cat_df, _, names = read_uci('D5')
     Z = scale_non_binary(remove_constant_columns(cont))
     pca = PCA(n_components=X.shape[1], whiten=False, random_state=SEED).fit(Z)
     pcs = [f'PC{j + 1}' for j in range(X.shape[1])]
@@ -115,7 +115,7 @@ def wine_case_study():
     pd.DataFrame(A, index=clusters, columns=pcs).to_csv(out / 'weights_a_ij.csv', index_label='Cluster',
                                                         float_format='%.4f')
 
-    cultivar = pd.read_csv(UCI_DIR / 'D07.csv')['class'].to_numpy()
+    cultivar = pd.read_csv(UCI_DIR / 'D5.csv')['class'].to_numpy()
     pd.crosstab(pd.Series([clusters[l] for l in L], name='Cluster'),
                 pd.Series([f'Cultivar {c}' for c in cultivar], name='Class')).to_csv(out / 'clusters_vs_cultivar.csv')
 
