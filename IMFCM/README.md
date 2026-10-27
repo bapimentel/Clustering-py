@@ -4,7 +4,7 @@
 
 IMFCM is a multivariate fuzzy clustering algorithm that derives, from membership degrees computed per variable, a weight `a_ij` for each variable `j` in each cluster `i` and embeds these weights in the dissimilarity of its objective function. The paper also proposes dispersion-based indices to interpret partitions, clusters and variables, and an unsupervised rule that recommends the fuzzifier `m` from the objective function alone.
 
-This directory reproduces every experiment reported in the paper:
+This repository reproduces every experiment reported in the paper:
 
 | Part | Analysis | Command |
 |---|---|---|
@@ -48,18 +48,18 @@ The versions are pinned in `requirements.txt`.
 ## Installation
 
 ```bash
-git clone https://github.com/bapimentel/Clustering-py.git
+git clone https://github.com/bapimentel/IMFCM.git
 ```
 
 ```bash
-cd Clustering-py/IMFCM
+cd IMFCM
 ```
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-All commands below are run from the `IMFCM` directory. The experiments use all available CPU cores (`multiprocessing`), one single-threaded process per task.
+All commands below are run from the root of the repository. The experiments use all available CPU cores (`multiprocessing`), one single-threaded process per task.
 
 ## Files
 
@@ -140,7 +140,7 @@ The 28 UCI datasets are identified as in the paper (`D1`, ..., `D28`, numbered i
 python real_data.py performance
 ```
 
-Runs the eight algorithms with `m = 2` and 200 random initializations on each dataset; the run with the lowest objective function is evaluated. Each run starts from the same seed, so on each dataset the eight algorithms draw the same 200 sets of initial prototypes. The files in `runs/` are the results of the full run of the original scripts (`experiment2_datasets_parallel.py`, `results_real/`) under condition C03: standard scaler, five principal components, no whitening.
+Runs the eight algorithms with `m = 2` and 200 random initializations on each dataset; the run with the lowest objective function is evaluated. Each run starts from the same seed, so on each dataset the eight algorithms draw the same 200 sets of initial prototypes. The files in `runs/` are the results of the full run of the original experiment scripts (`experiment2_datasets_parallel.py` of the earlier `Clustering-py` repository) under condition C03: standard scaler, five principal components, no whitening.
 
 Outputs in `results/real/`:
 
@@ -170,7 +170,7 @@ Runs IMFCM on Wine (`D5`) exactly as in step A (same random stream, same 200 ini
 | `clusters_vs_cultivar.csv` | Composition of the clusters by cultivar (reference only; not used by the indices) |
 | `summary.json` | ARI, NMI, FR, `J`, `R` and the variance explained by the five components |
 
-Cluster numbers follow the order of the prototypes in the best run; `clusters_vs_cultivar.csv` gives their correspondence with the cultivars.
+Cluster numbers follow the order of the prototypes in the best run; `clusters_vs_cultivar.csv` gives their correspondence with the cultivars. In the paper the clusters are numbered by cultivar (`C1`: cultivar 1, `C2`: cultivar 3, `C3`: cultivar 2), which corresponds to `C3`, `C2` and `C1` of these files.
 
 ## Application
 
