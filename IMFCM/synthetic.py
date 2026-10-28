@@ -156,11 +156,48 @@ def plot_scatter(synthetic, data_ref, save_path):
         plt.close(fig)
 
 
+def plot_scenario(samples, save_path):
+    # 2D datasets share rows of three panels; each 3D dataset fills a row with its pairwise projections
+    flat = [d for d in samples if samples[d][0].shape[1] == 2]
+    rows = [[(d, (0, 1)) for d in flat[i:i + 3]] for i in range(0, len(flat), 3)]
+    rows += [[(d, pair) for pair in combinations(range(3), 2)] for d in samples if samples[d][0].shape[1] == 3]
+    n_classes = max(len(np.unique(ref)) for _, ref in samples.values())
+    legend_height = 0.33
+    row_height = SCATTER_PANEL + 0.3
+
+    with plt.rc_context(SCATTER_STYLE):
+        fig = plt.figure(figsize=(3 * SCATTER_PANEL, len(rows) * row_height + legend_height))
+        grid = fig.add_gridspec(len(rows), 6)
+        for r, row in enumerate(rows):
+            start = 3 - len(row)
+            panels = [d for d, _ in row]
+            for k, (d, (x_idx, y_idx)) in enumerate(row):
+                ax = fig.add_subplot(grid[r, start + 2 * k:start + 2 * k + 2])
+                scatter_panel(ax, *samples[d], x_idx, y_idx)
+                if k == panels.index(d) + panels.count(d) // 2:
+                    ax.annotate(d, xy=(0.5, 0), xycoords=ax.xaxis.label, xytext=(0, -5),
+                                textcoords='offset points', ha='center', va='top', fontsize=10)
+                if len(np.unique(samples[d][1])) == n_classes:
+                    handles, labels = ax.get_legend_handles_labels()
+
+        fig.legend(handles, labels, loc="upper center", ncol=n_classes, frameon=False,
+                   bbox_to_anchor=(0.5, 1.0), markerscale=1.6, handletextpad=0.2, columnspacing=1.0)
+        fig.tight_layout(rect=(0, 0, 1, 1 - legend_height / fig.get_figheight()))
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(save_path, dpi=300)
+        plt.close(fig)
+
+
 def plot_samples():
+    samples = {}
     for d in SYNTHETIC:
         np.random.seed(SEED)
         dataset, ref, nClusters, dataName = synthetic_dataset(d)
+        samples[d] = (np.asarray(dataset), np.asarray(ref))
         plot_scatter(dataset, ref, RESULTS / 'samples' / f'{d}.png')
+    for scenario in sorted(set(SCENARIO.values())):
+        plot_scenario({d: samples[d] for d in SYNTHETIC if SCENARIO[d] == scenario},
+                      RESULTS / 'samples' / f'scenario_{scenario}.png')
 
 
 def load_sensitivity(d):
@@ -275,18 +312,19 @@ def recommendation_outputs():
 
 
 if __name__ == '__main__':
-    steps = sys.argv[1:] or ['performance', 'sensitivity', 'recommendation']
+    steps = sys.argv[1:] or ['samples', 'performance', 'sensitivity', 'recommendation']
     for step in steps:
         start = time.time()
-        if step == 'performance':
+        if step == 'samples':
+            plot_samples()
+        elif step == 'performance':
             run_pool(run_performance, [(a, d) for d in SYNTHETIC for a in ORDER])
             performance_tables()
-            plot_samples()
         elif step == 'sensitivity':
             run_pool(run_sensitivity, SYNTHETIC)
             sensitivity_outputs()
         elif step == 'recommendation':
             recommendation_outputs()
         else:
-            raise SystemExit(f'Unknown step: {step}. Use performance, sensitivity and/or recommendation.')
+            raise SystemExit(f'Unknown step: {step}. Use samples, performance, sensitivity and/or recommendation.')
         print(f'{step} finished in {time.time() - start:.0f} s', flush=True)
