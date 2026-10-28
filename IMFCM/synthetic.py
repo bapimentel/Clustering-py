@@ -15,11 +15,12 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy.stats import beta, norm
 
 from algorithms import M_GRID, execute, recommend_m
 from analysis import (METRICS, SCATTER_AXES, SCATTER_COLORS, SCATTER_MARKERS, SCATTER_PANEL, SCATTER_STYLE,
                       evaluate, rank_sum_tests)
-from datasets import SCENARIO, SYNTHETIC, synthetic_dataset
+from datasets import SCENARIO, SHAPE, SYNTHETIC, beta_sd, synthetic_dataset
 
 
 SEED = 42
@@ -28,6 +29,14 @@ NREP = 100
 ORDER = ['GK', 'FCM', 'FCM-D', 'FCM-S', 'MFCM', 'FCM-MFCM', 'FCM-WD', 'IMFCM']
 RULES = {'m1': '1st peak dJ/dm', 'm2': '1st peak d2J/dm2', 'm3': '1st peak d3J/dm3'}
 RESULTS = Path(__file__).resolve().parent / 'results' / 'synthetic'
+
+# figure of the shape experiment: fixed colour per algorithm (in plotting order), markers as a colour-free encoding
+ALGORITHM_STYLE = {
+    'IMFCM': ('#2a78d6', 'o'), 'FCM-D': ('#eb6834', 's'), 'GK': ('#1baf7a', '^'), 'FCM-WD': ('#eda100', 'D'),
+    'FCM-S': ('#e87ba4', 'v'), 'MFCM': ('#008300', 'P'), 'FCM-MFCM': ('#6250d6', 'X'), 'FCM': ('#e34948', '*'),
+}
+SHAPE_TEX = [r'$\mathcal{N}$', '5', '2', '1', '0.5', '0.2']
+SHAPE_GRAYS = ['#b0afa8', '#98978f', '#7f7e78', '#66655f', '#4a4946', '#0b0b0b']
 
 
 def monte_carlo(indexData, method, parM):
@@ -50,7 +59,7 @@ def run_performance(task):
     np.random.seed(SEED)
     random.seed(SEED)
     df = monte_carlo(indexData, method, 2)
-    path = RESULTS / 'performance' / indexData / f'{method}.csv'
+    path = RESULTS / ('shape' if indexData in SHAPE else 'performance') / indexData / f'{method}.csv'
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False)
     return f'{method} on {indexData}', time.time() - start
@@ -82,20 +91,21 @@ def p_text(p):
     return '<0.001' if p < 0.001 else f'{p:.3f}'
 
 
-def performance_tables():
-    out = RESULTS / 'performance'
-    runs = {(d, a): pd.read_csv(out / d / f'{a}.csv') for d in SYNTHETIC for a in ORDER}
+def performance_tables(folder='performance', ids=SYNTHETIC):
+    out = RESULTS / folder
+    runs = {(d, a): pd.read_csv(out / d / f'{a}.csv') for d in ids for a in ORDER}
     competitors = ORDER[:-1]
+    scenario = all(d in SCENARIO for d in ids)
     summary = []
 
     for metric in METRICS:
         table, tests = [], []
         wtl = {a: {'+': 0, '~': 0, '-': 0} for a in competitors}
-        for d in SYNTHETIC:
+        for d in ids:
             imfcm = runs[(d, 'IMFCM')][metric].to_numpy()
             res = rank_sum_tests(imfcm, {a: runs[(d, a)][metric].to_numpy() for a in competitors})
-            row = {'Dataset': d, 'Scenario': SCENARIO[d]}
-            test_row = {'Dataset': d, 'Scenario': SCENARIO[d]}
+            row = {'Dataset': d, 'Scenario': SCENARIO[d]} if scenario else {'Dataset': d}
+            test_row = dict(row)
             for a in ORDER:
                 x = runs[(d, a)][metric]
                 row[a] = mean_sd(x)
@@ -109,12 +119,82 @@ def performance_tables():
                 summary.append(record)
             table.append(row)
             tests.append(test_row)
-        table.append({'Dataset': 'W/T/L', 'Scenario': '',
+        table.append({'Dataset': 'W/T/L', **({'Scenario': ''} if scenario else {}),
                       **{a: f"{wtl[a]['+']}/{wtl[a]['~']}/{wtl[a]['-']}" for a in competitors}, 'IMFCM': '--'})
         pd.DataFrame(table).to_csv(out / f'{metric.lower()}.csv', index=False)
         pd.DataFrame(tests).to_csv(out / f'wilcoxon_{metric.lower()}.csv', index=False)
 
     pd.DataFrame(summary).to_csv(out / 'summary.csv', index=False)
+
+
+def check_shape():
+    # D10_0.2 draws the same random numbers as D10, so its replications must equal those of the performance step
+    # (FR and J may differ in the last bits of the floating-point sums)
+    if not (RESULTS / 'performance' / 'D10').exists():
+        print('Check of D10_0.2 skipped: run the performance step first')
+        return
+    same = [np.allclose(pd.read_csv(RESULTS / 'shape' / 'D10_0.2' / f'{a}.csv'),
+                        pd.read_csv(RESULTS / 'performance' / 'D10' / f'{a}.csv'), rtol=0, atol=1e-10) for a in ORDER]
+    print(f'D10_0.2 equal to D10 (up to 1e-10) for {sum(same)} of {len(ORDER)} algorithms', flush=True)
+
+
+def shape_density(level, x):
+    # density of the modified components of D10_alpha without the class shift
+    if level == 'N':
+        return norm.pdf(x, 0.5, beta_sd(0.2))
+    alpha = float(level)
+    s = beta_sd(0.2) / beta_sd(alpha)
+    u = (x - 0.5) / s + 0.5
+    out = np.zeros_like(x)
+    inside = (u > 0) & (u < 1)
+    out[inside] = beta.pdf(u[inside], alpha, alpha) / s
+    return out
+
+
+def plot_shape():
+    runs = {(d, a): pd.read_csv(RESULTS / 'shape' / d / f'{a}.csv') for d in SHAPE for a in ORDER}
+    levels = [d.split('_')[1] for d in SHAPE]
+    pos = np.arange(len(SHAPE))
+    x = np.linspace(-1.5, 2.0, 4001)
+
+    for with_fr in (True, False):
+        with plt.rc_context(SCATTER_STYLE):
+            if with_fr:
+                fig, axes = plt.subplots(2, 2, figsize=(7.16, 5.4))
+            else:
+                fig, axes = plt.subplots(1, 3, figsize=(7.16, 2.75))
+            axes = axes.ravel()
+
+            for level, tex, gray in zip(levels, SHAPE_TEX, SHAPE_GRAYS):
+                axes[0].plot(x, shape_density(level, x), color=gray, lw=1.3,
+                             label=tex if level == 'N' else rf'$\alpha={tex}$')
+            axes[0].set_ylim(0, 3.0)
+            axes[0].set_xlim(-1.5, 1.9)
+            axes[0].set_xticks([-1, 0, 1], ['$-1$', '$0$', '$1$'])
+            axes[0].set_xlabel(r'$x$ (class 1)')
+            axes[0].set_ylabel('density')
+            axes[0].set_title('(a) same mean and SD', loc='left')
+            axes[0].legend(frameon=False, fontsize=7, loc='upper left', ncol=1, handlelength=1.0,
+                           handletextpad=0.4, borderaxespad=0.2)
+
+            for ax, metric, letter in zip(axes[1:], METRICS if with_fr else METRICS[:2], 'bcd'):
+                for a, (color, marker) in ALGORITHM_STYLE.items():
+                    ax.plot(pos, [runs[(d, a)][metric].mean() for d in SHAPE], color=color, marker=marker,
+                            ms=5 if a != 'FCM' else 6.5, mec='white', mew=0.6, lw=2.0 if a == 'IMFCM' else 1.0,
+                            zorder=3 if a == 'IMFCM' else 2, label=a)
+                ax.set_xticks(pos, SHAPE_TEX)
+                ax.set_xlabel(r'shape parameter $\alpha$')
+                ax.set_ylabel(f'mean {metric}')
+                if metric != 'FR':
+                    ax.set_ylim(0, 1)
+                ax.set_title(f'({letter}) {metric}', loc='left')
+
+            handles, labels = axes[1].get_legend_handles_labels()
+            fig.legend(handles, labels, loc='lower center', ncol=len(ORDER), frameon=False, fontsize=8,
+                       handletextpad=0.3, columnspacing=0.9)
+            fig.tight_layout(rect=(0, 0.07 if with_fr else 0.11, 1, 1))
+            fig.savefig(RESULTS / 'shape' / ('shape_d10.png' if with_fr else 'shape_d10_noFR.png'), dpi=300)
+            plt.close(fig)
 
 
 def scatter_panel(ax, data, labels, x_idx, y_idx):
@@ -312,7 +392,7 @@ def recommendation_outputs():
 
 
 if __name__ == '__main__':
-    steps = sys.argv[1:] or ['samples', 'performance', 'sensitivity', 'recommendation']
+    steps = sys.argv[1:] or ['samples', 'performance', 'sensitivity', 'recommendation', 'shape']
     for step in steps:
         start = time.time()
         if step == 'samples':
@@ -325,6 +405,11 @@ if __name__ == '__main__':
             sensitivity_outputs()
         elif step == 'recommendation':
             recommendation_outputs()
+        elif step == 'shape':
+            run_pool(run_performance, [(a, d) for d in SHAPE for a in ORDER])
+            performance_tables('shape', SHAPE)
+            check_shape()
+            plot_shape()
         else:
-            raise SystemExit(f'Unknown step: {step}. Use samples, performance, sensitivity and/or recommendation.')
+            raise SystemExit(f'Unknown step: {step}. Use samples, performance, sensitivity, recommendation and/or shape.')
         print(f'{step} finished in {time.time() - start:.0f} s', flush=True)

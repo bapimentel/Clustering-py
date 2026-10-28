@@ -12,6 +12,8 @@ UCI_DIR = Path(__file__).resolve().parent / 'data' / 'uci'
 
 SYNTHETIC = [f'D{k}' for k in range(1, 11)]
 SCENARIO = {'D1': 1, 'D2': 1, 'D3': 1, 'D4': 1, 'D5': 2, 'D6': 2, 'D7': 3, 'D8': 3, 'D9': 3, 'D10': 3}
+# D10 with its four Beta(0.2, 0.2) components replaced by Beta(alpha, alpha) at the same mean and SD; N = Gaussian limit
+SHAPE = ['D10_N', 'D10_5', 'D10_2', 'D10_1', 'D10_0.5', 'D10_0.2']
 
 REAL = {
     'D1': (52, 'Ionosphere', 2),
@@ -53,6 +55,21 @@ def generate_mixed_gumbel(n, loc1, scale1, loc2, scale2, mix_ratio=0.5):
     x = np.concatenate([x1, x2])
     np.random.shuffle(x)
     return x
+
+
+def beta_sd(alpha):
+    return 0.5 / np.sqrt(2.0 * alpha + 1.0)
+
+
+def shape_component(level, n, loc):
+    # Beta(alpha, alpha) rescaled to the mean and SD of Beta(0.2, 0.2); level 'N' is the Gaussian limit
+    if level == 'N':
+        return np.random.normal(loc + 0.5, beta_sd(0.2), n)
+    alpha = float(level)
+    b = np.random.beta(alpha, alpha, n)
+    if alpha == 0.2:
+        return loc + b  # D10 itself, without rounding differences
+    return loc + 0.5 + (b - 0.5) * (beta_sd(0.2) / beta_sd(alpha))
 
 
 def synthetic_dataset(id):
@@ -244,6 +261,29 @@ def synthetic_dataset(id):
                                np.column_stack((x3, y3, z3))))
         data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
         return [synthetic, data_ref, nClusters, 'Beta + Normal (3D)']
+
+    elif id in SHAPE:
+        # same random calls, in the same order, as D10
+        level = id.split('_')[1]
+        n1, n2, n3 = 100, 100, 100
+        nClusters = 3
+
+        x1 = shape_component(level, n1, 0.0)
+        y1 = np.random.normal(0, 0.03, n1)
+        z1 = shape_component(level, n1, 0.0)
+
+        x2 = shape_component(level, n2, 0.15)
+        y2 = -0.15 + np.random.normal(0, 0.03, n2)
+        z2 = shape_component(level, n2, 0.0)
+
+        x3 = 0.85 + np.random.normal(0, 0.05, n3)
+        y3 = -0.6 + np.random.beta(2, 7, n3)
+        z3 = 0.5 + np.random.normal(0, 0.35, n3)
+
+        synthetic = np.vstack((np.column_stack((x1, y1, z1)), np.column_stack((x2, y2, z2)),
+                               np.column_stack((x3, y3, z3))))
+        data_ref = np.concatenate([np.full(n1, 0), np.full(n2, 1), np.full(n3, 2)])
+        return [synthetic, data_ref, nClusters, f'D10 with shape {level} (3D)']
 
     raise ValueError(f'Unknown synthetic dataset: {id}')
 
