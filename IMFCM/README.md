@@ -193,7 +193,7 @@ Outputs in `results/synthetic/weights/`:
 | `spearman_ari_0.8.csv` | Mean correlations on the replications in which each algorithm attained ARI >= 0.8 |
 | `summary.csv` | The values of the tables without rounding, with the Holm-adjusted p-values |
 
-Test symbols as in step A. The direction of a significant difference is given by the medians, or by the means when the medians tie, because the correlations take few distinct values.
+Test symbols as in step A. The direction of a significant difference is given by the medians, or by the means when the medians tie, because the correlations take few distinct values. The step takes about 4 minutes on 24 cores.
 
 ## Experiments on real-world datasets
 
