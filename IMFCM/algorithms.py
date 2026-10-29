@@ -4,7 +4,7 @@ import numpy as np
 ALGORITHMS = ['FCM', 'GK', 'FCM-S', 'FCM-D', 'FCM-WD', 'MFCM', 'FCM-MFCM', 'IMFCM']
 
 
-def execute(nRep, dataset, centersAll, method, parM=2):
+def execute(nRep, dataset, centersAll, method, parM=2, q=None):
     Jmin = 2147483647
     best_resp = 0
 
@@ -26,7 +26,7 @@ def execute(nRep, dataset, centersAll, method, parM=2):
         elif method == 'FCM-MFCM':
             resp = FCM_MFCM(dataset, centers, parM, 0.5)
         elif method == 'IMFCM':
-            resp = IMFCM(dataset, centers, parM)
+            resp = IMFCM(dataset, centers, parM, q)
         else:
             raise ValueError(f'Unknown method: {method}')
 
@@ -64,7 +64,7 @@ def FCM(data, centers, parM):
         Ubefore = U
 
     L = getPartition(Ubefore)
-    return [J, L, Ubefore, count]
+    return [J, L, Ubefore, count, np.ones(P.shape)]
 
 
 def initializePrototypes(data, centers):
@@ -130,7 +130,17 @@ def GK(data, centers, parM, max_iter=100, tol=1e-6):
         U, J = U_new, J_new
 
     L = np.argmax(U, axis=1)
-    return [J, L, U, count]
+    return [J, L, U, count, gk_weights(M)]
+
+
+def gk_weights(M):
+    # diagonal of the norm-inducing matrix det(F)^(1/p) F^-1 of each cluster, as in update_distances_mahalanobis
+    p = M[0].shape[0]
+    rows = []
+    for Mk in M:
+        matrix = (Mk + Mk.T) / 2.0 + 1e-8 * np.eye(p)
+        rows.append(np.diag(np.linalg.pinv(matrix)) * np.linalg.det(matrix) ** (1 / p))
+    return np.array(rows)
 
 
 def initialize_membership_gk(nObj, nProt):
@@ -205,7 +215,7 @@ def FCM_S(data, centers, parM):
         Ubefore = U
 
     L = get_partition(Ubefore)
-    return [J, L, Ubefore, count]
+    return [J, L, Ubefore, count, np.tile(W, (len(centers), 1))]
 
 
 def update_prototypes_fcm_s(data, memberships, parM):
@@ -267,7 +277,7 @@ def FCM_D(data, centers, parM):
         Ubefore = U
 
     L = get_partition(Ubefore)
-    return [J, L, Ubefore, count]
+    return [J, L, Ubefore, count, W]
 
 
 def update_prototypes_fcm_d(data, memberships, parM):
@@ -332,7 +342,7 @@ def FCM_WD(data, centers, parM):
         Ubefore = U
 
     L = get_partition(Ubefore)
-    return [J, L, Ubefore, count]
+    return [J, L, Ubefore, count, W2]
 
 
 def weighted_distances_fcm_wd(data, prototypes, weight2):
@@ -408,7 +418,7 @@ def MFCM(data, centers, parM):
     M = np.ones((len(centers), data.shape[1]))
     memb = aggregate_matrix(Ubefore, M)
     L = get_partition(memb)
-    return [J, L, memb, count]
+    return [J, L, memb, count, compute_aij(Ubefore)]
 
 
 def update_prototypes_mfcm(data, memberships, parM):
@@ -481,7 +491,7 @@ def FCM_MFCM(data, centers, parM, eta):
         Ubefore = U
     memb = np.sum(np.stack(Ubefore), axis=0)
     L = get_partition(memb)
-    return [J, L, memb, count]
+    return [J, L, memb, count, compute_aij(Ubefore)]
 
 
 def update_distances_fcm_mfcm(data, prototypes):
@@ -531,7 +541,7 @@ def update_criterion_fcm_mfcm(memberships, distances, parM, eta):
     return np.sum(delta * Dstack)
 
 
-def IMFCM(data, centers, parM):
+def IMFCM(data, centers, parM, q=None):
     maxIteration = 100
     J = np.iinfo(np.int32).max
     count = 0
@@ -544,7 +554,7 @@ def IMFCM(data, centers, parM):
         count += 1
         D = update_distances(data, P, A)
         U = update_membership(D, parM)
-        A = compute_aij(U)
+        A = compute_aij(U, q)
         P = update_prototypes(data, U, A, parM)
         Jbefore = J
         J = update_criterion(U, D, parM)
@@ -586,9 +596,11 @@ def update_distances(data, prototypes, A):
     return D
 
 
-def compute_aij(memberships):
+def compute_aij(memberships, q=None):
+    # q = 2/(p-1) by default; a fixed q is used only in the diagnostic of the irrelevant-variable experiment
     nVar = len(memberships)
-    q = 2.0 / (nVar - 1.0)
+    if q is None:
+        q = 2.0 / (nVar - 1.0)
     Ustack = np.stack(memberships) ** q
     CS = Ustack.sum(axis=1)
     total = CS.sum(axis=0)
