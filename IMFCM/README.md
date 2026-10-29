@@ -276,7 +276,7 @@ The subtypes and the IHC status are used only after the fit. Outputs in `results
 
 * **Seeds.** Every task (one algorithm on one synthetic or UCI dataset, or the whole sweep of `m` on one synthetic dataset) starts with `numpy.random.seed(42)` and `random.seed(42)`. Synthetic samples use the `numpy` generator; initial prototypes are drawn with `random.sample(range(1, n), c)`. GK also draws its initial memberships from the `numpy` generator, so its synthetic samples differ from those of the other algorithms, and the Monte Carlo replications are not paired across algorithms. The UCI datasets are fixed, so all algorithms draw the same initial prototypes. The application uses `numpy.random.default_rng(42)` (bootstrap resample `b` uses seed `42 + b`).
 * **Repetitions.** Synthetic: 100 replications x 100 initializations. UCI: 200 initializations. Application: 100 initializations for the final fits, 20 for each bootstrap fit, 30 bootstrap resamples for `m` and 200 for the stability analysis.
-* **Stopping.** `|J(t) - J(t+1)| < 1e-4` or 100 iterations, except FCM-S and GK, whose implementations use `1e-6`.
+* **Stopping.** `|J(t) - J(t+1)| < 1e-4` or 100 iterations.
 * **NMI.** `sklearn.metrics.normalized_mutual_info_score` with its default arithmetic-mean normalization, as in all published results.
 * **Standard deviations.** Sample standard deviations (`n - 1` denominator). The published tables of the recommendation of `m` and the IMFCM column of the synthetic performance tables used the population standard deviation, which is 0.5% smaller (for example 0.0582 instead of 0.0585).
 * **Threads.** BLAS libraries are limited to one thread per process.
