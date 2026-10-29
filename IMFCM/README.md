@@ -43,7 +43,7 @@ Every function receives the data matrix, the indices of the objects used as init
 | FCM-WD | The variable weights of each cluster (`W2`) |
 | MFCM, FCM-MFCM | `compute_aij` applied to their multivariate memberships (same formula as IMFCM, without feedback into the dissimilarity) |
 
-`IMFCM` returns `[J, labels, memberships, iterations, u_kij, prototypes, a_ij]`: the multivariate memberships `u_kij` (one `n x c` matrix per variable), the prototypes and the weights `a_ij`, which are the inputs of the interpretation indices. Its optional argument `q` replaces the exponent `q = 2/(p-1)` of `compute_aij`; it is used only in the diagnostic of experiment E.
+`IMFCM` returns `[J, labels, memberships, iterations, u_kij, prototypes, a_ij]`: the multivariate memberships `u_kij` (one `n x c` matrix per variable), the prototypes and the weights `a_ij`, which are the inputs of the interpretation indices.
 
 The methodological contributions shared by the experiments and the application are also in `algorithms.py`:
 
@@ -181,27 +181,19 @@ Compares the variable weights of the algorithms (table in the section *Algorithm
 * **homogeneity** of variable `j` in class `i`, `h_ij = Var(X_j | class i) / Var(X_j)`;
 * **necessity**, `nu_ij`, the decrease of the area under the ROC curve of class `i` against the other classes when variable `j` is removed from a gradient-boosting classifier (`HistGradientBoostingClassifier`, `random_state=0`) trained on one sample of the generator and evaluated on another (500 draws of the dataset each, seeds 7 and 8).
 
-The eight algorithms are run with `m = 2` on D1-D10 with the Monte Carlo protocol of step A, which reproduces its replications. In each replication the clusters of the best solution are matched to the classes by the Hungarian method, the weights are normalized to sum one in each cluster, and the Spearman correlation between the weights and `nu_ij`, and between the weights and `-h_ij`, is computed over all classes and variables. With `p = 2`, the weights of FCM-MFCM are all equal and their correlation is set to zero.
-
-The same runs are repeated with one irrelevant variable appended to each replication: the same `N(0, s^2)` in all classes, drawn from a separate generator (`numpy.random.default_rng([42, replication])`), so that the original variables and the initializations do not change. Two conditions:
-* `compact`: `s` is half the smallest within-class standard deviation of the original variables;
-* `dispersed`: `s` is their largest marginal standard deviation.
-
-Both standard deviations are estimated from 3000 draws of each dataset (seed 2024). A diagnostic repeats IMFCM on the first 10 replications of each condition with the exponent `q` of the original number of variables.
+The seven algorithms with weights are run with `m = 2` on D1-D10 with the Monte Carlo protocol of step A, which reproduces its replications. In each replication the clusters of the best solution are matched to the classes by the Hungarian method, the weights are normalized to sum one in each cluster, and the Spearman correlation between the weights and `nu_ij`, and between the weights and `-h_ij`, is computed over all classes and variables. With `p = 2`, the weights of FCM-MFCM are all equal and their correlation is set to zero.
 
 Outputs in `results/synthetic/weights/`:
 
 | File | Paper |
 |---|---|
-| `truth/<id>.csv` | AUC of the full classifier, `h_ij` (`S`), `nu_ij` (`N`) and the two noise standard deviations |
-| `none/<id>/<algorithm>.csv`, `compact/...`, `dispersed/...` | ARI, NMI, FR, `J` and the matched normalized weights `w_ij` of each replication; with noise, also `NW` (mean weight of the irrelevant variable) and `TOPN` (share of clusters in which it has the largest weight) |
-| `spearman_necessity.csv`, `spearman_homogeneity.csv` | Tables of the correlations: mean (standard deviation), result of the test against IMFCM, means of D1-D4, D5-D10 and D1-D10, and W/T/L |
+| `truth/<id>.csv` | AUC of the full classifier, `h_ij` (`S`) and `nu_ij` (`N`) of each class and variable |
+| `<id>/<algorithm>.csv` | ARI, NMI, FR, `J` and the matched normalized weights `w_ij` of each replication |
+| `spearman_necessity.csv`, `spearman_homogeneity.csv` | Tables of the correlations with necessity and homogeneity: mean (standard deviation), result of the test against IMFCM, means of D1-D4, D5-D10 and D1-D10, and W/T/L |
 | `spearman_ari_0.8.csv` | Mean correlations on the replications in which each algorithm attained ARI >= 0.8 |
-| `noise_<condition>_nw.csv`, `noise_<condition>_ari.csv`, `noise_<condition>_topn.csv` | Weight of the irrelevant variable (+ = IMFCM gives it less weight), ARI with the irrelevant variable, and `TOPN` |
-| `noise_qfixed.csv` | Mean ARI and `NW` of IMFCM with `q = 2/(p-1)` and with the `q` of the original `p` (10 replications) |
 | `summary.csv` | The values of the tables without rounding, with the Holm-adjusted p-values |
 
-Test symbols as in step A. The direction of a significant difference is given by the medians, or by the means when the medians tie, because the correlations take few distinct values. The step takes about 16 minutes on 24 cores.
+Test symbols as in step A. The direction of a significant difference is given by the medians, or by the means when the medians tie, because the correlations take few distinct values.
 
 ## Experiments on real-world datasets
 

@@ -41,10 +41,8 @@ ALGORITHM_STYLE = {
 SHAPE_TEX = [r'$\mathcal{N}$', '5', '2', '1', '0.5', '0.2']
 SHAPE_GRAYS = ['#b0afa8', '#98978f', '#7f7e78', '#66655f', '#4a4946', '#0b0b0b']
 
-# fidelity of the estimated relevance: FCM has no variable weights; irrelevant variable appended in two conditions
+# fidelity of the estimated relevance (FCM has no variable weights)
 WEIGHTED = ['GK', 'FCM-D', 'FCM-S', 'MFCM', 'FCM-MFCM', 'FCM-WD', 'IMFCM']
-NOISE = ['compact', 'dispersed']
-MC_DIAG = 10
 WEIGHTS = RESULTS / 'weights'
 
 
@@ -229,20 +227,18 @@ def run_truth(indexData):
     full = class_auc(X_train, y_train, X_test, y_test, list(range(p)))
     N = np.column_stack([full - class_auc(X_train, y_train, X_test, y_test, [h for h in range(p) if h != j])
                          for j in range(p)])
-    X, ref = generator_sample(indexData, 3000, 2024)  # scale of the irrelevant variable
-    within = np.array([X[ref == k].std(axis=0) for k in np.unique(ref)])
     path = WEIGHTS / 'truth' / f'{indexData}.csv'
     path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({'Class': np.arange(1, c + 1), 'AUC': full,
-                  **{f'S{j + 1}': S[:, j] for j in range(p)}, **{f'N{j + 1}': N[:, j] for j in range(p)},
-                  'compact_sd': 0.5 * within.min(), 'dispersed_sd': X.std(axis=0).max()}).to_csv(path, index=False)
+                  **{f'S{j + 1}': S[:, j] for j in range(p)}, **{f'N{j + 1}': N[:, j] for j in range(p)}}) \
+        .to_csv(path, index=False)
     return f'relevance of {indexData}', time.time() - start
 
 
 def load_truth(indexData):
     t = pd.read_csv(WEIGHTS / 'truth' / f'{indexData}.csv')
     p = sum(col.startswith('S') for col in t.columns)
-    return t[[f'S{j + 1}' for j in range(p)]].to_numpy(), t[[f'N{j + 1}' for j in range(p)]].to_numpy(), t.iloc[0]
+    return t[[f'S{j + 1}' for j in range(p)]].to_numpy(), t[[f'N{j + 1}' for j in range(p)]].to_numpy()
 
 
 def weights_of(best, method):
@@ -261,66 +257,30 @@ def matched_weights(labels, ref, W):
     return W / W.sum(axis=1, keepdims=True)
 
 
-def noisy(dataset, s, i):
-    # irrelevant variable: the same N(0, s^2) in all classes, drawn from a separate generator so that the original
-    # variables and the initial prototypes are those of the performance experiment
-    return np.column_stack([dataset, np.random.default_rng([SEED, i]).normal(0.0, s, len(dataset))])
-
-
 def run_weights(task):
-    method, indexData, condition = task
+    method, indexData = task
     start = time.time()
-    s = load_truth(indexData)[2][f'{condition}_sd'] if condition != 'none' else None
     np.random.seed(SEED)
     random.seed(SEED)
     rows = []
     for i in range(MC):
         dataset, ref, nClusters, dataName = synthetic_dataset(indexData)
-        if s is not None:
-            dataset = noisy(dataset, s, i)
         centersMC = np.zeros((NREP, nClusters))
         for c in range(NREP):
             centersMC[c] = random.sample(range(1, len(dataset)), nClusters)
         best = execute(NREP, dataset, centersMC, method, 2)
         W = matched_weights(np.argmax(np.asarray(best[2]), axis=1), ref, weights_of(best, method))
-        top = np.isclose(W, W.max(axis=1, keepdims=True), rtol=1e-9, atol=0)
-        noise = [W[:, -1].mean(), np.mean(top[:, -1] / top.sum(axis=1))] if s is not None else []
-        rows.append(evaluate(best[1], ref, best[2]) + [best[0]] + noise + list(W.ravel()))
-    cols = METRICS + ['J'] + (['NW', 'TOPN'] if s is not None else []) + \
-        [f'w{i + 1}{j + 1}' for i in range(W.shape[0]) for j in range(W.shape[1])]
-    path = WEIGHTS / condition / indexData / f'{method}.csv'
+        rows.append(evaluate(best[1], ref, best[2]) + [best[0]] + list(W.ravel()))
+    cols = METRICS + ['J'] + [f'w{i + 1}{j + 1}' for i in range(W.shape[0]) for j in range(W.shape[1])]
+    path = WEIGHTS / indexData / f'{method}.csv'
     path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows, columns=cols).to_csv(path, index=False)
-    return f'{method} on {indexData} ({condition})', time.time() - start
-
-
-def run_qfixed(task):
-    # diagnostic: IMFCM with the exponent q of the original number of variables after appending the irrelevant one
-    indexData, condition = task
-    start = time.time()
-    s = load_truth(indexData)[2][f'{condition}_sd']
-    np.random.seed(SEED)
-    random.seed(SEED)
-    rows = []
-    for i in range(MC_DIAG):
-        dataset, ref, nClusters, dataName = synthetic_dataset(indexData)
-        q = 2.0 / (dataset.shape[1] - 1.0)
-        dataset = noisy(dataset, s, i)
-        centersMC = np.zeros((NREP, nClusters))
-        for c in range(NREP):
-            centersMC[c] = random.sample(range(1, len(dataset)), nClusters)
-        best = execute(NREP, dataset, centersMC, 'IMFCM', 2, q)
-        W = matched_weights(np.argmax(np.asarray(best[2]), axis=1), ref, weights_of(best, 'IMFCM'))
-        rows.append([evaluate(best[1], ref, best[2])[0], W[:, -1].mean()])
-    path = WEIGHTS / 'qfixed' / f'{condition}_{indexData}.csv'
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows, columns=['ARI', 'NW']).to_csv(path, index=False)
-    return f'IMFCM with fixed q on {indexData} ({condition})', time.time() - start
+    return f'{method} on {indexData}', time.time() - start
 
 
 def relevance_correlations(indexData, method):
-    S, N, _ = load_truth(indexData)
-    df = pd.read_csv(WEIGHTS / 'none' / indexData / f'{method}.csv')
+    S, N = load_truth(indexData)
+    df = pd.read_csv(WEIGHTS / indexData / f'{method}.csv')
     W = df[[f'w{i + 1}{j + 1}' for i in range(S.shape[0]) for j in range(S.shape[1])]].to_numpy()
     # all-equal weights (FCM-MFCM with p = 2) carry no order of the variables: correlation set to zero
     nec = [0.0 if np.ptp(w) == 0 else spearmanr(w, N.ravel())[0] for w in W]
@@ -328,23 +288,22 @@ def relevance_correlations(indexData, method):
     return pd.DataFrame({'necessity': nec, 'homogeneity': hom, 'ARI': df.ARI})
 
 
-def relevance_tests(reference, others, lower_better=False):
+def relevance_tests(reference, others):
     # rank-sum tests of IMFCM against each competitor, Holm adjustment; the direction is given by the medians, or by
     # the means when the medians tie (the correlations take few distinct values)
     p, sign = {}, {}
     for name, x in others.items():
         p[name] = ranksums(reference, x).pvalue
-        s = np.sign(np.median(reference) - np.median(x)) or np.sign(np.mean(reference) - np.mean(x))
-        sign[name] = -s if lower_better else s
+        sign[name] = np.sign(np.median(reference) - np.median(x)) or np.sign(np.mean(reference) - np.mean(x))
     p_holm = holm(p)
     return {name: (p_holm[name], '~' if p_holm[name] >= ALPHA else ('+' if sign[name] > 0 else '-')) for name in others}
 
 
-def relevance_table(values, algorithms, groups=(), lower_better=False):
+def relevance_table(values, algorithms, groups):
     rows, records = [], []
     wtl = {a: {'+': 0, '~': 0, '-': 0} for a in algorithms[:-1]}
     for d in SYNTHETIC:
-        res = relevance_tests(values[(d, 'IMFCM')], {a: values[(d, a)] for a in algorithms[:-1]}, lower_better)
+        res = relevance_tests(values[(d, 'IMFCM')], {a: values[(d, a)] for a in algorithms[:-1]})
         row = {'Dataset': d}
         for a in algorithms:
             x = pd.Series(values[(d, a)])
@@ -374,23 +333,6 @@ def weights_tables():
     pd.DataFrame([{'Dataset': d, 'Algorithm': a, 'Replications': int((v.ARI >= 0.8).sum()),
                    'necessity': v[v.ARI >= 0.8].necessity.mean(), 'homogeneity': v[v.ARI >= 0.8].homogeneity.mean()}
                   for (d, a), v in corr.items()]).to_csv(WEIGHTS / 'spearman_ari_0.8.csv', index=False)
-
-    diagnostic = []
-    for condition in NOISE:
-        runs = {(d, a): pd.read_csv(WEIGHTS / condition / d / f'{a}.csv') for d in SYNTHETIC for a in ORDER}
-        for col, lower_better in [('NW', True), ('ARI', False)]:
-            table, records = relevance_table({k: v[col].to_numpy() for k, v in runs.items()}, ORDER, (), lower_better)
-            table.to_csv(WEIGHTS / f'noise_{condition}_{col.lower()}.csv', index=False)
-            summary += [{'Table': f'{condition} {col}', **r} for r in records]
-        pd.DataFrame({'Dataset': SYNTHETIC, **{a: [runs[(d, a)].TOPN.mean() for d in SYNTHETIC] for a in ORDER}}) \
-            .to_csv(WEIGHTS / f'noise_{condition}_topn.csv', index=False)
-        for d in SYNTHETIC:
-            base = runs[(d, 'IMFCM')].head(MC_DIAG)
-            fixed = pd.read_csv(WEIGHTS / 'qfixed' / f'{condition}_{d}.csv')
-            diagnostic.append({'Condition': condition, 'Dataset': d,
-                               'ARI q=2/(p-1)': base.ARI.mean(), 'NW q=2/(p-1)': base.NW.mean(),
-                               'ARI q of original p': fixed.ARI.mean(), 'NW q of original p': fixed.NW.mean()})
-    pd.DataFrame(diagnostic).to_csv(WEIGHTS / 'noise_qfixed.csv', index=False)
     pd.DataFrame(summary).to_csv(WEIGHTS / 'summary.csv', index=False)
 
 
@@ -609,8 +551,7 @@ if __name__ == '__main__':
             plot_shape()
         elif step == 'weights':
             run_pool(run_truth, SYNTHETIC)
-            run_pool(run_weights, [(a, d, cond) for cond in ['none'] + NOISE for d in SYNTHETIC for a in ORDER])
-            run_pool(run_qfixed, [(d, cond) for cond in NOISE for d in SYNTHETIC])
+            run_pool(run_weights, [(a, d) for d in SYNTHETIC for a in WEIGHTED])
             weights_tables()
         else:
             raise SystemExit(f'Unknown step: {step}. '

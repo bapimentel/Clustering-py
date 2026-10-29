@@ -4,7 +4,7 @@ import numpy as np
 ALGORITHMS = ['FCM', 'GK', 'FCM-S', 'FCM-D', 'FCM-WD', 'MFCM', 'FCM-MFCM', 'IMFCM']
 
 
-def execute(nRep, dataset, centersAll, method, parM=2, q=None):
+def execute(nRep, dataset, centersAll, method, parM=2):
     Jmin = 2147483647
     best_resp = 0
 
@@ -26,7 +26,7 @@ def execute(nRep, dataset, centersAll, method, parM=2, q=None):
         elif method == 'FCM-MFCM':
             resp = FCM_MFCM(dataset, centers, parM, 0.5)
         elif method == 'IMFCM':
-            resp = IMFCM(dataset, centers, parM, q)
+            resp = IMFCM(dataset, centers, parM)
         else:
             raise ValueError(f'Unknown method: {method}')
 
@@ -541,7 +541,7 @@ def update_criterion_fcm_mfcm(memberships, distances, parM, eta):
     return np.sum(delta * Dstack)
 
 
-def IMFCM(data, centers, parM, q=None):
+def IMFCM(data, centers, parM):
     maxIteration = 100
     J = np.iinfo(np.int32).max
     count = 0
@@ -554,7 +554,7 @@ def IMFCM(data, centers, parM, q=None):
         count += 1
         D = update_distances(data, P, A)
         U = update_membership(D, parM)
-        A = compute_aij(U, q)
+        A = compute_aij(U)
         P = update_prototypes(data, U, A, parM)
         Jbefore = J
         J = update_criterion(U, D, parM)
@@ -596,11 +596,9 @@ def update_distances(data, prototypes, A):
     return D
 
 
-def compute_aij(memberships, q=None):
-    # q = 2/(p-1) by default; a fixed q is used only in the diagnostic of the irrelevant-variable experiment
+def compute_aij(memberships):
     nVar = len(memberships)
-    if q is None:
-        q = 2.0 / (nVar - 1.0)
+    q = 2.0 / (nVar - 1.0)
     Ustack = np.stack(memberships) ** q
     CS = Ustack.sum(axis=1)
     total = CS.sum(axis=0)
