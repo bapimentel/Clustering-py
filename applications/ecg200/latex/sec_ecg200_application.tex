@@ -1,0 +1,75 @@
+%% ===================================================================
+%% Application to electrocardiogram data (ECG200).
+%% Requires the macros \COR and \CTR defined in main.tex, the figures
+%% fig_ecg200_pca.pdf, fig_ecg200_interpretation.pdf and
+%% fig_ecg200_m_memberships.pdf, and the BibTeX entries in ecg200_refs.bib.
+%% ===================================================================
+\section{Application to Electrocardiogram Data}
+\label{sec:ecg_application}
+
+The electrocardiogram (ECG) records the electrical activity of the heart, and myocardial infarction (MI) alters both ventricular depolarization and repolarization, which changes the shape of the heartbeat~\cite{thygesen2018fourth}. This section applies IMFCM to single heartbeats in order to examine whether its partition, weights and contributions can be read in terms of the parts of the beat that distinguish infarction from normal activity. Unlike the gene panel of Section~\ref{subsec:application}, the variables are not chosen \emph{a priori}: they are principal components of the waveform, so the analysis first identifies which samples of the beat each component represents.
+
+\subsection{Setup}\label{subsec:ecg_setup}
+
+\noindent\textbf{Data and preprocessing.} We used the ECG200 dataset~\cite{olszewski2001generalized} of the UCR time series archive~\cite{dau2019ucr}, with the training and test partitions merged: 200 heartbeats, 133 normal and 67 from patients with MI, each described by its amplitude at 96 time samples, indexed by $\tau=1,\ldots,96$. As for the real datasets of Section~\ref{subsubsec:real_data}, each sample was standardized and the first five principal components (PC1 to PC5) were retained~\cite{jolliffe2016pca}; they explain $79.0\%$ of the variance ($33.3\%$, $20.0\%$, $15.0\%$, $5.6\%$ and $5.0\%$). The class labels were used only after the fit.
+
+\noindent\textbf{Number of clusters and fuzzifier.} The number of clusters was set to the number of classes ($c=2$), and the fuzzifier to the default value $m=2.0$. The third-order rule of Section~\ref{subsubsec:recommending_m}, with $\bar{J}$ averaged over 30 bootstrap resamples as in Section~\ref{subsec:application}, selected $m=1.3$ (Fig.~\ref{fig:ecg_m}a). At this value, as with the four-gene panel of Section~\ref{subsec:application}, the partition was nearly crisp (median largest membership degree of $0.999$), the weights concentrated on a single component (largest weight of $0.92$), and the agreement with the classes vanished (ARI of $-0.009$). This behavior extends to every $m\leq1.7$, whereas for $m\geq2.0$ the partition is stable (Fig.~\ref{fig:ecg_m}b); the default value was therefore adopted.
+
+\noindent\textbf{Competitors.} IMFCM was compared with the competitors of Section~\ref{subsubsec:protocol}, with $m=2.0$ and 200 executions from random initializations, retaining the one with the lowest objective function. Since a single partition is obtained per algorithm, the differences were assessed by 200 bootstrap resamples of the heartbeats, with the principal components fixed and 20 initializations per resample~\cite{efron1993introduction}.
+
+\noindent\textbf{Interpretation and its validation.} The clusters were matched to the classes by the Hungarian algorithm~\cite{kuhn1955hungarian} and interpreted with $a_{ij}$ (Eq.~\eqref{aij_imfcm}), $\COR(i,j)$ and $\CTR(i,j)$ (Section~\ref{sec:interpretation}). Following Section~\ref{subsec:application}, the weights were compared, by Spearman rank correlation~\cite{spearman1904proof}, with the homogeneity of each component within each class (1/SD), and the contributions with the absolute Cohen's $d$ between the classes~\cite{cohen1988statistical}. The same bootstrap resamples provide 95\% percentile confidence intervals of the indices, the stability of the clusters (mean Jaccard similarity between each cluster and its counterpart) and the stability of the most and least relevant components.
+
+\subsection{Results}\label{subsec:ecg_results}
+
+\noindent\textbf{Principal components.} Fig.~\ref{fig:ecg_pca}a places each sample of the beat according to its correlations with PC1 and PC2, and Fig.~\ref{fig:ecg_pca}b gives the contribution of each sample to these components. PC1 contrasts the samples $\tau=36$ to $56$, with correlations above $0.5$ (up to $0.96$ at $\tau=42$), with the samples $\tau=14$ to $27$ and $79$ to $89$, with correlations below $-0.5$. PC2 is dominated by the samples $\tau=28$ to $37$ (down to $-0.91$ at $\tau=32$), in opposition to $\tau=55$ to $65$ and $74$ to $78$. PC3 contrasts the beginning of the beat ($\tau=2$ to $13$) with $\tau=64$ to $72$. The two classes differ mainly in two regions, $\tau=25$ to $34$ and $\tau=41$ to $57$ ($|d|>0.8$, with a maximum of $1.53$ at $\tau=29$): the second region is represented by PC1 and the first by PC2. Accordingly, the classes are separated along both components, with $|d|$ of $1.07$ on PC1 and $1.09$ on PC2, against at most $0.13$ on PC3 to PC5 (Fig.~\ref{fig:ecg_pca}c).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_ecg200_pca.pdf}
+\caption{Principal components of ECG200. (a) Correlation of each sample $\tau$ with PC1 and PC2; consecutive samples are joined, arrows mark selected samples, and red points mark the samples at which the classes differ most ($|d|>0.8$). (b) Contribution of each sample to PC1 (upwards) and PC2 (downwards), with $|d|$ between the classes at each sample (line). (c) Heartbeats in the PC1-PC2 plane: marker shape gives the class, color the IMFCM cluster (red: MI cluster; blue: normal cluster), hollow markers the misassigned beats, and stars the prototypes.}
+\label{fig:ecg_pca}
+\end{figure*}
+
+\noindent\textbf{Partitions.} Table~\ref{tab:ecg_comparison} reports the agreement of each algorithm with the classes. The cluster matched to MI contains 42 MI and 20 normal beats, and the cluster matched to normal activity 25 MI and 113 normal beats. IMFCM attains the highest ARI and OA, and FCM-S the highest NMI, AA, kappa and Dice, but the differences among IMFCM, FCM and FCM-S are within the sampling variability: over the bootstrap resamples, the mean difference in ARI between IMFCM and FCM was $-0.001$ (95\% interval from $-0.036$ to $0.031$), and between IMFCM and FCM-S $0.015$ (from $-0.068$ to $0.112$), and IMFCM attained the highest ARI in only 10\% of the resamples. In MAE, which evaluates the membership degrees, IMFCM was slightly but consistently worse than FCM (difference of $0.006$, from $0.003$ to $0.009$) and better than FCM-S and FCM-D. GK and MFCM obtained the lowest agreement.
+
+\begin{table}[!t]
+\centering
+\caption{Agreement of the partitions with the classes on ECG200 ($m=2.0$; 200 initializations). The best value in each column is in bold; lower MAE is better.}
+\label{tab:ecg_comparison}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Algorithm & ARI & NMI & OA & AA & kappa & Dice & MAE & FR \\
+\midrule
+FCM & 0.277 & 0.175 & 0.770 & 0.731 & 0.472 & 0.736 & \textbf{0.295} & \textbf{0.596} \\
+GK & 0.195 & 0.129 & 0.725 & 0.712 & 0.407 & 0.703 & 0.305 & 0.592 \\
+FCM-S & 0.282 & \textbf{0.188} & 0.770 & \textbf{0.749} & \textbf{0.491} & \textbf{0.746} & 0.333 & 0.580 \\
+FCM-D & 0.234 & 0.142 & 0.750 & 0.708 & 0.426 & 0.713 & 0.329 & 0.590 \\
+MFCM & 0.013 & 0.005 & 0.575 & 0.543 & 0.083 & 0.540 & 0.423 & 0.526 \\
+IMFCM & \textbf{0.289} & 0.185 & \textbf{0.775} & 0.738 & 0.485 & 0.743 & 0.301 & 0.595 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Interpretation.} The partition explains $30.0\%$ of the overall dispersion ($R=0.300$), and the decomposition $T=J+B$ of Proposition~\ref{prop_inter} held to a relative error below $10^{-15}$. The separation is driven by PC1: it accounts for $94.6\%$ of the between-cluster dispersion ($\CTR(j)$) and for $95.1\%$ and $93.1\%$ of the separation of the MI and normal clusters ($\CTR(i,j)$; Fig.~\ref{fig:ecg_interp}b), and it was the most contributive component in all bootstrap resamples. The MI cluster holds $73.4\%$ of the between-cluster dispersion ($B(i)$) and explains $47.2\%$ of the dispersion of PC1 ($\COR(i,j)$), against $16.7\%$ for the normal cluster. In the time domain (Fig.~\ref{fig:ecg_interp}c), the prototypes reproduce the class means, and the prototype of the MI cluster differs from that of the normal cluster mainly by its slower return after the trough, that is, in the samples $\tau=36$ to $56$ represented by PC1. The weights vary within a narrow range, from $0.163$ to $0.226$ (Fig.~\ref{fig:ecg_interp}a). In the MI cluster, PC1 received the smallest weight in all resamples ($0.163$; 95\% interval from $0.159$ to $0.169$), which agrees with PC1 being the least homogeneous component of the MI class (1/SD of $0.15$, against $0.19$ to $0.40$ for the others); in the normal cluster, the smallest weight was that of PC3 in 62\% of the resamples. Thus, as in Section~\ref{subsec:application}, $\CTR$ identifies the component that defines the clusters, and $a_{ij}$ indicates how uniform each component is within them.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_ecg200_interpretation.pdf}
+\caption{Interpretation of the IMFCM clusters on ECG200 ($m=2.0$), matched to the classes. (a) Feature weights $a_{ij}$ with 95\% bootstrap intervals; the dotted line marks $1/p=0.2$. (b) Contributions $\CTR(i,j)$ with 95\% bootstrap intervals, and $|d|$ between the classes on each component (diamonds). (c) Prototypes mapped back to the time domain (dashed) and class means (solid), with $|d|$ between the classes at each sample (shaded, right axis).}
+\label{fig:ecg_interp}
+\end{figure*}
+
+\noindent\textbf{Coherence and robustness.} The contributions followed the effect sizes (Spearman correlation of $0.89$ over all cluster-component pairs; $0.90$ in each cluster), and the weights followed the homogeneity of the components within the classes ($0.64$; $0.90$ in the MI cluster and $0.70$ in the normal cluster). The rank correlation, however, conceals one discrepancy: PC2 separates the classes as much as PC1 ($|d|$ of $1.09$ and $1.07$) but contributes only $3.0\%$ and $4.2\%$ to the separation of the clusters. The partition therefore uses the difference in the return after the trough (PC1) and leaves unused the difference in the trough itself (PC2), which limits the agreement with the classes for all algorithms in Table~\ref{tab:ecg_comparison}. The clusters were stable: the mean Jaccard similarity between each cluster and its counterpart in the bootstrap resamples was $0.96$ (MI) and $0.98$ (normal), and the median ARI between the bootstrap and the original partitions was $0.965$. For $m$ between $2.0$ and $3.0$, the ARI ranged from $0.289$ to $0.313$, and the ordering of the indices was preserved (rank correlation with the solution for $m=2.0$ of at least $0.976$ for $a_{ij}$ and of $1.00$ for $\CTR(i,j)$).
+
+\noindent\textbf{Membership degrees.} The 45 beats assigned to the cluster of the other class (25 MI beats in the normal cluster and 20 normal beats in the MI cluster) had lower largest membership degrees than the remaining 155 (medians of $0.72$ and $0.87$; Fig.~\ref{fig:ecg_m}c); the difference was significant by the one-sided Mann--Whitney test~\cite{mann1947test} ($p=3.0\times10^{-6}$), with an AUC of $0.72$~\cite{hanley1982meaning}. These beats are not closer to the boundary between the clusters along PC1 (median distances to the midpoint of the prototypes of $5.10$ and $5.36$; $p=0.48$); instead, they lie on the side of PC2 of their own class (Fig.~\ref{fig:ecg_pca}c): the MI beats in the normal cluster have a median PC2 score of $-5.71$, against $2.40$ for the normal beats of that cluster, and the normal beats in the MI cluster a median of $2.18$, against $-0.57$ for the MI beats of that cluster. The membership degrees thus flag the beats whose position in the trough (PC2) contradicts their assignment based on the return after the trough (PC1).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_ecg200_m_memberships.pdf}
+\caption{Fuzzifier and membership degrees on ECG200. (a) Mean objective function $\bar{J}$ over 30 bootstrap resamples (left axis) and its third derivative (right axis); the dotted line marks the value selected by the third-order rule. (b) ARI of IMFCM (left axis) and largest feature weight (right axis) as functions of $m$, with 50 initializations per value. (c) Largest membership degree of the beats whose cluster agrees (concordant) or disagrees (discordant) with their class, for $m=2.0$.}
+\label{fig:ecg_m}
+\end{figure*}
+
+\noindent\textbf{Limitations.} The application does not show an advantage of IMFCM in agreement with the classes, which is statistically indistinguishable from that of FCM and FCM-S. The third-order rule selected a value of $m$ at which the weights concentrate on a single component and the partition degenerates, so the fuzzifier was set to its default value; the rule detects transitions toward fuzzy, degenerate partitions as $m$ increases, but not the concentration of the weights that occurs for small $m$. The variables are principal components, so the interpretation in terms of the beat relies on the correlations in Fig.~\ref{fig:ecg_pca}. Finally, ECG200 does not specify the lead or the sampling rate, so the regions of the beat identified here cannot be mapped reliably onto the segments of the ECG, such as the ST segment or the T wave, at which MI is expected to act~\cite{thygesen2018fourth}.
