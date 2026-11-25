@@ -875,15 +875,15 @@ def fig_gk_by_hand():
     note(f"c1={c1}, c2={c2}, F1={F1.tolist()}, F2={F2.tolist()}, detF1={np.linalg.det(F1):.4f}, "
          f"detF2={np.linalg.det(F2):.4f}, A1={A1.tolist()}, A2={A2.tolist()}")
     for name, P in (("Q", Q), ("R", R)):
-        e = [((P - c) ** 2).sum() for c in (c1, c2)]
-        g = [(P - c1) @ A1 @ (P - c1), (P - c2) @ A2 @ (P - c2)]
+        e = [round(float(((P - c) ** 2).sum()), 4) for c in (c1, c2)]
+        g = [round(float((P - c1) @ A1 @ (P - c1)), 4), round(float((P - c2) @ A2 @ (P - c2)), 4)]
         note(f"{name}: Euclid d = {e}, u1 = {e[1] / sum(e):.4f}; GK d = {g}, u1 = {g[1] / sum(g):.4f}; "
              f"GK J part = {g[0] * g[1] / sum(g):.4f}")
-    note("distâncias GK dos membros do grupo 1: " + str([(p - c1) @ A1 @ (p - c1) for p in G1]))
+    note("distâncias GK dos membros do grupo 1: " + str([round(float((p - c1) @ A1 @ (p - c1)), 4) for p in G1]))
     rot = np.array([(-2, -2), (2, 2), (-1, 1), (1, -1)], float)
     Fr = rot.T @ rot / 4
     Ar = np.linalg.det(Fr) ** 0.5 * np.linalg.inv(Fr)
-    note(f"exercício: F = {Fr.tolist()}, det = {np.linalg.det(Fr):.4f}, A = {Ar.tolist()}, "
+    note(f"exercício: F = {Fr.tolist()}, det = {np.linalg.det(Fr):.4f}, A = {np.round(Ar, 4).tolist()}, "
          f"d(2,2) = {np.array([2, 2]) @ Ar @ np.array([2, 2]):.4f}, d(-1,1) = {np.array([-1, 1]) @ Ar @ np.array([-1, 1]):.4f}")
     note()
 

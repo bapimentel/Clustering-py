@@ -1064,6 +1064,11 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
   window.__render.push(render);
 })();
 
+// open at the tool named in the link (#fcm, #gk, ...), also when the page is embedded
+const goToHash = () => { const id = decodeURIComponent(location.hash.slice(1)); const el = id && document.getElementById(id); if (el && el.classList.contains("tool")) el.scrollIntoView({ block: "start" }); };
+window.addEventListener("hashchange", goToHash);
+requestAnimationFrame(goToHash);
+
 // redraw canvas maps when the theme changes
 const rerender = () => (window.__render || []).forEach((r) => r());
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rerender);

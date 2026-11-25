@@ -100,10 +100,10 @@ parcelas de J: A=0.0000, B=1.4286, C=0.0000, D=1.7333, E=9.4043, F=13.8462, G=16
 ## Pétalas da Iris, k=3: FCM ARI = 0.851, K-means ARI = 0.886; flores com maior pertinência < 0.6: 7
 ## GK à mão
 c1=[2. 2.], c2=[8. 2.], F1=[[2.0, 0.0], [0.0, 0.5]], F2=[[0.5, 0.0], [0.0, 0.5]], detF1=1.0000, detF2=0.2500, A1=[[0.5, 0.0], [0.0, 2.0]], A2=[[1.0, 0.0], [0.0, 1.0]]
-Q: Euclid d = [np.float64(9.0), np.float64(9.0)], u1 = 0.5000; GK d = [np.float64(4.5), np.float64(9.0)], u1 = 0.6667; GK J part = 3.0000
-R: Euclid d = [np.float64(4.0), np.float64(40.0)], u1 = 0.9091; GK d = [np.float64(8.0), np.float64(40.0)], u1 = 0.8333; GK J part = 6.6667
-distâncias GK dos membros do grupo 1: [np.float64(2.0), np.float64(2.0), np.float64(2.0), np.float64(2.0)]
-exercício: F = [[2.5, 1.5], [1.5, 2.5]], det = 4.0000, A = [[1.25, -0.75], [-0.7500000000000001, 1.25]], d(2,2) = 4.0000, d(-1,1) = 4.0000
+Q: Euclid d = [9.0, 9.0], u1 = 0.5000; GK d = [4.5, 9.0], u1 = 0.6667; GK J part = 3.0000
+R: Euclid d = [4.0, 40.0], u1 = 0.9091; GK d = [8.0, 40.0], u1 = 0.8333; GK J part = 6.6667
+distâncias GK dos membros do grupo 1: [2.0, 2.0, 2.0, 2.0]
+exercício: F = [[2.5, 1.5], [1.5, 2.5]], det = 4.0000, A = [[1.25, -0.75], [-0.75, 1.25]], d(2,2) = 4.0000, d(-1,1) = 4.0000
 
 ## Faixas paralelas: FCM ARI = 0.001, GK ARI = 1.000
 covariâncias do GK: [[[4.509, -0.001], [-0.001, 0.122]], [[4.805, 0.178], [0.178, 0.153]]]; dets [0.5495, 0.7048]

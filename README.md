@@ -3,17 +3,18 @@
 [![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Guia](https://img.shields.io/badge/guia-clustering%20passo%20a%20passo-2a78d6.svg)](#guia-clustering-passo-a-passo)
-[![Ferramentas interativas](https://img.shields.io/badge/ferramentas-interativas-1baf7a.svg)](https://bapimentel.github.io/Clustering-py/)
+[![Ferramentas interativas](https://img.shields.io/badge/ferramentas-interativas-1baf7a.svg)](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD)
 
 <table>
 <tr>
 <td width="42%" align="center">
-<a href="https://bapimentel.github.io/Clustering-py/#fcm"><img src="guide/figures/anim_fcm_toy.gif" alt="FCM iteração a iteração" width="100%"></a>
+<a href="https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm"><img src="guide/figures/anim_fcm_toy.gif" alt="FCM iteração a iteração" width="100%"></a>
 </td>
 <td>
 <h3>📘 Quer aprender clustering do zero?</h3>
 <p>Este repositório traz um <b>guia passo a passo, em português</b>, que começa na pergunta "por que agrupar dados?" e chega ao K-means, ao Fuzzy C-Means (FCM), ao Gustafson-Kessel (GK) e ao Multivariate Fuzzy C-Means (MFCM). Cada fórmula vem com um exemplo que dá para fazer com lápis e papel, e <b>nove ferramentas interativas</b> deixam você arrastar pontos, mexer no fuzzificador e ver cada iteração acontecer no navegador.</p>
-<p><b><a href="#guia-clustering-passo-a-passo">▶ Começar o guia</a></b> &nbsp;·&nbsp; <b><a href="https://bapimentel.github.io/Clustering-py/">Abrir as ferramentas interativas</a></b></p>
+<p><b><a href="#guia-clustering-passo-a-passo">▶ Começar o guia</a></b> &nbsp;·&nbsp; <b><a href="https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD">Abrir as ferramentas interativas</a></b></p>
+<p><sub>As ferramentas abrem no claude.ai. Se o link pedir acesso, baixe <a href="docs/index.html">docs/index.html</a> e abra o arquivo no navegador: a mesma página funciona sem internet.</sub></p>
 </td>
 </tr>
 </table>
@@ -74,16 +75,20 @@ O `Clustering-py` oferece um ambiente experimental flexível para tarefas de agr
 ## 📁 Estrutura do projeto
 
 ```
-├── csv/              # Arquivos CSV brutos de entrada
-├── datasets/         # Scripts de leitura e preparação dos dados
-├── docs/             # Ferramentas interativas do guia (página web)
-├── guide/            # Figuras, animações e código do guia
+├── applications/     # Aplicações a dados reais (câncer de mama, ECG, tireoide)
+├── datasets/         # Arquivos dos conjuntos de dados reais e sintéticos
+├── docs/             # Ferramentas interativas do guia (página web única, docs/index.html)
+├── guide/            # Figuras, animações, código e números do guia
+├── IMFCM/            # Subprojeto do método IMFCM (tem README próprio)
 ├── methods/          # Implementações dos algoritmos de agrupamento
-├── results/          # Resultados gerados (métricas, saídas, logs)
+├── results/          # Resultados dos experimentos com dados sintéticos
+├── results_real/     # Resultados dos experimentos com dados reais
+├── datasets.py       # Carregador dos conjuntos de dados (selectDataset)
 ├── experiment.py     # Pipeline experimental principal
-├── metrics.py        # Métricas de avaliação (ARI, NMI, Silhouette, ...)
-├── stistics.py       # Análise estatística e funções auxiliares
-├── report.ipynb      # Notebook Jupyter para visualização e relatórios
+├── experiment*_parallel.py, experiment2.py   # Variantes paralelas e de lote do pipeline
+├── metrics.py        # Índice de Rand fuzzy (FR_Index); ARI, NMI e Silhouette vêm do scikit-learn
+├── stistics.py       # Análise estatística, testes de hipótese e gráficos
+└── requirements.txt  # Dependências
 ```
 
 ---
@@ -135,11 +140,11 @@ for m in methods:
     experiment_parM(indexData, mc, nRep, m, m_values)
 ```
 
-As duas formas salvam os resultados na pasta `results/`, onde podem ser analisados com `stistics.py` ou `report.ipynb`.
+As duas formas salvam os resultados na pasta `results/`, onde podem ser analisados com `stistics.py`.
 
 ```python
 from experiment import experiment_parM
-experiment_parM(indexData=32, mc=100, nRep=100, method='IMFCM', parM=[1.1, 1.3, ..., 5])
+experiment_parM(indexData=32, mc=100, nRep=100, method='IMFCM', list_m=[1.1, 1.3, 1.5, 2, 3, 5])
 ```
 
 ---
@@ -232,8 +237,8 @@ Carrega um conjunto de dados a partir de um identificador numérico e devolve um
 
 ### 📚 Categorias de dados
 
-- **Dados reais** (IDs 1 a 22): obtidos da UCI, do OpenML ou de repositórios específicos. Exemplos: Iris, Wine, Sonar, Heart e outros.
-- **Dados sintéticos** (IDs 23 a 38): gerados por programa, com estrutura conhecida, como:
+- **Dados reais** (IDs 4 a 22; nem todos os números estão em uso): obtidos da UCI, do OpenML ou de repositórios específicos. Exemplos: Iris (16), Wine (14), Sonar (11), Heart (4) e outros.
+- **Dados sintéticos** (IDs 23 a 46): gerados por programa, com estrutura conhecida, como:
     - misturas gaussianas (2D e 3D);
     - distribuições Beta, Arcoseno e Gumbel;
     - arranjos exponenciais, esféricos e elípticos;
@@ -319,7 +324,7 @@ plot_metrics(dataset)
 plot_nemenyi_test(resultados)
 
 # Tabelas em LaTeX com média e desvio padrão
-print_latex_tables(estatisticas, methods, dataset)
+print_latex_tables_estatisticas(estatisticas, methods, dataset, resultados)
 ```
 
 Os gráficos e resumos são salvos na pasta `results/` ou exibidos durante a execução. Você pode trocar o conjunto de dados e as métricas conforme a necessidade.
@@ -361,19 +366,19 @@ Este guia explica agrupamento (clustering) desde o começo, para leitores de qua
 Basta a aritmética da escola: somar, multiplicar, dividir e elevar ao quadrado. A estrutura segue a aula *Ciência de Dados: Aprendizado Não-supervisionado* (B. Pimentel).
 
 > [!TIP]
-> **Aprenda mexendo.** O guia tem [nove ferramentas interativas](https://bapimentel.github.io/Clustering-py/) que rodam no navegador, sem instalar nada. Nelas você arrasta clientes, muda o fuzzificador, avança as iterações e vê as pertinências mudarem na hora. Cada parte do texto aponta a ferramenta correspondente num quadro como este.
+> **Aprenda mexendo.** O guia tem [nove ferramentas interativas](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD) que rodam no navegador, sem instalar nada. Nelas você arrasta clientes, muda o fuzzificador, avança as iterações e vê as pertinências mudarem na hora. Cada parte do texto aponta a ferramenta correspondente num quadro como este. A página fica no claude.ai. Se o link pedir acesso, baixe o arquivo [`docs/index.html`](docs/index.html) do repositório e abra-o no navegador: é a mesma página e funciona sem internet.
 
 | | Ferramenta | O que você faz | Parte |
 | --- | --- | --- | --- |
-| 1 | [Distância e normalização](https://bapimentel.github.io/Clustering-py/#distancia) | troca a escala das variáveis e vê quem fica mais perto de quem | 2 |
-| 2 | [K-means passo a passo](https://bapimentel.github.io/Clustering-py/#kmeans) | escolhe o início, avança alocação e atualização, arrasta clientes | 3 |
-| 3 | [Do rígido ao fuzzy](https://bapimentel.github.io/Clustering-py/#fuzzy) | arrasta um cliente novo e muda o fuzzificador $m$ | 4 |
-| 4 | [FCM iteração a iteração](https://bapimentel.github.io/Clustering-py/#fcm) | acompanha as pizzas de pertinência e o critério $J$ até parar | 5 |
-| 5 | [GK: a distância que se adapta](https://bapimentel.github.io/Clustering-py/#gk) | estica e gira um grupo e compara a distância do GK com a euclidiana | 6 |
-| 6 | [MFCM: peso e voto](https://bapimentel.github.io/Clustering-py/#mfcm) | move um cliente e vê por qual variável passa a pertinência | 7 |
-| 7 | [Índice de Rand fuzzy](https://bapimentel.github.io/Clustering-py/#fr) | ajusta pertinências e acompanha o FR par a par | 8 |
-| 8 | [Onde o MFCM vence](https://bapimentel.github.io/Clustering-py/#mfcm-vence) | muda as faixas de dados e roda FCM, GK e MFCM ao vivo | 8 |
-| 9 | [MFCM nas flores Iris](https://bapimentel.github.io/Clustering-py/#iris) | clica numa flor ou numa célula da matriz A | 9 |
+| 1 | [Distância e normalização](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#distancia) | troca a escala das variáveis e vê quem fica mais perto de quem | 2 |
+| 2 | [K-means passo a passo](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans) | escolhe o início, avança alocação e atualização, arrasta clientes | 3 |
+| 3 | [Do rígido ao fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy) | arrasta um cliente novo e muda o fuzzificador $m$ | 4 |
+| 4 | [FCM iteração a iteração](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm) | acompanha as pizzas de pertinência e o critério $J$ até parar | 5 |
+| 5 | [GK: a distância que se adapta](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk) | estica e gira um grupo e compara a distância do GK com a euclidiana | 6 |
+| 6 | [MFCM: peso e voto](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm) | move um cliente e vê por qual variável passa a pertinência | 7 |
+| 7 | [Índice de Rand fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fr) | ajusta pertinências e acompanha o FR par a par | 8 |
+| 8 | [Onde o MFCM vence](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence) | muda as faixas de dados e roda FCM, GK e MFCM ao vivo | 8 |
+| 9 | [MFCM nas flores Iris](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris) | clica numa flor ou numa célula da matriz A | 9 |
 
 ---
 
@@ -529,7 +534,7 @@ e B é o mais próximo de A, o que concorda com o bom senso.
 Outra escolha comum é o z-score, $x'_{jv}=(x_{jv}-\bar{x}_v)/s_v$: subtrai-se a média da variável e divide-se pelo seu desvio padrão. Usamos o z-score nos dados reais da parte 9. Os sete clientes não precisam de nenhuma das duas, porque suas duas variáveis já vão de 1 a 7.
 
 > [!TIP]
-> **Experimente** na [ferramenta 1, distância e normalização](https://bapimentel.github.io/Clustering-py/#distancia). Alterne entre valores brutos, min-max e z-score, clique numa pessoa para medir a partir dela e edite a tabela. Tente pôr a renda de B em 1600 e veja a ordem mudar.
+> **Experimente** na [ferramenta 1, distância e normalização](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#distancia). Alterne entre valores brutos, min-max e z-score, clique numa pessoa para medir a partir dela e edite a tabela. Tente pôr a renda de B em 1600 e veja a ordem mudar.
 
 ### 2.3 Etapa 3: decidir o que é um bom grupo
 
@@ -582,7 +587,7 @@ Um $J$ pequeno significa grupos compactos.
 Primeiro, cada objeto entra no grupo do protótipo mais próximo:
 
 ```math
-i^{\ast}=\operatorname*{arg\,min}_{i=1,\dots,k}\; d(\mathbf{x}_j,\mathbf{y}_i) \qquad \text{(K2)}
+i^{\ast}=\underset{i=1,\dots,k}{\arg\min}\; d(\mathbf{x}_j,\mathbf{y}_i) \qquad \text{(K2)}
 ```
 
 Depois, cada protótipo vai para o centroide, a média, do seu grupo:
@@ -682,7 +687,7 @@ Os protótipos passam a ser $(2,2)$, a média de A, B e C, e $(6,5)$, a média d
 *Figura 10. As três iterações lado a lado. Os X vazados são os protótipos usados na alocação, os X cheios são os atualizados, e a linha cinza é a fronteira entre os dois protótipos.*
 
 > [!TIP]
-> **Experimente** na [ferramenta 2, K-means passo a passo](https://bapimentel.github.io/Clustering-py/#kmeans). Escolha os dois clientes iniciais, avance alocação e atualização com o botão e acompanhe a tabela de distâncias. Arraste um cliente e veja a partição inteira se refazer.
+> **Experimente** na [ferramenta 2, K-means passo a passo](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans). Escolha os dois clientes iniciais, avance alocação e atualização com o botão e acompanhe a tabela de distâncias. Arraste um cliente e veja a partição inteira se refazer.
 
 ### 3.6 Um exemplo maior e três cuidados práticos
 
@@ -842,7 +847,7 @@ Quando $m$ se aproxima de 1, as pertinências viram 0 ou 1, como no K-means. Qua
 *Figura 18. O mapa de pertinência de dois grupos enquanto $m$ vai de 1.1 a 5 e volta. Perto de $m=1$ o mapa tem quase só duas cores chapadas; com $m$ grande ele desbota para o cinza (0.5).*
 
 > [!TIP]
-> **Experimente** na [ferramenta 3, do rígido ao fuzzy](https://bapimentel.github.io/Clustering-py/#fuzzy). Arraste o cliente novo (o losango) e os protótipos, mude $m$ e compare a barra do K-means com a do fuzzy. A ferramenta mostra $d_1$, $d_2$ e a conta de $u_1$ com os números do momento.
+> **Experimente** na [ferramenta 3, do rígido ao fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy). Arraste o cliente novo (o losango) e os protótipos, mude $m$ e compare a barra do K-means com a do fuzzy. A ferramenta mostra $d_1$, $d_2$ e a conta de $u_1$ com os números do momento.
 
 ### 4.7 K-means e FCM lado a lado
 
@@ -953,7 +958,7 @@ As pertinências finais são:
 Os protótipos do FCM, $(2.159, 2.160)$ e $(6.465, 5.227)$, não são os do K-means, $(2,2)$ e $(6,5)$. O motivo é D: agora ele puxa os dois protótipos, com pesos $0.528^2=0.28$ e $0.472^2=0.22$, em vez de puxar só o segundo com peso 1.
 
 > [!TIP]
-> **Experimente** na [ferramenta 4, FCM iteração a iteração](https://bapimentel.github.io/Clustering-py/#fcm). Avance $t$ e confira a tabela da iteração 1 com a do texto. Depois aumente $m$ e veja as pizzas ficarem mais divididas, ou arraste um cliente e acompanhe o caminho novo dos protótipos.
+> **Experimente** na [ferramenta 4, FCM iteração a iteração](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm). Avance $t$ e confira a tabela da iteração 1 com a do texto. Depois aumente $m$ e veja as pizzas ficarem mais divididas, ou arraste um cliente e acompanhe o caminho novo dos protótipos.
 
 ### 5.4 Lendo um resultado fuzzy
 
@@ -1046,16 +1051,16 @@ O GK aprendeu que o grupo 1 é largo e fino. Estar a 3 unidades ao longo do grup
 
 Um grupo tem os pontos $(-2,-2)$, $(2,2)$, $(-1,1)$ e $(1,-1)$, pertinência 1 e protótipo $(0,0)$. Calcule $\mathbf{F}$, $\mathbf{N}$ e as distâncias GK de $(2,2)$ e $(-1,1)$.
 
-Resposta: $\mathbf{F}=\frac{1}{4}\begin{bmatrix}10 & 6\\ 6 & 10\end{bmatrix}=\begin{bmatrix}2.5 & 1.5\\ 1.5 & 2.5\end{bmatrix}$, $\det\mathbf{F}=6.25-2.25=4$ e $\mathbf{N}=4^{1/2}\,\mathbf{F}^{-1}=\begin{bmatrix}1.25 & -0.75\\ -0.75 & 1.25\end{bmatrix}$. Os dois pontos têm distância GK 4, embora suas distâncias euclidianas ao quadrado sejam 8 e 2, porque o grupo está esticado na diagonal.
+Resposta: $\mathbf{F}=\frac{1}{4}\begin{bmatrix}10 & 6\cr 6 & 10\end{bmatrix}=\begin{bmatrix}2.5 & 1.5\cr 1.5 & 2.5\end{bmatrix}$, $\det\mathbf{F}=6.25-2.25=4$ e $\mathbf{N}=4^{1/2}\,\mathbf{F}^{-1}=\begin{bmatrix}1.25 & -0.75\cr -0.75 & 1.25\end{bmatrix}$. Os dois pontos têm distância GK 4, embora suas distâncias euclidianas ao quadrado sejam 8 e 2, porque o grupo está esticado na diagonal.
 
 </details>
 
 > [!TIP]
-> **Experimente** na [ferramenta 5, GK: a distância que se adapta](https://bapimentel.github.io/Clustering-py/#gk). Com alongamento 4 e rotação 0 você vê os números desta seção. Estique, gire, troque para a distância euclidiana e arraste o losango: a tabela mostra $u_1$ do FCM e do GK lado a lado, e a matriz $\mathbf{N}_1$ é recalculada na hora.
+> **Experimente** na [ferramenta 5, GK: a distância que se adapta](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk). Com alongamento 4 e rotação 0 você vê os números desta seção. Estique, gire, troque para a distância euclidiana e arraste o losango: a tabela mostra $u_1$ do FCM e do GK lado a lado, e a matriz $\mathbf{N}_1$ é recalculada na hora.
 
 ### 6.4 O GK em ação
 
-Em dois grupos longos e paralelos, o FCM corta em esquerda e direita (ARI 0.00), enquanto o GK encontra as duas fileiras (ARI 1.00). As covariâncias que ele aprende, cerca de $\begin{bmatrix}4.51 & 0\\ 0 & 0.12\end{bmatrix}$ e $\begin{bmatrix}4.81 & 0.18\\ 0.18 & 0.15\end{bmatrix}$, são elipses horizontais compridas.
+Em dois grupos longos e paralelos, o FCM corta em esquerda e direita (ARI 0.00), enquanto o GK encontra as duas fileiras (ARI 1.00). As covariâncias que ele aprende, cerca de $\begin{bmatrix}4.51 & 0\cr 0 & 0.12\end{bmatrix}$ e $\begin{bmatrix}4.81 & 0.18\cr 0.18 & 0.15\end{bmatrix}$, são elipses horizontais compridas.
 
 ![GK animado](guide/figures/anim_gk_rows.gif)
 
@@ -1067,7 +1072,7 @@ Em dois grupos longos e paralelos, o FCM corta em esquerda e direita (ARI 0.00),
 
 ### 6.5 Cuidados com o GK
 
-O GK precisa de objetos suficientes em cada grupo para estimar uma forma: bem mais que $p+1$. Nos sete clientes ele desmorona. O grupo 1 fica só com A e B, cuja covariância $\begin{bmatrix}0.25 & -0.25\\ -0.25 & 0.25\end{bmatrix}$ tem determinante 0, porque dois pontos sempre estão numa reta, e C e D vão para o grupo 2. Versões melhoradas somam um pequeno múltiplo da identidade a $\mathbf{F}_i$ ou limitam a razão entre seu maior e seu menor autovalor (Babuška et al., 2002).
+O GK precisa de objetos suficientes em cada grupo para estimar uma forma: bem mais que $p+1$. Nos sete clientes ele desmorona. O grupo 1 fica só com A e B, cuja covariância $\begin{bmatrix}0.25 & -0.25\cr -0.25 & 0.25\end{bmatrix}$ tem determinante 0, porque dois pontos sempre estão numa reta, e C e D vão para o grupo 2. Versões melhoradas somam um pequeno múltiplo da identidade a $\mathbf{F}_i$ ou limitam a razão entre seu maior e seu menor autovalor (Babuška et al., 2002).
 
 O volume fixo ($\rho_i=1$) dificulta o ajuste de grupos de tamanhos muito diferentes. Cada iteração inverte uma matriz $p\times p$ por grupo, e com muitas variáveis (30 nos dados de câncer de mama da parte 9) as estimativas ficam instáveis. Por fim, o `methods/GK.py` monta as primeiras covariâncias a partir de uma tabela de pertinências aleatória; fixe a semente do numpy se quiser repetir uma execução exatamente.
 
@@ -1213,7 +1218,7 @@ Uma variável ganha peso grande quando o objeto está perto de algum protótipo 
 Por que a variável visitas leva tudo no caso de D? A coordenada de visitas do protótipo 2 se fixou em 4.004, em cima das 4 visitas de D. Uma distância quase zero dá um inverso quase infinito, então em (M3) esse único par de grupo e variável leva quase toda a pertinência de D. A coordenada de gasto do protótipo 2 se fixou em 5.30, entre os gastos de E, F e G, e é por isso que o gasto carrega as pertinências deles.
 
 > [!TIP]
-> **Experimente** na [ferramenta 6, MFCM: peso e voto](https://bapimentel.github.io/Clustering-py/#mfcm). Mova o cliente novo pelo plano e acompanhe as quatro barras $u_{ijv}$ e o bloco de peso vezes voto. Ponha o losango sobre uma das linhas finas que marcam as coordenadas dos protótipos: aquela variável leva quase toda a pertinência. Troque o fundo para FCM e compare círculos com cruzes, ou volte para $t=1$ e confira o cliente D.
+> **Experimente** na [ferramenta 6, MFCM: peso e voto](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm). Mova o cliente novo pelo plano e acompanhe as quatro barras $u_{ijv}$ e o bloco de peso vezes voto. Ponha o losango sobre uma das linhas finas que marcam as coordenadas dos protótipos: aquela variável leva quase toda a pertinência. Troque o fundo para FCM e compare círculos com cruzes, ou volte para $t=1$ e confira o cliente D.
 
 ### 7.6 Dois resumos para cada grupo: as matrizes A e V
 
@@ -1262,7 +1267,7 @@ E_{ab}=1-\frac{\lVert\mathbf{u}_a-\mathbf{u}_b\rVert^2}{k} \qquad \text{(R1)}
 As classes dão $E_{ab}=1$ quando os dois objetos são da mesma classe e $1-2/k$ quando não são, o valor que duas pertinências rígidas diferentes dariam. O FR tira a média da concordância em todos os pares:
 
 ```math
-FR=1-\frac{1}{n(n-1)/2}\sum_{a<b}\left\lvert E_{ab}^{\text{agrupamento}}-E_{ab}^{\text{classes}}\right\rvert \qquad \text{(R2)}
+FR=1-\frac{1}{n(n-1)/2}\sum_{a \lt b}\left\lvert E_{ab}^{\text{agrupamento}}-E_{ab}^{\text{classes}}\right\rvert \qquad \text{(R2)}
 ```
 
 Isso segue a ideia de Hüllermeier et al. (2012), e o Clustering-py a implementa como `FR_Index` em `metrics.py`. O FR só chega a 1 quando as pertinências são ao mesmo tempo nítidas e corretas, então pertinências corretas mas hesitantes pontuam menos.
@@ -1278,7 +1283,7 @@ Isso segue a ideia de Hüllermeier et al. (2012), e o Clustering-py a implementa
 $FR=1-(0.04+0.51+0.75)/3=0.567$. Pertinências nítidas e corretas, $(1,0)$, $(1,0)$ e $(0,1)$, dariam 1. A resposta que não se compromete com nada, $(0.5,0.5)$ para todos, dá 0.333. Compare todo FR com essa linha de base uniforme: um método que não a supera não aprendeu nada sobre as classes.
 
 > [!TIP]
-> **Experimente** na [ferramenta 7, índice de Rand fuzzy](https://bapimentel.github.io/Clustering-py/#fr). Mexa nas pertinências dos três objetos e acompanhe a tabela de pares. O exemplo "correto e hesitante" mostra um caso com ARI 1 e FR 0.573.
+> **Experimente** na [ferramenta 7, índice de Rand fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fr). Mexa nas pertinências dos três objetos e acompanhe a tabela de pares. O exemplo "correto e hesitante" mostra um caso com ARI 1 e FR 0.573.
 
 ### 8.2 Os sete clientes
 
@@ -1359,7 +1364,7 @@ FCM e GK juntam P1 com P3 (esquerda) e P2 com P4 (direita). O MFCM junta P1 com 
 *Figura 33. À esquerda: mapas das quatro pertinências por variável $u_{ijv}$ (eixo vertical esticado). O grupo 1 é reconhecido pela variável 2 ao longo da sua faixa, o grupo 2 pela variável 2 ao longo da sua, e a variável 1 só importa em duas linhas verticais finas. À direita: de onde vem a pertinência de P1 a P4, e a matriz de participação A.*
 
 > [!TIP]
-> **Experimente** na [ferramenta 8, onde o MFCM vence](https://bapimentel.github.io/Clustering-py/#mfcm-vence). Os três métodos rodam no seu navegador com os mesmos inícios. Diminua o espalhamento da variável 1 até o FCM também acertar, ou engrosse as faixas até ninguém conseguir separá-las, e acompanhe o ARI, o FR e a matriz A do MFCM.
+> **Experimente** na [ferramenta 8, onde o MFCM vence](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence). Os três métodos rodam no seu navegador com os mesmos inícios. Diminua o espalhamento da variável 1 até o FCM também acertar, ou engrosse as faixas até ninguém conseguir separá-las, e acompanhe o ARI, o FR e a matriz A do MFCM.
 
 **Três faixas finas e paralelas.** A mesma ideia com três grupos de 200, 100 e 50 objetos, bem espalhados em $x$ (desvios padrão 2.8, 2.5 e 2.2), estreitos em $y$ (0.05, 0.04 e 0.04) e separados só em $y$ (médias 0, $-0.13$ e 0.11). Numa amostra, com 40 inícios aleatórios:
 
@@ -1427,13 +1432,13 @@ A divisão em peso e voto da seção 7.5 explica flores individuais (Figura 36).
 A flor 1, uma setosa com largura de pétala de 0.2 cm, tem toda a pertinência na largura da pétala, porque a coordenada de largura da pétala do protótipo 1 está em 0.2 cm, o valor mais comum nas setosas. A flor 51, uma versicolor, pertence ao grupo 2 pelo comprimento e pela largura da pétala, ambos votando no grupo 2 com 0.97 ou mais. A flor 78, também versicolor, é o caso interessante: suas pétalas votam no grupo 2 (0.98 no comprimento da pétala), mas sua largura de sépala de 3.0 cm coincide quase exatamente com a coordenada de largura da sépala do protótipo 3, então essa única variável leva 100% da pertinência e a flor vai para o grupo 3. A flor 101, uma virginica, pertence ao grupo 3 pelo comprimento da pétala e pelo comprimento da sépala.
 
 > [!TIP]
-> **Experimente** na [ferramenta 9, MFCM nas flores Iris](https://bapimentel.github.io/Clustering-py/#iris). Clique em qualquer flor para ver seu bloco de peso e voto, ou clique numa célula da matriz A para acender as flores cuja pertinência passa por ela. A célula do grupo 3 com a largura da sépala mostra de onde vem o grupo misturado.
+> **Experimente** na [ferramenta 9, MFCM nas flores Iris](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris). Clique em qualquer flor para ver seu bloco de peso e voto, ou clique numa célula da matriz A para acender as flores cuja pertinência passa por ela. A célula do grupo 3 com a largura da sépala mostra de onde vem o grupo misturado.
 
 ### 9.2 Iris: duas espécies que se sobrepõem
 
 As 100 flores de versicolor e virginica se sobrepõem no comprimento e na largura da pétala. Rodamos os três métodos com $k=2$, $m=2$ e 30 inícios aleatórios. As espécies só são usadas para pontuar, depois de associar cada grupo à espécie com que mais concorda.
 
-| Método | ARI | FR | Acurácia | Flores com $0.4<u_1<0.6$ |
+| Método | ARI | FR | Acurácia | Flores com $0.4 \lt u_1 \lt 0.6$ |
 | --- | --- | --- | --- | --- |
 | FCM | 0.70 | 0.76 | 92% | 7 |
 | GK | 0.40 | 0.67 | 82% | 6 |
@@ -1449,7 +1454,7 @@ A linha de base uniforme é FR = 0.50. O FCM se ajusta melhor, porque as duas es
 
 Os dados Wisconsin Diagnostic Breast Cancer descrevem 569 pacientes por 30 medidas de núcleos celulares (raio, textura, perímetro e outras). O diagnóstico, 357 benignos e 212 malignos, não é dado aos algoritmos. As variáveis têm escalas muito diferentes, então cada uma é convertida em z-score. Usamos $k=2$, $m=2$ e 20 inícios aleatórios.
 
-| Método | ARI | FR | Acurácia | Pacientes com $0.4<u<0.6$ |
+| Método | ARI | FR | Acurácia | Pacientes com $0.4 \lt u \lt 0.6$ |
 | --- | --- | --- | --- | --- |
 | FCM | 0.68 | 0.63 | 91.4% | 59 |
 | GK | 0.41 | 0.55 | 82.1% | 309 |
@@ -1520,7 +1525,7 @@ while abs(Jbefore - J) > 0.0001 and count < maxIteration:   # (F4)
     Ubefore = U                                # pertinências devolvidas no fim
 ```
 
-O laço roda enquanto $\lvert J(t)-J(t-1)\rvert>\varepsilon$, com $\varepsilon=0.0001$, e $t<T$, em que $T=100$ é `maxIteration`. É a regra de parada (F4) lida ao contrário. `updateMembership` soma $10^{-7}$ a cada distância antes de dividir, o que resolve os objetos que estão exatamente em cima de um protótipo.
+O laço roda enquanto $\lvert J(t)-J(t-1)\rvert>\varepsilon$, com $\varepsilon=0.0001$, e $t \lt T$, em que $T=100$ é `maxIteration`. É a regra de parada (F4) lida ao contrário. `updateMembership` soma $10^{-7}$ a cada distância antes de dividir, o que resolve os objetos que estão exatamente em cima de um protótipo.
 
 GK, em `methods/GK.py`, tem os passos do FCM mais o passo da covariância:
 
@@ -1600,12 +1605,14 @@ print(share_matrix(res["Uv"]).round(2))   # A, seção 7.6
 w, pi = votes(res["Uv"])                  # pesos e votos, seção 7.5
 ```
 
-Para refazer as figuras, as animações e o `guide/numbers.md`:
+Para refazer as figuras, as animações e o `guide/numbers.md` (os scripts precisam de numpy, scipy, matplotlib e Pillow, todos em `requirements.txt`, e leem `datasets/iris.txt` e `datasets/wdbc.data`):
 
 ```
-python guide/code/make_figures.py
+python guide/code/make_figures.py                      # acrescente --skip-replication para pular o estudo de replicação, que é demorado
 python guide/code/make_animations.py
 ```
+
+Para gerar um PDF do guia com a mesma aparência do GitHub, instale o pacote `markdown` (`pip install markdown`), tenha o Edge ou o Chrome instalado e rode `python guide/code/build_pdf.py`; o arquivo sai em `guide/clustering_guide.pdf`.
 
 As ferramentas interativas ficam em `docs/index.html`, uma página única em HTML e JavaScript, sem bibliotecas externas. Ela reimplementa K-means, FCM, GK e MFCM em poucas linhas cada, com as mesmas fórmulas deste guia, e traz embutido o resultado do MFCM na Iris calculado por `clustering_basics.py`. Para usá-la sem internet, basta abrir o arquivo no navegador.
 
@@ -1663,7 +1670,7 @@ Resposta: o primeiro par tem distância 0 e discordância 0. Cada par com o terc
 | serve para grupos | redondos, de tamanho parecido | redondos, de tamanho parecido | alongados, de qualquer orientação | definidos por variáveis isoladas |
 | informação extra | nenhuma | o quanto cada objeto é ambíguo | a forma de cada grupo | pesos, votos, matrizes $A$ e $V$ |
 | código | `methods/KMeans.py` | `methods/FCM.py` | `methods/GK.py` | `methods/MFCM.py` |
-| ferramenta interativa | [2](https://bapimentel.github.io/Clustering-py/#kmeans) | [3](https://bapimentel.github.io/Clustering-py/#fuzzy), [4](https://bapimentel.github.io/Clustering-py/#fcm) | [5](https://bapimentel.github.io/Clustering-py/#gk) | [6](https://bapimentel.github.io/Clustering-py/#mfcm), [8](https://bapimentel.github.io/Clustering-py/#mfcm-vence), [9](https://bapimentel.github.io/Clustering-py/#iris) |
+| ferramenta interativa | [2](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans) | [3](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy), [4](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm) | [5](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk) | [6](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm), [8](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence), [9](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris) |
 
 ---
 
