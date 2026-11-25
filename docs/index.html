@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clustering interativo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Ferramentas interativas do guia de clustering do Clustering-py: K-means, FCM, GK e MFCM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a lab notebook. One column of tools; inside each tool, the plot on the left and the controls with live numbers on the right. */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --ink: #15181d; --muted: #5a6270; --line: #dde2e8; --soft: #eef1f5;
+  --g1: #2a78d6; --g2: #eb6834; --g3: #1baf7a; --accent: #2a78d6; --violet: #6250d6;
+  --map-mid: #e6e8ec; --grid: #e9edf1;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --surface: #1a1d23; --ink: #e9ecf1; --muted: #a0a8b4; --line: #2d323b; --soft: #22262e;
+    --g1: #4b92e8; --g2: #f07b4a; --g3: #2cc08b; --accent: #5b9cec; --violet: #8f80f0;
+    --map-mid: #383d46; --grid: #252a32; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --surface: #1a1d23; --ink: #e9ecf1; --muted: #a0a8b4; --line: #2d323b; --soft: #22262e;
+  --g1: #4b92e8; --g2: #f07b4a; --g3: #2cc08b; --accent: #5b9cec; --violet: #8f80f0;
+  --map-mid: #383d46; --grid: #252a32; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px; }
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+.intro { display: grid; gap: 14px; padding-block: 36px 20px; max-width: 760px; }
+.intro p { color: var(--muted); max-width: 65ch; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 8px 24px; }
+nav.toc a { text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; padding: 5px 12px; font-size: 0.86rem; }
+nav.toc a:hover, nav.toc a:focus-visible { border-color: var(--accent); }
+nav.toc a span { color: var(--muted); font-family: var(--font-mono); font-size: 0.78rem; margin-right: 6px; }
+.tool { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px; margin-bottom: 22px;
+  display: grid; gap: 16px; scroll-margin-top: 16px; }
+.tool-head { display: grid; gap: 6px; }
+.tag { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.tag a { color: inherit; }
+.lede { color: var(--muted); max-width: 72ch; }
+.tool-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.tool-body.stack { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 860px) { .tool-body { grid-template-columns: minmax(0, 1fr); } }
+.panel { display: grid; gap: 14px; min-width: 0; }
+.figure { min-width: 0; display: grid; gap: 8px; }
+svg.plot { width: 100%; height: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+svg.plot text { fill: var(--ink); font: 12px var(--font-body); }
+svg.plot .axis text { fill: var(--muted); font-size: 11px; font-family: var(--font-mono); }
+svg.plot .axis-label { fill: var(--muted); font-size: 12px; }
+svg.plot .gridline { stroke: var(--grid); stroke-width: 1; }
+svg.plot .frame { fill: none; stroke: var(--line); }
+svg.plot .lbl { font-weight: 600; font-size: 12.5px; }
+svg.plot .drag { cursor: grab; }
+.caption { font-size: 0.82rem; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ctrl { display: grid; gap: 4px; }
+.ctrl label, .lab { font-size: 0.82rem; color: var(--muted); }
+.ctrl .val { font-family: var(--font-mono); color: var(--ink); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+button, select { font: inherit; font-size: 0.88rem; color: var(--ink); background: var(--soft); border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, select:focus-visible, input:focus-visible, nav.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: var(--surface); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.status { background: var(--soft); border-radius: 8px; padding: 10px 12px; font-size: 0.92rem; }
+.status b { font-weight: 600; }
+.num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 0.84rem; width: 100%; }
+th, td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+th:first-child, td:first-child { text-align: left; }
+td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tr.changed td { background: color-mix(in srgb, var(--g2) 14%, transparent); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 3.6em; gap: 8px; align-items: center; font-size: 0.85rem; }
+.bar .track { height: 16px; background: var(--soft); border-radius: 4px; overflow: hidden; display: flex; }
+.bar .track i { display: block; height: 100%; }
+.bar .v { font-family: var(--font-mono); text-align: right; }
+.blocks { display: flex; height: 34px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+.blocks > div { display: flex; flex-direction: column-reverse; border-right: 2px solid var(--surface); min-width: 0; }
+.blocks > div:last-child { border-right: 0; }
+.blocks i { display: block; width: 100%; }
+.blocklabels { display: flex; font-size: 0.75rem; color: var(--muted); }
+.blocklabels span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; min-width: 0; }
+details.hint { border-top: 1px solid var(--line); padding-top: 10px; }
+details.hint summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+details.hint ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); display: grid; gap: 4px; max-width: 80ch; }
+.formula { font-family: var(--font-mono); font-size: 0.85rem; background: var(--soft); border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: nowrap; }
+.matrix td.cell { cursor: pointer; color: var(--ink); }
+.matrix td.cell.sel { outline: 2px solid var(--ink); outline-offset: -2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.8rem; color: var(--muted); }
+.mini svg.plot { max-width: 100%; }
+.triple { display: grid; gap: 10px; }
+.badge { font-family: var(--font-mono); font-size: 0.8rem; }
+footer { color: var(--muted); font-size: 0.85rem; padding-top: 8px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+<header class="intro">
+  <span class="tag">Clustering-py &middot; guia interativo</span>
+  <h1>Clustering interativo</h1>
+  <p>Nove ferramentas que acompanham o guia <em>Clustering passo a passo</em>. Arraste os pontos, mexa nos controles e veja as distâncias, as pertinências e os protótipos mudarem na hora. Os números de partida são os mesmos do guia, então dá para conferir cada tabela.</p>
+  <p>Pontos com contorno branco grosso podem ser arrastados. Os gráficos marcados "em escala" usam a mesma unidade nos dois eixos, como a distância enxerga os dados.</p>
+</header>
+<nav class="toc" aria-label="Ferramentas">
+  <a href="#distancia"><span>1</span>Distância e normalização</a>
+  <a href="#kmeans"><span>2</span>K-means passo a passo</a>
+  <a href="#fuzzy"><span>3</span>Do rígido ao fuzzy</a>
+  <a href="#fcm"><span>4</span>FCM iteração a iteração</a>
+  <a href="#gk"><span>5</span>GK: a distância que se adapta</a>
+  <a href="#mfcm"><span>6</span>MFCM: peso e voto</a>
+  <a href="#fr"><span>7</span>Índice de Rand fuzzy</a>
+  <a href="#mfcm-vence"><span>8</span>Onde o MFCM vence</a>
+  <a href="#iris"><span>9</span>MFCM nas flores Iris</a>
+</nav>
+
+<!-- 1 ---------------------------------------------------------------- -->
+<section class="tool" id="distancia">
+  <div class="tool-head">
+    <span class="tag">Ferramenta 1 &middot; <a href="https://github.com/bapimentel/Clustering-py#2-o-processo-de-agrupamento-em-seis-etapas">guia, seção 2.2</a></span>
+    <h2>Distância e normalização</h2>
+    <p class="lede">Quatro pessoas descritas por número de filhos e renda, como na aula. A distância soma as diferenças das variáveis, então a variável com números grandes manda sozinha. Troque a escala e veja quem fica mais perto de quem.</p>
+  </div>
+  <div class="tool-body">
+    <div class="figure"><div id="d-plot"></div><p class="caption" id="d-cap"></p></div>
+    <div class="panel">
+      <div class="seg" role="group" aria-label="Escala">
+        <button id="d-raw" aria-pressed="true">Valores brutos</button>
+        <button id="d-minmax" aria-pressed="false">Min-max</button>
+        <button id="d-z" aria-pressed="false">Z-score</button>
+      </div>
+      <div class="status" id="d-status"></div>
+      <div class="tablewrap"><table id="d-table"></table></div>
+      <p class="caption">Edite os valores da tabela. Clique numa pessoa no gráfico para medir a partir dela.</p>
+    </div>
+  </div>
+  <details class="hint"><summary>O que observar</summary><ul>
+    <li>Com valores brutos, uma unidade de renda vale o mesmo que um filho. Em escala, os pontos ficam numa linha vertical e A parece mais perto de C.</li>
+    <li>Com min-max ou z-score, as duas variáveis pesam e B passa a ser o mais próximo de A.</li>
+    <li>Mude a renda de B para 1600 e veja a ordem mudar também nos valores brutos.</li>
+  </ul></details>
+</section>
+
+<!-- 2 ---------------------------------------------------------------- -->
+<section class="tool" id="kmeans">
+  <div class="tool-head">
+    <span class="tag">Ferramenta 2 &middot; <a href="https://github.com/bapimentel/Clustering-py#3-agrupamento-rígido-k-means">guia, parte 3</a></span>
+    <h2>K-means passo a passo</h2>
+    <p class="lede">Os sete clientes do guia (visitas por mês e gasto em centenas). Cada iteração tem dois passos: alocar cada cliente ao protótipo mais próximo e mover cada protótipo para a média do seu grupo.</p>
+  </div>
+  <div class="tool-body">
+    <div class="figure"><div id="km-plot"></div><p class="caption">Em escala. X vazado: protótipo usado na alocação. X cheio: protótipo atualizado. Linha cinza: fronteira entre os dois protótipos.</p></div>
+    <div class="panel">
+      <div class="row">
+        <span class="lab">Protótipos iniciais</span>
+        <select id="km-s1" aria-label="Protótipo inicial do grupo 1"></select>
+        <select id="km-s2" aria-label="Protótipo inicial do grupo 2"></select>
+      </div>
+      <div class="row">
+        <button id="km-prev">&#9664; Voltar</button>
+        <button id="km-next" class="primary">Próximo passo &#9654;</button>
+        <button id="km-play">Animar</button>
+        <button id="km-reset">Reiniciar</button>
+      </div>
+      <div class="status" id="km-status"></div>
+      <div class="tablewrap"><table id="km-table"></table></div>
+      <div class="caption" id="km-J"></div>
+    </div>
+  </div>
+  <details class="hint"><summary>O que observar</summary><ul>
+    <li>Partindo de A e C, o cliente C troca de grupo na iteração 2 e o algoritmo para na 3 com J = 12.00, como no guia.</li>
+    <li>J nunca aumenta: alocar ao mais próximo e usar a média só podem baixar o critério.</li>
+    <li>Arraste D para perto de C e veja como um passo pequeno troca o rótulo inteiro de um cliente.</li>
+  </ul></details>
+</section>
+
+<!-- 3 ---------------------------------------------------------------- -->
+<section class="tool" id="fuzzy">
+  <div class="tool-head">
+    <span class="tag">Ferramenta 3 &middot; <a href="https://github.com/bapimentel/Clustering-py#4-a-ponte-entre-o-rígido-e-o-fuzzy">guia, parte 4</a></span>
+    <h2>Do rígido ao fuzzy</h2>
+    <p class="lede">Arraste o losango, um cliente novo, e compare a resposta do K-means (0 ou 1) com o grau de pertinência do fuzzy. Os protótipos também podem ser arrastados. O fuzzificador m controla o quanto as pertinências se espalham.</p>
+  </div>
+  <div class="tool-body">
+    <div class="figure"><div id="fz-plot"></div><p class="caption">Em escala. Fundo: pertinência ao grupo 1 que um cliente teria naquele lugar (azul 1, cinza 0.5, laranja 0).</p></div>
+    <div class="panel">
+      <div class="ctrl"><label for="fz-m">Fuzzificador m = <span class="val" id="fz-mv"></span></label><input type="range" id="fz-m" min="1.05" max="5" step="0.05" value="2"></div>
+      <div class="row"><span class="lab">Fundo</span>
+        <div class="seg" role="group" aria-label="Mapa">
+          <button id="fz-map-f" aria-pressed="true">Fuzzy</button><button id="fz-map-h" aria-pressed="false">K-means</button>
+        </div></div>
+      <div class="bars" id="fz-bars"></div>
+      <div class="formula" id="fz-formula"></div>
+      <div class="mini"><div id="fz-profile"></div><p class="caption">Pertinência ao grupo 1 ao longo da reta de y1 a y2. Degrau preto: K-means. Curva: fuzzy com o m atual. Ponto: a projeção do cliente novo na reta.</p></div>
+    </div>
+  </div>
+  <details class="hint"><summary>O que observar</summary><ul>
+    <li>Com m = 2 e dois grupos, u1 = d2 / (d1 + d2): a pertinência ao grupo 1 é a distância ao outro grupo dividida pela soma das duas.</li>
+    <li>Leve m para perto de 1: o mapa vira duas cores chapadas e o fuzzy imita o K-means. Leve m para 5: tudo vai para 0.5.</li>
+    <li>Ponha o losango sobre um protótipo: a pertinência vai a 1, porque a distância é zero.</li>
+  </ul></details>
+</section>
+
+<!-- 4 ---------------------------------------------------------------- -->
+<section class="tool" id="fcm">
+  <div class="tool-head">
+    <span class="tag">Ferramenta 4 &middot; <a href="https://github.com/bapimentel/Clustering-py#5-fuzzy-c-means-fcm">guia, parte 5</a></span>
+    <h2>FCM iteração a iteração</h2>
+    <p class="lede">Cada cliente vira uma pizza com suas duas pertinências. Avance as iterações e acompanhe os protótipos, que são médias ponderadas com pesos u<sup>m</sup>, até a mudança de J ficar abaixo de ε = 0.0001.</p>
+  </div>
+  <div class="tool-body">
+    <div class="figure"><div id="fcm-plot"></div><p class="caption">Em escala. As linhas mostram o caminho dos protótipos desde A e C. Arraste os clientes.</p></div>
+    <div class="panel">
+      <div class="ctrl"><label for="fcm-m">Fuzzificador m = <span class="val" id="fcm-mv"></span></label><input type="range" id="fcm-m" min="1.1" max="4" step="0.05" value="2"></div>
+      <div class="ctrl"><label for="fcm-t">Iteração t = <span class="val" id="fcm-tv"></span></label><input type="range" id="fcm-t" min="1" max="10" step="1" value="1"></div>
+      <div class="row"><button id="fcm-play">Animar</button><button id="fcm-reset">Restaurar clientes</button></div>
+      <div class="status" id="fcm-status"></div>
+      <div class="tablewrap"><table id="fcm-table"></table></div>
+      <div class="mini"><div id="fcm-J"></div></div>
+    </div>
+  </div>
+  <details class="hint"><summary>O que observar</summary><ul>
+    <li>Na iteração 1, B recebe 5/7 = 0.714 no grupo 1, e E, F e G recebem cerca de 0.3 mesmo longe dos dois protótipos: a pertinência é relativa.</li>
+    <li>Com m = 2 o FCM para em t = 10 com J = 8.9915. D termina quase dividido ao meio (0.528 e 0.472).</li>
+    <li>Aumente m: as pizzas ficam mais divididas e os dois protótipos se aproximam do centro dos dados.</li>
+  </ul></details>
+</section>
+
+<!-- 5 ---------------------------------------------------------------- -->
+<section class="tool" id="gk">
+  <div class="tool-head">
+    <span class="tag">Ferramenta 5 &middot; <a href="https://github.com/bapimentel/Clustering-py#6-gustafson-kessel-gk">guia, parte 6</a></span>
+    <h2>GK: a distância que se adapta ao grupo</h2>
+    <p class="lede">O grupo 1 (azul) tem quatro membros. Estique e gire o grupo: o GK calcula a covariância F<sub>1</sub>, monta a matriz N<sub>1</sub> com determinante 1 e passa a medir distâncias com elipses. Arraste o losango e compare com a distância euclidiana do FCM.</p>
+  </div>
+  <div class="tool-body">
+    <div class="figure"><div id="gk-plot"></div><p class="caption">Em escala. Curvas de distância 1, 4 e 9 de cada grupo. Fundo: pertinência ao grupo 1 com m = 2; a faixa escura é a fronteira u1 = 0.5.</p></div>
+    <div class="panel">
+      <div class="ctrl"><label for="gk-s">Alongamento (largura / altura) = <span class="val" id="gk-sv"></span></label><input type="range" id="gk-s" min="-2" max="3" step="0.05" value="2"></div>
+      <div class="ctrl"><label for="gk-a">Rotação = <span class="val" id="gk-av"></span></label><input type="range" id="gk-a" min="0" max="175" step="5" value="0"></div>
+      <div class="row"><span class="lab">Distância</span>
+        <div class="seg" role="group" aria-label="Distância">
+          <button id="gk-mode-g" aria-pressed="true">GK (adaptativa)</button><button id="gk-mode-e" aria-pressed="false">Euclidiana (FCM)</button>
+        </div></div>
+      <div class="row"><span class="lab">Pôr o losango em</span><button id="gk-q">Q = (5, 2)</button><button id="gk-r">R = (2, 4)</button></div>
+      <div class="tablewrap"><table id="gk-table"></table></div>
+      <div class="formula" id="gk-mat"></div>
+    </div>
+  </div>
+  <details class="hint"><summary>O que observar</summary><ul>
+    <li>Com alongamento 4 e rotação 0 os números são os do exemplo à mão: F<sub>1</sub> = diag(2, 0.5), N<sub>1</sub> = diag(0.5, 2), Q tem u1 = 0.67 no GK e 0.50 no FCM.</li>
+    <li>Para o GK, estar a 3 unidades ao longo do grupo (Q) custa menos que estar a 2 unidades atravessando o grupo (R).</li>
+    <li>Gire o grupo 90 graus: agora quem fica perto é R.</li>
+  </ul></details>
+</section>
+
+<!-- 6 ---------------------------------------------------------------- -->
+<section class="tool" id="mfcm">
+  <div class="tool-head">
+    <span class="tag">Ferramenta 6 &middot; <a href="https://github.com/bapimentel/Clustering-py#7-multivariate-fuzzy-c-means-mfcm">guia, parte 7</a></span>
+    <h2>MFCM: de onde vem a pertinência</h2>
+    <p class="lede">O MFCM dá uma pertinência para cada grupo e cada variável, u<sub>ijv</sub>, e cada uma se divide em peso vezes voto: o peso diz quanto da pertinência passa pela variável, o voto diz para qual grupo a variável aponta sozinha. Arraste o losango pelo plano.</p>
+  </div>
+  <div class="tool-body">
+    <div class="figure"><div id="mf-plot"></div><p class="caption">Em escala. Linhas finas: as coordenadas dos protótipos em cada variável (vertical = visitas, horizontal = gasto). Pizzas: pertinência de cada cliente.</p></div>
+    <div class="panel">
+      <div class="ctrl"><label for="mf-t">Iteração t = <span class="val" id="mf-tv"></span></label><input type="range" id="mf-t" min="1" max="16" step="1" value="16"></div>
+      <div class="row"><span class="lab">Fundo</span>
+        <div class="seg" role="group" aria-label="Mapa">
+          <button id="mf-map-m" aria-pressed="true">MFCM</button><button id="mf-map-f" aria-pressed="false">FCM</button><button id="mf-map-n" aria-pressed="false">Nenhum</button>
+        </div></div>
+      <div class="bars" id="mf-bars"></div>
+      <div>
+        <div class="lab" style="margin-bottom:4px">Peso &times; voto do cliente novo: largura = peso w<sub>jv</sub>, cores = votos &pi;<sub>ijv</sub></div>
+        <div class="blocks" id="mf-blocks"></div><div class="blocklabels" id="mf-blabels"></div>
+      </div>
+      <div class="status" id="mf-status"></div>
+      <details><summary class="lab" style="cursor:pointer">Pesos, votos e matriz A dos sete clientes</summary><div class="tablewrap"><table id="mf-table"></table></div><div class="formula" id="mf-A"></div></details>
+    </div>
+  </div>
+  <details class="hint"><summary>O que observar</summary><ul>
+    <li>Ponha o losango sobre uma linha fina: aquela variável fica com quase toda a pertinência, porque a distância naquela variável é quase zero.</li>
+    <li>Compare os fundos: o FCM desenha círculos em volta dos protótipos, o MFCM desenha cruzes ao longo de cada variável.</li>
+    <li>Volte para t = 1 e confira o cliente D do guia: visitas votam 0.1 e 0.9, gasto vota 0.2 e 0.8, e u2D = 0.847.</li>
+  </ul></details>
+</section>
+
+<!-- 7 ---------------------------------------------------------------- -->
+<section class="tool" id="fr">
+  <div class="tool-head">
+    <span class="tag">Ferramenta 7 &middot; <a href="https://github.com/bapimentel/Clustering-py#8-comparando-as-pertinências-de-fcm-gk-e-mfcm">guia, seção 8.1</a></span>
+    <h2>Índice de Rand fuzzy (FR)</h2>
+    <p class="lede">Três objetos: a e b são da classe 1, c é da classe 2. O FR compara, par a par, o quanto as pertinências juntam dois objetos com o que as classes dizem. Mexa nas pertinências ao grupo 1.</p>
+  </div>
+  <div class="tool-body">
+    <div class="panel">
+      <div class="ctrl"><label for="fr-a">u<sub>1a</sub> (objeto a, classe 1) = <span class="val" id="fr-av"></span></label><input type="range" id="fr-a" min="0" max="1" step="0.01" value="0.9"></div>
+      <div class="ctrl"><label for="fr-b">u<sub>1b</sub> (objeto b, classe 1) = <span class="val" id="fr-bv"></span></label><input type="range" id="fr-b" min="0" max="1" step="0.01" value="0.7"></div>
+      <div class="ctrl"><label for="fr-c">u<sub>1c</sub> (objeto c, classe 2) = <span class="val" id="fr-cv"></span></label><input type="range" id="fr-c" min="0" max="1" step="0.01" value="0.2"></div>
+      <div class="row"><span class="lab">Exemplos</span><button id="fr-ex1">Guia</button><button id="fr-ex2">Nítido e correto</button><button id="fr-ex3">Uniforme</button><button id="fr-ex4">Correto e hesitante</button></div>
+    </div>
+    <div class="panel">
+      <div class="tablewrap"><table id="fr-table"></table></div>
+      <div class="status" id="fr-status"></div>
+    </div>
+  </div>
+  <details class="hint"><summary>O que observar</summary><ul>
+    <li>O exemplo do guia dá FR = 0.567. A resposta nítida e correta dá 1, e a uniforme (0.5 para todos) dá 0.333, a linha de base.</li>
+    <li>Em "correto e hesitante" todo rótulo rígido está certo (ARI = 1), mas o FR fica em 0.573: o FR cobra pertinências decididas.</li>
+  </ul></details>
+</section>
+
+<!-- 8 ---------------------------------------------------------------- -->
+<section class="tool" id="mfcm-vence">
+  <div class="tool-head">
+    <span class="tag">Ferramenta 8 &middot; <a href="https://github.com/bapimentel/Clustering-py#8-comparando-as-pertinências-de-fcm-gk-e-mfcm">guia, seção 8.4</a></span>
+    <h2>Onde o MFCM vence</h2>
+    <p class="lede">Duas faixas finas e paralelas: 200 objetos na altura 0 e 100 objetos um pouco abaixo. Só a variável 2 separa os grupos; a variável 1 se espalha e não diz nada. Os três métodos rodam no seu navegador, com os mesmos inícios. Mude a distância entre as faixas, a espessura e o espalhamento.</p>
+  </div>
+  <div class="tool-body">
+    <div class="figure"><div class="triple" id="mv-plots"></div><p class="caption" id="mv-cap"></p></div>
+    <div class="panel">
+      <div class="ctrl"><label for="mv-gap">Distância entre as faixas = <span class="val" id="mv-gapv"></span></label><input type="range" id="mv-gap" min="0.04" max="0.8" step="0.01" value="0.17"></div>
+      <div class="ctrl"><label for="mv-sd">Espessura das faixas (desvio em y) = <span class="val" id="mv-sdv"></span></label><input type="range" id="mv-sd" min="0.01" max="0.15" step="0.005" value="0.05"></div>
+      <div class="ctrl"><label for="mv-L">Espalhamento da variável 1 (de -L a L), L = <span class="val" id="mv-Lv"></span></label><input type="range" id="mv-L" min="0.3" max="6" step="0.1" value="6"></div>
+      <div class="row"><button id="mv-new">Nova amostra</button><span class="caption" id="mv-busy"></span></div>
+      <div class="tablewrap"><table id="mv-table"></table></div>
+      <div class="formula" id="mv-A"></div>
+    </div>
+  </div>
+  <details class="hint"><summary>O que observar</summary><ul>
+    <li>Com os valores iniciais (como no guia), FCM e GK cortam em esquerda e direita e ficam perto de ARI 0; o MFCM separa as faixas, e a matriz A mostra que a variável 2 carrega quase toda a pertinência.</li>
+    <li>Diminua L até perto de 0.5: a variável 1 deixa de dominar a distância e o FCM também acerta.</li>
+    <li>Engrosse as faixas até elas se tocarem: ninguém consegue separar, e o FR de todos cai para perto da linha de base.</li>
+  </ul></details>
+</section>
+
+<!-- 9 ---------------------------------------------------------------- -->
+<section class="tool" id="iris">
+  <div class="tool-head">
+    <span class="tag">Ferramenta 9 &middot; <a href="https://github.com/bapimentel/Clustering-py#9-dados-reais">guia, seção 9.1</a></span>
+    <h2>Lendo o MFCM nas flores Iris</h2>
+    <p class="lede">O resultado do guia: MFCM com três grupos nas quatro medidas de 150 flores (z-scores, melhor de 50 inícios). Clique numa flor para ver por quais variáveis passa sua pertinência, ou clique numa célula da matriz A para ver quais flores passam por ela.</p>
+  </div>
+  <div class="tool-body">
+    <div class="figure">
+      <div class="row"><span class="lab">Eixos</span><select id="ir-x" aria-label="Variável do eixo x"></select><select id="ir-y" aria-label="Variável do eixo y"></select></div>
+      <div id="ir-plot"></div>
+      <div class="legend" id="ir-legend"></div>
+    </div>
+    <div class="panel">
+      <div class="ctrl"><label for="ir-f">Flor = <span class="val" id="ir-fv"></span></label><input type="range" id="ir-f" min="1" max="150" step="1" value="78"></div>
+      <div class="row"><span class="lab">Flores do guia</span><button data-f="1">1</button><button data-f="51">51</button><button data-f="78">78</button><button data-f="101">101</button></div>
+      <div class="status" id="ir-status"></div>
+      <div><div class="blocks" id="ir-blocks"></div><div class="blocklabels" id="ir-blabels"></div></div>
+      <div class="tablewrap"><table id="ir-table"></table></div>
+      <div class="lab">Matriz de participação A (clique numa célula)</div>
+      <div class="tablewrap"><table class="matrix" id="ir-A"></table></div>
+      <div class="lab">Matriz de votos V</div>
+      <div class="tablewrap"><table class="matrix" id="ir-V"></table></div>
+    </div>
+  </div>
+  <details class="hint"><summary>O que observar</summary><ul>
+    <li>A flor 78 é versicolor e suas pétalas votam no grupo 2, mas sua largura de sépala (3.0 cm) cai sobre a coordenada do protótipo 3 e leva 100% da pertinência.</li>
+    <li>Clique em A para o grupo 1 e a largura da pétala: aparecem as setosas, explicadas pelas pétalas pequenas.</li>
+    <li>Clique em A para o grupo 3 e a largura da sépala (0.51): o grupo junta flores de sépala parecida, uma variável que não separa as espécies.</li>
+  </ul></details>
+</section>
+
+<footer>Parte do repositório <a href="https://github.com/bapimentel/Clustering-py">Clustering-py</a>. Os cálculos rodam no seu navegador; nenhum dado é enviado.</footer>
+</div>
+
+<script>
+const IRIS = {"X":[[5.1,3.5,1.4,0.2],[4.9,3.0,1.4,0.2],[4.7,3.2,1.3,0.2],[4.6,3.1,1.5,0.2],[5.0,3.6,1.4,0.2],[5.4,3.9,1.7,0.4],[4.6,3.4,1.4,0.3],[5.0,3.4,1.5,0.2],[4.4,2.9,1.4,0.2],[4.9,3.1,1.5,0.1],[5.4,3.7,1.5,0.2],[4.8,3.4,1.6,0.2],[4.8,3.0,1.4,0.1],[4.3,3.0,1.1,0.1],[5.8,4.0,1.2,0.2],[5.7,4.4,1.5,0.4],[5.4,3.9,1.3,0.4],[5.1,3.5,1.4,0.3],[5.7,3.8,1.7,0.3],[5.1,3.8,1.5,0.3],[5.4,3.4,1.7,0.2],[5.1,3.7,1.5,0.4],[4.6,3.6,1.0,0.2],[5.1,3.3,1.7,0.5],[4.8,3.4,1.9,0.2],[5.0,3.0,1.6,0.2],[5.0,3.4,1.6,0.4],[5.2,3.5,1.5,0.2],[5.2,3.4,1.4,0.2],[4.7,3.2,1.6,0.2],[4.8,3.1,1.6,0.2],[5.4,3.4,1.5,0.4],[5.2,4.1,1.5,0.1],[5.5,4.2,1.4,0.2],[4.9,3.1,1.5,0.1],[5.0,3.2,1.2,0.2],[5.5,3.5,1.3,0.2],[4.9,3.1,1.5,0.1],[4.4,3.0,1.3,0.2],[5.1,3.4,1.5,0.2],[5.0,3.5,1.3,0.3],[4.5,2.3,1.3,0.3],[4.4,3.2,1.3,0.2],[5.0,3.5,1.6,0.6],[5.1,3.8,1.9,0.4],[4.8,3.0,1.4,0.3],[5.1,3.8,1.6,0.2],[4.6,3.2,1.4,0.2],[5.3,3.7,1.5,0.2],[5.0,3.3,1.4,0.2],[7.0,3.2,4.7,1.4],[6.4,3.2,4.5,1.5],[6.9,3.1,4.9,1.5],[5.5,2.3,4.0,1.3],[6.5,2.8,4.6,1.5],[5.7,2.8,4.5,1.3],[6.3,3.3,4.7,1.6],[4.9,2.4,3.3,1.0],[6.6,2.9,4.6,1.3],[5.2,2.7,3.9,1.4],[5.0,2.0,3.5,1.0],[5.9,3.0,4.2,1.5],[6.0,2.2,4.0,1.0],[6.1,2.9,4.7,1.4],[5.6,2.9,3.6,1.3],[6.7,3.1,4.4,1.4],[5.6,3.0,4.5,1.5],[5.8,2.7,4.1,1.0],[6.2,2.2,4.5,1.5],[5.6,2.5,3.9,1.1],[5.9,3.2,4.8,1.8],[6.1,2.8,4.0,1.3],[6.3,2.5,4.9,1.5],[6.1,2.8,4.7,1.2],[6.4,2.9,4.3,1.3],[6.6,3.0,4.4,1.4],[6.8,2.8,4.8,1.4],[6.7,3.0,5.0,1.7],[6.0,2.9,4.5,1.5],[5.7,2.6,3.5,1.0],[5.5,2.4,3.8,1.1],[5.5,2.4,3.7,1.0],[5.8,2.7,3.9,1.2],[6.0,2.7,5.1,1.6],[5.4,3.0,4.5,1.5],[6.0,3.4,4.5,1.6],[6.7,3.1,4.7,1.5],[6.3,2.3,4.4,1.3],[5.6,3.0,4.1,1.3],[5.5,2.5,4.0,1.3],[5.5,2.6,4.4,1.2],[6.1,3.0,4.6,1.4],[5.8,2.6,4.0,1.2],[5.0,2.3,3.3,1.0],[5.6,2.7,4.2,1.3],[5.7,3.0,4.2,1.2],[5.7,2.9,4.2,1.3],[6.2,2.9,4.3,1.3],[5.1,2.5,3.0,1.1],[5.7,2.8,4.1,1.3],[6.3,3.3,6.0,2.5],[5.8,2.7,5.1,1.9],[7.1,3.0,5.9,2.1],[6.3,2.9,5.6,1.8],[6.5,3.0,5.8,2.2],[7.6,3.0,6.6,2.1],[4.9,2.5,4.5,1.7],[7.3,2.9,6.3,1.8],[6.7,2.5,5.8,1.8],[7.2,3.6,6.1,2.5],[6.5,3.2,5.1,2.0],[6.4,2.7,5.3,1.9],[6.8,3.0,5.5,2.1],[5.7,2.5,5.0,2.0],[5.8,2.8,5.1,2.4],[6.4,3.2,5.3,2.3],[6.5,3.0,5.5,1.8],[7.7,3.8,6.7,2.2],[7.7,2.6,6.9,2.3],[6.0,2.2,5.0,1.5],[6.9,3.2,5.7,2.3],[5.6,2.8,4.9,2.0],[7.7,2.8,6.7,2.0],[6.3,2.7,4.9,1.8],[6.7,3.3,5.7,2.1],[7.2,3.2,6.0,1.8],[6.2,2.8,4.8,1.8],[6.1,3.0,4.9,1.8],[6.4,2.8,5.6,2.1],[7.2,3.0,5.8,1.6],[7.4,2.8,6.1,1.9],[7.9,3.8,6.4,2.0],[6.4,2.8,5.6,2.2],[6.3,2.8,5.1,1.5],[6.1,2.6,5.6,1.4],[7.7,3.0,6.1,2.3],[6.3,3.4,5.6,2.4],[6.4,3.1,5.5,1.8],[6.0,3.0,4.8,1.8],[6.9,3.1,5.4,2.1],[6.7,3.1,5.6,2.4],[6.9,3.1,5.1,2.3],[5.8,2.7,5.1,1.9],[6.8,3.2,5.9,2.3],[6.7,3.3,5.7,2.5],[6.7,3.0,5.2,2.3],[6.3,2.5,5.0,1.9],[6.5,3.0,5.2,2.0],[6.2,3.4,5.4,2.3],[5.9,3.0,5.1,1.8]],"y":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],"Uv":[[[0.0008,0.0,0.0025,0.9966],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0,0.0012],[0.0,0.0,0.0,0.0],[0.0,0.9988,0.0,0.0]],[[0.0,0.0,0.0006,0.9993],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.2785,0.7214],[0.0,0.0,0.0,0.0],[0.0,0.0001,0.0,0.0]],[[0.0072,0.0,0.0025,0.9903],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0506,0.0009,0.7492,0.1539],[0.0198,0.0012,0.0032,0.0074],[0.0074,0.0024,0.0018,0.0022]],[[0.0088,0.0004,0.8427,0.1406],[0.0008,0.0007,0.0006,0.0013],[0.0005,0.0027,0.0004,0.0004]],[[0.0052,0.0,0.277,0.7177],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0025,0.9973],[0.0,0.0,0.0,0.0],[0.0,0.0001,0.0,0.0]],[[0.0008,0.0,0.9978,0.001],[0.0,0.0,0.0,0.0],[0.0,0.0003,0.0,0.0]],[[0.0,0.0,0.2785,0.7215],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0001,0.0,0.0019,0.998],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0,0.0,0.0003,0.9996],[0.0001,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.9995,0.0003],[0.0001,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0452,0.0008,0.7769,0.1374],[0.0177,0.001,0.0023,0.0066],[0.0066,0.0021,0.0014,0.002]],[[0.2238,0.0003,0.6596,0.11],[0.0015,0.0004,0.0005,0.001],[0.0008,0.0014,0.0003,0.0003]],[[0.0104,0.0007,0.4974,0.4171],[0.0527,0.0009,0.0021,0.004],[0.0102,0.002,0.0012,0.0013]],[[0.0022,0.0,0.9967,0.0011],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0005,0.9994],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0022,0.0,0.9975,0.0003],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0001,0.9999],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.5935,0.0011,0.348,0.0316],[0.0041,0.0019,0.0015,0.0043],[0.002,0.0101,0.0008,0.0012]],[[0.0001,0.0,0.0001,0.9998],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0,0.0012],[0.0,0.0,0.0,0.0],[0.0,0.9988,0.0,0.0]],[[0.7859,0.0001,0.2001,0.011],[0.0005,0.0002,0.0002,0.0005],[0.0003,0.0009,0.0001,0.0002]],[[0.0001,0.0,0.2785,0.7214],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0002,0.0,0.0025,0.9973],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0019,0.998],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0001,0.0,0.0019,0.9979],[0.0,0.0,0.0,0.0],[0.0,0.0001,0.0,0.0]],[[0.0001,0.0,0.9995,0.0003],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0004,0.0,0.9985,0.001],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0025,0.9974],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0008,0.0,0.9978,0.001],[0.0,0.0,0.0,0.0],[0.0,0.0003,0.0,0.0]],[[0.0073,0.0,0.0002,0.9924],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0006,0.9994],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0008,0.0,0.9978,0.001],[0.0,0.0,0.0,0.0],[0.0,0.0003,0.0,0.0]],[[0.0,0.0,0.0,0.0012],[0.0,0.0,0.0,0.0],[0.0,0.9988,0.0,0.0]],[[0.0006,0.0,0.2783,0.721],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.8774,0.0001,0.0696,0.0502],[0.0006,0.0002,0.0002,0.0005],[0.0003,0.0006,0.0001,0.0002]],[[0.0147,0.1021,0.4987,0.3602],[0.0018,0.0122,0.0015,0.0034],[0.0012,0.0023,0.0009,0.0011]],[[0.0,0.0,0.0006,0.9994],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.7925,0.0001,0.2017,0.0028],[0.0005,0.0002,0.0002,0.0009],[0.0003,0.0006,0.0001,0.0002]],[[0.7699,0.0006,0.117,0.0927],[0.0053,0.0008,0.0022,0.0044],[0.0026,0.0018,0.0012,0.0013]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0008,0.0,0.0019,0.9973],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0025,0.9974],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.2785,0.7215],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0072,0.0,0.0025,0.9902],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0009,0.0016,0.0016,0.0022],[0.0037,0.0028,0.5951,0.3385],[0.0096,0.0253,0.0115,0.0072]],[[0.0002,0.0002,0.0002,0.0002],[0.0026,0.0003,0.0141,0.0093],[0.9678,0.0029,0.001,0.0011]],[[0.0001,0.0001,0.0001,0.0001],[0.0003,0.0003,0.9854,0.005],[0.0008,0.0062,0.001,0.0006]],[[0.0001,0.0004,0.0,0.0],[0.0001,0.0001,0.0001,0.9992],[0.0,0.0,0.0,0.0]],[[0.0026,0.0097,0.0026,0.0028],[0.0221,0.0389,0.3513,0.1224],[0.3798,0.038,0.0148,0.0151]],[[0.0,0.0,0.0,0.0],[0.0002,0.0001,0.0006,0.9988],[0.0,0.0001,0.0,0.0]],[[0.0017,0.001,0.0012,0.0012],[0.0312,0.0016,0.4555,0.0273],[0.4504,0.0086,0.0088,0.0114]],[[0.0048,0.9934,0.0001,0.0001],[0.0001,0.0005,0.0001,0.0007],[0.0,0.0001,0.0001,0.0001]],[[0.0,0.0,0.0,0.0],[0.0,0.0001,0.0011,0.9979],[0.0003,0.0005,0.0,0.0]],[[0.1917,0.0184,0.0046,0.0035],[0.0091,0.1682,0.0283,0.5362],[0.0042,0.0178,0.0066,0.0115]],[[0.9873,0.0011,0.0007,0.0009],[0.0006,0.0005,0.0016,0.0059],[0.0003,0.0002,0.0005,0.0005]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0,0.0,0.0,0.0],[1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0021,0.0028,0.0011,0.0015],[0.2439,0.0077,0.4006,0.2278],[0.0319,0.068,0.0078,0.0049]],[[0.0001,0.0,0.0,0.0],[0.0001,0.0001,0.0,0.9992],[0.0,0.0005,0.0,0.0]],[[0.0022,0.0036,0.0034,0.0037],[0.0128,0.007,0.1306,0.5778],[0.0612,0.1727,0.0126,0.0123]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0194,0.0366,0.0078,0.0155],[0.2936,0.3351,0.0897,0.1071],[0.0347,0.0355,0.0162,0.0088]],[[0.0057,0.0516,0.004,0.004],[0.1951,0.0133,0.2644,0.1737],[0.2453,0.0034,0.0181,0.0215]],[[0.0311,0.3089,0.008,0.0108],[0.0644,0.2682,0.0497,0.2097],[0.0169,0.0112,0.0116,0.0095]],[[0.0012,0.0004,0.0004,0.0003],[0.0904,0.0007,0.8791,0.0031],[0.0039,0.0061,0.0033,0.0113]],[[0.0,0.0,0.0,0.0],[0.0017,0.0001,0.0001,0.9977],[0.0002,0.0001,0.0,0.0]],[[0.0001,0.0065,0.0001,0.0001],[0.0024,0.0057,0.944,0.0048],[0.0346,0.0002,0.001,0.0006]],[[0.0023,0.0047,0.0012,0.0023],[0.2632,0.0188,0.4322,0.2111],[0.0344,0.0184,0.0084,0.0031]],[[0.0,0.0,0.0,0.0],[0.0001,0.0001,0.0002,0.9613],[0.0377,0.0004,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0003,0.0016,0.0004,0.0005],[0.0014,0.0063,0.8906,0.0826],[0.0051,0.0062,0.0033,0.0018]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.9999,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0002,0.0,0.0],[0.0002,0.9992,0.0001,0.0002],[0.0,0.0,0.0,0.0]],[[0.0003,0.9965,0.0001,0.0001],[0.0003,0.0005,0.0003,0.0016],[0.0001,0.0001,0.0001,0.0001]],[[0.0003,0.9974,0.0001,0.0001],[0.0003,0.0005,0.0003,0.0007],[0.0001,0.0001,0.0001,0.0001]],[[0.0109,0.0206,0.0051,0.0056],[0.1654,0.1889,0.0318,0.5171],[0.0196,0.02,0.0074,0.0076]],[[0.0,0.0,0.0,0.0],[0.9999,0.0,0.0001,0.0],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0,0.0,0.0,0.0],[1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0]],[[0.0015,0.0024,0.0019,0.0022],[0.0088,0.0048,0.6972,0.0953],[0.042,0.1185,0.0135,0.0118]],[[0.0,0.0004,0.0,0.0],[0.0002,0.0001,0.0004,0.9962],[0.0027,0.0,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0003],[0.0,0.9997,0.0,0.0]],[[0.0001,0.0005,0.0,0.0],[0.0001,0.0004,0.0001,0.9987],[0.0,0.0,0.0,0.0]],[[0.0001,0.0002,0.0,0.0],[0.0001,0.9974,0.0004,0.0017],[0.0,0.0,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0,0.0002,0.0,0.0],[0.0005,0.9973,0.0001,0.0017],[0.0001,0.0,0.0,0.0]],[[0.9715,0.0158,0.0009,0.0008],[0.0006,0.0019,0.0012,0.0058],[0.0003,0.0004,0.0004,0.0005]],[[0.0001,0.0001,0.0,0.0],[0.0001,0.0005,0.0002,0.999],[0.0,0.0001,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.0002,0.0001,0.0002,0.9989],[0.0,0.0005,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.0004,0.0001,0.0002,0.9982],[0.0005,0.0005,0.0,0.0]],[[0.6779,0.1135,0.0075,0.004],[0.0047,0.0985,0.0049,0.0771],[0.0023,0.0041,0.002,0.0035]],[[0.0,0.0,0.0,0.0],[0.0002,0.0001,0.0001,0.9993],[0.0,0.0001,0.0,0.0]],[[0.0009,0.0005,0.0003,0.0002],[0.016,0.0008,0.0051,0.0009],[0.2309,0.0044,0.7336,0.0063]],[[0.0086,0.0163,0.0018,0.0015],[0.1307,0.1492,0.4362,0.0124],[0.0155,0.0158,0.0363,0.1757]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,0.9991,0.0009,0.0]],[[0.0022,0.004,0.001,0.0012],[0.0399,0.0112,0.0306,0.0125],[0.5765,0.099,0.1759,0.046]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.3717,0.1761,0.0029,0.0022],[0.0048,0.1529,0.1964,0.0317],[0.0027,0.0064,0.0134,0.0387]],[[0.0024,0.0137,0.0024,0.0041],[0.0072,0.0379,0.0271,0.0423],[0.0144,0.3355,0.3571,0.1559]],[[0.0007,0.0602,0.0005,0.0007],[0.0041,0.0522,0.0104,0.0069],[0.0194,0.0022,0.8172,0.0254]],[[0.0016,0.0015,0.0016,0.0012],[0.0053,0.0021,0.0227,0.0045],[0.0113,0.0058,0.9095,0.033]],[[0.0011,0.001,0.0008,0.0006],[0.0094,0.0018,0.1982,0.0041],[0.1613,0.0162,0.0165,0.5889]],[[0.0002,0.0013,0.0001,0.0001],[0.0026,0.0119,0.01,0.001],[0.9523,0.0013,0.0051,0.014]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0037,0.051,0.0006,0.0004],[0.0189,0.0443,0.4396,0.003],[0.0037,0.0019,0.0094,0.4235]],[[0.0115,0.0121,0.0024,0.0012],[0.1737,0.0484,0.5798,0.0049],[0.0205,0.0472,0.0482,0.0501]],[[0.0002,0.0002,0.0001,0.0001],[0.0026,0.0003,0.0103,0.0004],[0.9716,0.0029,0.0052,0.0061]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0026,0.0026,0.0031,0.0039],[0.0064,0.0035,0.025,0.0196],[0.0106,0.0079,0.1329,0.7819]],[[0.0,0.0002,0.0,0.0],[0.0,0.9993,0.0,0.0],[0.0,0.0,0.0001,0.0003]],[[0.0,0.0,0.0,0.0],[0.9998,0.0,0.0002,0.0],[0.0,0.0,0.0,0.0]],[[0.002,0.003,0.0018,0.0013],[0.0086,0.0054,0.0457,0.006],[0.0257,0.0479,0.7512,0.1014]],[[0.0007,0.0004,0.0001,0.0001],[0.0014,0.0015,0.9389,0.0004],[0.0004,0.0015,0.001,0.0539]],[[0.0005,0.0063,0.0006,0.0009],[0.0012,0.0253,0.0049,0.0063],[0.0021,0.0247,0.0259,0.9012]],[[0.0001,0.0007,0.0001,0.0001],[0.0024,0.0063,0.9504,0.0008],[0.0348,0.0007,0.001,0.0028]],[[0.0006,0.0006,0.0004,0.0004],[0.0033,0.0009,0.0106,0.0022],[0.0157,0.0049,0.1736,0.787]],[[0.0004,0.0008,0.0004,0.0006],[0.0013,0.0014,0.0066,0.0064],[0.0028,0.0128,0.9429,0.0237]],[[0.0007,0.0016,0.0004,0.0003],[0.0229,0.0065,0.9142,0.0032],[0.0288,0.0063,0.0034,0.0118]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0002,0.0006,0.0001,0.0001],[0.0022,0.0024,0.0029,0.0005],[0.8017,0.0024,0.017,0.17]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.001,0.0099,0.0012,0.0017],[0.0029,0.0397,0.0169,0.0135],[0.0054,0.0387,0.6775,0.1916]],[[0.0004,0.0005,0.0007,0.001],[0.001,0.0007,0.007,0.0064],[0.0016,0.0016,0.0677,0.9115]],[[0.0002,0.0007,0.0001,0.0001],[0.0026,0.0029,0.0035,0.0004],[0.9491,0.0028,0.0201,0.0174]],[[0.002,0.0058,0.0011,0.0017],[0.0364,0.0231,0.2771,0.0727],[0.5255,0.0226,0.0231,0.009]],[[0.0,0.0002,0.0,0.0],[0.0021,0.9943,0.0002,0.0019],[0.0003,0.0,0.001,0.0]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0026,0.0012,0.0011,0.0007],[0.0462,0.0018,0.0354,0.003],[0.667,0.0072,0.2035,0.0304]],[[0.0002,0.0002,0.0001,0.0001],[0.0026,0.0005,0.0047,0.0014],[0.9617,0.0115,0.0115,0.0053]],[[0.0,0.0,0.0,0.0],[0.0074,0.0,0.0,0.0],[0.0,0.9926,0.0,0.0]],[[0.0005,0.001,0.0005,0.0004],[0.0022,0.002,0.0287,0.0024],[0.0066,0.0492,0.0319,0.8746]],[[0.0033,0.0053,0.0025,0.0016],[0.0191,0.0104,0.0793,0.0066],[0.091,0.2569,0.4559,0.0681]],[[0.002,0.004,0.0025,0.0014],[0.0087,0.0078,0.5951,0.0061],[0.0261,0.194,0.0495,0.1028]],[[0.0086,0.0163,0.0018,0.0015],[0.1307,0.1492,0.4362,0.0124],[0.0155,0.0158,0.0363,0.1757]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,0.0,0.9998,0.0001]],[[0.0026,0.0025,0.0019,0.0012],[0.015,0.0042,0.0483,0.0044],[0.0716,0.0225,0.7937,0.0321]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0012,0.0568,0.0007,0.0006],[0.0208,0.0493,0.4891,0.0045],[0.3008,0.0021,0.0104,0.0639]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]],[[0.0067,0.0025,0.0027,0.0018],[0.2278,0.004,0.1473,0.0079],[0.2864,0.0158,0.1634,0.1337]],[[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0]]],"Y_cm":[[5.026,2.405,1.493,0.202],[5.999,2.602,4.866,1.304],[6.379,3.0,5.908,2.06]]};
+
+</script>
+<script>
+"use strict";
+// ---------------------------------------------------------------- helpers
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s) => document.querySelector(s);
+function S(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const f = (v, d = 3) => (Number.isFinite(v) ? v.toFixed(d) : "-");
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function rgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map((c) => c + c).join(""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const NAMES = ["A", "B", "C", "D", "E", "F", "G"];
+const TOY = [[1, 2], [2, 1], [3, 3], [4, 4], [6, 5], [7, 5], [7, 6]];
+const clone = (A) => A.map((r) => r.slice());
+const GC = () => [cssv("--g1"), cssv("--g2"), cssv("--g3")];
+function setPressed(ids, on) { ids.forEach((id) => $(id).setAttribute("aria-pressed", String(id === on))); }
+function niceStep(span, n) { const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), r = raw / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; }
+
+// ---------------------------------------------------------------- plot
+class Plot {
+  constructor(host, o) {
+    host.innerHTML = "";
+    this.x = o.x; this.y = o.y; const w = o.w || 520;
+    this.pad = Object.assign({ l: 46, r: 12, t: 12, b: 40 }, o.pad || {});
+    this.W = w - this.pad.l - this.pad.r; this.kx = this.W / (this.x[1] - this.x[0]);
+    if (o.equal !== false) { this.ky = this.kx; this.H = (this.y[1] - this.y[0]) * this.ky; }
+    else { this.H = o.h; this.ky = this.H / (this.y[1] - this.y[0]); }
+    const total = this.H + this.pad.t + this.pad.b;
+    this.svg = S("svg", { viewBox: `0 0 ${w} ${total}`, class: "plot", role: "img", "aria-label": o.aria || "gráfico" }, host);
+    const id = "c" + Math.random().toString(36).slice(2);
+    const cp = S("clipPath", { id }, S("defs", {}, this.svg));
+    S("rect", { x: this.pad.l, y: this.pad.t, width: this.W, height: this.H }, cp);
+    this.gGrid = S("g", {}, this.svg);
+    this.gBg = S("g", { "clip-path": `url(#${id})` }, this.svg);
+    this.gUnder = S("g", { "clip-path": `url(#${id})` }, this.svg);
+    this.gData = S("g", { "clip-path": `url(#${id})` }, this.svg);
+    this.gTop = S("g", {}, this.svg);
+    this.axes(o);
+  }
+  sx(v) { return this.pad.l + (v - this.x[0]) * this.kx; }
+  sy(v) { return this.pad.t + (this.y[1] - v) * this.ky; }
+  axes(o) {
+    const g = S("g", { class: "axis" }, this.gGrid);
+    const nx = o.nx || 6, ny = o.ny || Math.max(2, Math.round(6 * this.H / this.W));
+    const dx = o.xstep || niceStep(this.x[1] - this.x[0], nx), dy = o.ystep || niceStep(this.y[1] - this.y[0], ny);
+    const dec = (d) => (d >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(d) - 1e-9)));
+    for (let v = Math.ceil(this.x[0] / dx) * dx; v <= this.x[1] + 1e-9; v += dx) {
+      S("line", { x1: this.sx(v), x2: this.sx(v), y1: this.pad.t, y2: this.pad.t + this.H, class: "gridline" }, g);
+      S("text", { x: this.sx(v), y: this.pad.t + this.H + 15, "text-anchor": "middle" }, g).textContent = (Math.abs(v) < 1e-9 ? 0 : v).toFixed(dec(dx));
+    }
+    for (let v = Math.ceil(this.y[0] / dy) * dy; v <= this.y[1] + 1e-9; v += dy) {
+      S("line", { x1: this.pad.l, x2: this.pad.l + this.W, y1: this.sy(v), y2: this.sy(v), class: "gridline" }, g);
+      S("text", { x: this.pad.l - 6, y: this.sy(v) + 4, "text-anchor": "end" }, g).textContent = (Math.abs(v) < 1e-9 ? 0 : v).toFixed(dec(dy));
+    }
+    S("rect", { x: this.pad.l, y: this.pad.t, width: this.W, height: this.H, class: "frame" }, this.gTop);
+    if (o.xlabel) S("text", { x: this.pad.l + this.W / 2, y: this.pad.t + this.H + 33, "text-anchor": "middle", class: "axis-label" }, this.gTop).textContent = o.xlabel;
+    if (o.ylabel) S("text", { x: 13, y: this.pad.t + this.H / 2, "text-anchor": "middle", class: "axis-label", transform: `rotate(-90 13 ${this.pad.t + this.H / 2})` }, this.gTop).textContent = o.ylabel;
+  }
+  toData(e) {
+    const p = this.svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    const q = p.matrixTransform(this.svg.getScreenCTM().inverse());
+    return [this.x[0] + (q.x - this.pad.l) / this.kx, this.y[1] - (q.y - this.pad.t) / this.ky];
+  }
+  // fn(x, y) -> membership in [0, 1]; band > 0 draws the u = 0.5 boundary
+  heat(fn, res = 130, band = 0) {
+    this.gBg.innerHTML = "";
+    const nx = res, ny = Math.max(2, Math.round(res * this.H / this.W));
+    const c = document.createElement("canvas"); c.width = nx; c.height = ny;
+    const ctx = c.getContext("2d"), img = ctx.createImageData(nx, ny);
+    const g1 = rgb(cssv("--g1")), g2 = rgb(cssv("--g2")), mid = rgb(cssv("--map-mid")), ink = rgb(cssv("--ink"));
+    for (let r = 0; r < ny; r++) for (let q = 0; q < nx; q++) {
+      const x = this.x[0] + (q + 0.5) / nx * (this.x[1] - this.x[0]);
+      const y = this.y[1] - (r + 0.5) / ny * (this.y[1] - this.y[0]);
+      const u = fn(x, y);
+      let col = u >= 0.5 ? mix(mid, g1, (u - 0.5) * 2) : mix(g2, mid, u * 2);
+      col = mix(mid, col, 0.72);
+      if (band && Math.abs(u - 0.5) < band) col = mix(col, ink, 0.75);
+      const k = 4 * (r * nx + q); img.data[k] = col[0]; img.data[k + 1] = col[1]; img.data[k + 2] = col[2]; img.data[k + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    S("image", { href: c.toDataURL(), x: this.pad.l, y: this.pad.t, width: this.W, height: this.H, preserveAspectRatio: "none" }, this.gBg);
+  }
+  // drag: items() -> [{id, x, y}], move(id, x, y)
+  enableDrag(items, move, step = 0.05) {
+    let active = null;
+    this.svg.addEventListener("pointerdown", (e) => {
+      const [x, y] = this.toData(e); let best = null, bd = 22 * 22;
+      for (const it of items()) { const dx = (it.x - x) * this.kx, dy = (it.y - y) * this.ky; const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = it; } }
+      if (!best) return;
+      e.preventDefault(); active = best.id; this.svg.setPointerCapture(e.pointerId); this.svg.style.cursor = "grabbing";
+    });
+    this.svg.addEventListener("pointermove", (e) => {
+      if (active === null) return;
+      let [x, y] = this.toData(e);
+      x = clamp(Math.round(x / step) * step, this.x[0], this.x[1]); y = clamp(Math.round(y / step) * step, this.y[0], this.y[1]);
+      move(active, +x.toFixed(4), +y.toFixed(4));
+    });
+    const end = () => { active = null; this.svg.style.cursor = ""; };
+    this.svg.addEventListener("pointerup", end); this.svg.addEventListener("pointercancel", end);
+  }
+  bisector(a, b, g, attrs) {
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = -(b[1] - a[1]), dy = b[0] - a[0], n = Math.hypot(dx, dy) || 1, L = 1000;
+    S("line", Object.assign({ x1: this.sx(mx - dx / n * L), y1: this.sy(my - dy / n * L), x2: this.sx(mx + dx / n * L), y2: this.sy(my + dy / n * L) }, attrs), g);
+  }
+  cross(p, color, filled, g, size = 8) {
+    const x = this.sx(p[0]), y = this.sy(p[1]), s = size;
+    const d = `M${x - s},${y - s}L${x + s},${y + s}M${x - s},${y + s}L${x + s},${y - s}`;
+    S("path", { d, stroke: "var(--surface)", "stroke-width": 7, "stroke-linecap": "round" }, g);
+    S("path", { d, stroke: color, "stroke-width": filled ? 4 : 2.2, "stroke-linecap": "round", opacity: filled ? 1 : 0.9 }, g);
+    if (!filled) S("circle", { cx: x, cy: y, r: s + 3, fill: "none", stroke: color, "stroke-width": 1.2, "stroke-dasharray": "2 2" }, g);
+  }
+  pie(p, fracs, colors, r, g, drag) {
+    const cx = this.sx(p[0]), cy = this.sy(p[1]); let a = -Math.PI / 2;
+    const grp = S("g", {}, g);
+    S("circle", { cx, cy, r: r + (drag ? 3 : 1.5), fill: "var(--surface)" }, grp);
+    fracs.forEach((fr, i) => {
+      if (fr <= 1e-6) return;
+      if (fr >= 1 - 1e-6) { S("circle", { cx, cy, r, fill: colors[i] }, grp); return; }
+      const b = a + 2 * Math.PI * fr, large = b - a > Math.PI ? 1 : 0;
+      S("path", { d: `M${cx},${cy}L${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}A${r},${r} 0 ${large} 1 ${cx + r * Math.cos(b)},${cy + r * Math.sin(b)}Z`, fill: colors[i] }, grp);
+      a = b;
+    });
+    return grp;
+  }
+}
+function diamond(plot, p, g) {
+  const x = plot.sx(p[0]), y = plot.sy(p[1]), s = 9;
+  S("path", { d: `M${x},${y - s}L${x + s},${y}L${x},${y + s}L${x - s},${y}Z`, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 2.5, class: "drag" }, g);
+}
+function label(plot, p, text, g, dx = -7, dy = -9, anchor = "end") {
+  const t = S("text", { x: plot.sx(p[0]) + dx, y: plot.sy(p[1]) + dy, "text-anchor": anchor, class: "lbl", "paint-order": "stroke", stroke: "var(--surface)", "stroke-width": 3 }, g);
+  t.textContent = text; return t;
+}
+function toyPlot(host, aria) {
+  return new Plot(host, { x: [0, 8.2], y: [0, 7.2], w: 520, xlabel: "visitas por mês", ylabel: "gasto (centenas)", xstep: 1, ystep: 1, aria });
+}
+function table(el, head, rows, rowClass) {
+  el.innerHTML = "<thead><tr>" + head.map((h) => `<th>${h}</th>`).join("") + "</tr></thead><tbody>" +
+    rows.map((r, j) => `<tr class="${rowClass ? rowClass(j) : ""}">` + r.map((c) => `<td>${c}</td>`).join("") + "</tr>").join("") + "</tbody>";
+}
+const dot = (c) => `<span class="dot" style="background:${c}"></span>`;
+
+// ---------------------------------------------------------------- algorithms
+function d2(a, b) { let s = 0; for (let v = 0; v < a.length; v++) { const d = a[v] - b[v]; s += d * d; } return s; }
+function fuzzyRow(d, m) {
+  const z = d.map((x) => x <= 1e-12), nz = z.filter(Boolean).length;
+  if (nz) return z.map((b) => (b ? 1 / nz : 0));
+  const e = 1 / (m - 1); let mn = Math.min(...d);
+  const inv = d.map((x) => Math.pow(mn / x, e)); const s = inv.reduce((a, b) => a + b, 0);
+  return inv.map((x) => x / s);
+}
+function weightedMeans(X, U, m) {
+  const k = U[0].length, p = X[0].length;
+  return Array.from({ length: k }, (_, i) => {
+    let w = 0; const s = new Array(p).fill(0);
+    X.forEach((x, j) => { const ww = Math.pow(U[j][i], m); w += ww; for (let v = 0; v < p; v++) s[v] += ww * x[v]; });
+    return s.map((v) => v / w);
+  });
+}
+function kmeansHist(X, Y0) {
+  let Y = clone(Y0), prev = null; const hist = [];
+  for (let t = 1; t <= 60; t++) {
+    const D = X.map((x) => Y.map((y) => d2(x, y)));
+    const lab = D.map((r) => r.indexOf(Math.min(...r)));
+    const Yn = Y.map((y, i) => { const mem = X.filter((_, j) => lab[j] === i); return mem.length ? y.map((_, v) => mem.reduce((s, x) => s + x[v], 0) / mem.length) : y.slice(); });
+    const J = X.reduce((s, x, j) => s + d2(x, Yn[lab[j]]), 0);
+    hist.push({ Yb: Y, D, lab, Ya: Yn, J, changed: prev ? lab.map((l, j) => l !== prev[j]) : lab.map(() => false) });
+    Y = Yn;
+    if (prev && lab.every((l, j) => l === prev[j])) break;
+    prev = lab;
+  }
+  return hist;
+}
+function fcmHist(X, Y0, m = 2, eps = 1e-4, T = 100) {
+  let Y = clone(Y0), Jp = Infinity; const hist = [];
+  for (let t = 1; t <= T; t++) {
+    const D = X.map((x) => Y.map((y) => d2(x, y)));
+    const U = D.map((r) => fuzzyRow(r, m));
+    const Yn = weightedMeans(X, U, m);
+    let J = 0; D.forEach((r, j) => r.forEach((d, i) => { J += Math.pow(U[j][i], m) * d; }));
+    hist.push({ t, Yb: Y, D, U, Ya: Yn, J, dJ: Math.abs(Jp - J) });
+    Y = Yn; if (Math.abs(Jp - J) < eps) break; Jp = J;
+  }
+  return hist;
+}
+function mfcmBlock(x, Y, m) {           // memberships u[i][v] of one object, all k*p add up to 1
+  const k = Y.length, p = x.length, d = Y.map((y) => y.map((c, v) => (x[v] - c) ** 2));
+  const flat = d.flat(), z = flat.filter((v) => v <= 1e-12).length;
+  if (z) return d.map((r) => r.map((v) => (v <= 1e-12 ? 1 / z : 0)));
+  const e = 1 / (m - 1), mn = Math.min(...flat);
+  const inv = d.map((r) => r.map((v) => Math.pow(mn / v, e))); const s = inv.flat().reduce((a, b) => a + b, 0);
+  return inv.map((r) => r.map((v) => v / s));
+}
+function mfcmHist(X, Y0, m = 2, eps = 1e-4, T = 100) {
+  let Y = clone(Y0), Jp = Infinity; const hist = [], k = Y0.length, p = X[0].length;
+  for (let t = 1; t <= T; t++) {
+    const Uv = X.map((x) => mfcmBlock(x, Y, m));
+    const Yn = Array.from({ length: k }, (_, i) => Array.from({ length: p }, (_, v) => {
+      let w = 0, s = 0; X.forEach((x, j) => { const ww = Math.pow(Uv[j][i][v], m); w += ww; s += ww * x[v]; }); return s / w; }));
+    let J = 0; X.forEach((x, j) => { for (let i = 0; i < k; i++) for (let v = 0; v < p; v++) J += Math.pow(Uv[j][i][v], m) * (x[v] - Y[i][v]) ** 2; });
+    hist.push({ t, Yb: Y, Uv, Ya: Yn, J, dJ: Math.abs(Jp - J) });
+    Y = Yn; if (Math.abs(Jp - J) < eps) break; Jp = J;
+  }
+  return hist;
+}
+const det2 = (F) => F[0][0] * F[1][1] - F[0][1] * F[1][0];
+const inv2 = (F) => { const d = det2(F); return [[F[1][1] / d, -F[0][1] / d], [-F[1][0] / d, F[0][0] / d]]; };
+const quad = (u, N) => u[0] * (N[0][0] * u[0] + N[0][1] * u[1]) + u[1] * (N[1][0] * u[0] + N[1][1] * u[1]);
+function gkRun(X, Y0, m = 2, eps = 1e-4, T = 100) {
+  let Y = clone(Y0), N = Y.map(() => [[1, 0], [0, 1]]), Jp = Infinity, out = null;
+  for (let t = 1; t <= T; t++) {
+    const D = X.map((x) => Y.map((y, i) => quad([x[0] - y[0], x[1] - y[1]], N[i])));
+    const U = D.map((r) => fuzzyRow(r, m));
+    const Yn = weightedMeans(X, U, m);
+    const Nn = Yn.map((y, i) => {
+      let w = 0; const F = [[0, 0], [0, 0]];
+      X.forEach((x, j) => { const ww = Math.pow(U[j][i], m), a = x[0] - y[0], b = x[1] - y[1]; w += ww; F[0][0] += ww * a * a; F[0][1] += ww * a * b; F[1][1] += ww * b * b; });
+      F[0][0] = F[0][0] / w + 1e-8; F[1][1] = F[1][1] / w + 1e-8; F[0][1] /= w; F[1][0] = F[0][1];
+      const dt = Math.max(det2(F), 1e-300), Fi = inv2(F), c = Math.sqrt(dt);
+      return [[c * Fi[0][0], c * Fi[0][1]], [c * Fi[1][0], c * Fi[1][1]]];
+    });
+    let J = 0; D.forEach((r, j) => r.forEach((d, i) => { J += Math.pow(U[j][i], m) * d; }));
+    out = { U, Y: Yn, N: Nn, J };
+    Y = Yn; N = Nn; if (!Number.isFinite(J) || Math.abs(Jp - J) < eps) break; Jp = J;
+  }
+  return out;
+}
+function ari(a, b) {
+  const n = a.length, ka = Math.max(...a) + 1, kb = Math.max(...b) + 1, T = Array.from({ length: ka }, () => new Array(kb).fill(0));
+  a.forEach((x, j) => { T[x][b[j]]++; });
+  const c2 = (x) => x * (x - 1) / 2; let sij = 0; T.forEach((r) => r.forEach((v) => { sij += c2(v); }));
+  const sa = T.reduce((s, r) => s + c2(r.reduce((p, q) => p + q, 0)), 0);
+  let sb = 0; for (let q = 0; q < kb; q++) sb += c2(T.reduce((s, r) => s + r[q], 0));
+  const ex = sa * sb / c2(n), mx = (sa + sb) / 2; return mx === ex ? 0 : (sij - ex) / (mx - ex);
+}
+function fuzzyRand(U, ref) {          // U[j][i]; ref = classes
+  const n = U.length, k = U[0].length; let dis = 0;
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+    let s = 0; for (let i = 0; i < k; i++) s += (U[a][i] - U[b][i]) ** 2;
+    const Ec = 1 - s / k, Er = ref[a] === ref[b] ? 1 : 1 - 2 / k; dis += Math.abs(Ec - Er);
+  }
+  return 1 - dis / (n * (n - 1) / 2);
+}
+const argmax = (r) => r.indexOf(Math.max(...r));
+function rngSeed(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+// ================================================================ 1. distance
+(function () {
+  const people = [{ n: "A", c: 2, r: 1500 }, { n: "B", c: 3, r: 2200 }, { n: "C", c: 8, r: 2000 }, { n: "D", c: 7, r: 3000 }];
+  let mode = "raw", ref = 0;
+  function transform() {
+    const X = people.map((p) => [p.c, p.r]);
+    if (mode === "raw") return X;
+    const cols = [0, 1].map((v) => X.map((x) => x[v]));
+    if (mode === "minmax") return X.map((x) => x.map((val, v) => { const lo = Math.min(...cols[v]), hi = Math.max(...cols[v]); return hi > lo ? (val - lo) / (hi - lo) : 0; }));
+    return X.map((x) => x.map((val, v) => { const c = cols[v], mu = c.reduce((a, b) => a + b, 0) / c.length; const sd = Math.sqrt(c.reduce((a, b) => a + (b - mu) ** 2, 0) / (c.length - 1)) || 1; return (val - mu) / sd; }));
+  }
+  function render() {
+    const Q = transform();
+    const xs = Q.map((q) => q[0]), ys = Q.map((q) => q[1]);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    let sxp = Math.max(x1 - x0, 1e-6), syp = Math.max(y1 - y0, 1e-6);
+    const Win = 520 - 58 - 14, Hin = 300, k = Math.min(Win / (sxp * 1.3), Hin / (syp * 1.3));
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = Win / k / 2, hy = Hin / k / 2;
+    const unit = mode === "raw" ? "" : mode === "minmax" ? " (0 a 1)" : " (z-score)";
+    const P = new Plot($("#d-plot"), { x: [cx - hx, cx + hx], y: [cy - hy, cy + hy], w: 520, pad: { l: 58, r: 14 }, xlabel: "filhos" + unit, ylabel: "renda" + unit, nx: 5, ny: 5, aria: "pessoas no plano filhos x renda" });
+    const D = Q.map((q) => Math.sqrt(d2(Q[ref], q)));
+    let near = -1; D.forEach((d, j) => { if (j !== ref && (near < 0 || d < D[near])) near = j; });
+    Q.forEach((q, j) => {
+      if (j === ref) return;
+      const best = j === near;
+      S("line", { x1: P.sx(Q[ref][0]), y1: P.sy(Q[ref][1]), x2: P.sx(q[0]), y2: P.sy(q[1]), stroke: best ? "var(--g1)" : "var(--muted)", "stroke-width": best ? 3 : 1.2, "stroke-dasharray": best ? "" : "4 3" }, P.gData);
+    });
+    Q.forEach((q, j) => {
+      const c = S("circle", { cx: P.sx(q[0]), cy: P.sy(q[1]), r: 8, fill: j === ref ? "var(--ink)" : "var(--surface)", stroke: "var(--ink)", "stroke-width": 2, style: "cursor:pointer" }, P.gData);
+      c.addEventListener("click", () => { ref = j; render(); });
+      label(P, q, people[j].n, P.gData, 12, 4, "start");
+    });
+    $("#d-cap").textContent = mode === "raw" ? "Em escala: uma unidade de renda tem o mesmo comprimento que um filho." : "Em escala, depois da mudança de escala de cada variável.";
+    const a = Q[ref], b = Q[near];
+    $("#d-status").innerHTML = `Mais perto de <b>${people[ref].n}</b>: <b>${people[near].n}</b>, com d = <span class="num">${f(D[near], 2)}</span>.<br><span class="num" style="font-size:0.85em">d = &radic;((${f(b[0] - a[0], mode === "raw" ? 0 : 3)})&sup2; + (${f(b[1] - a[1], mode === "raw" ? 0 : 3)})&sup2;)</span>`;
+    const tb = $("#d-table");
+    tb.innerHTML = "<thead><tr><th>Pessoa</th><th>Filhos</th><th>Renda</th><th>filhos'</th><th>renda'</th><th>d até " + people[ref].n + "</th></tr></thead><tbody>" +
+      people.map((p, j) => `<tr><td>${p.n}</td><td><input type="number" aria-label="filhos de ${p.n}" data-j="${j}" data-k="c" value="${p.c}" style="width:4.2em"></td><td><input type="number" aria-label="renda de ${p.n}" data-j="${j}" data-k="r" value="${p.r}" step="100" style="width:5.6em"></td><td>${f(Q[j][0], mode === "raw" ? 0 : 3)}</td><td>${f(Q[j][1], mode === "raw" ? 0 : 3)}</td><td>${j === ref ? "-" : f(D[j], 2)}</td></tr>`).join("") + "</tbody>";
+    tb.querySelectorAll("input").forEach((inp) => inp.addEventListener("change", () => { const v = parseFloat(inp.value); if (Number.isFinite(v)) { people[+inp.dataset.j][inp.dataset.k] = v; render(); } }));
+  }
+  [["#d-raw", "raw"], ["#d-minmax", "minmax"], ["#d-z", "z"]].forEach(([id, m]) => $(id).addEventListener("click", () => { mode = m; setPressed(["#d-raw", "#d-minmax", "#d-z"], id); render(); }));
+  render();
+  window.__render = window.__render || []; window.__render.push(render);
+})();
+
+// ================================================================ 2. K-means
+(function () {
+  let X = clone(TOY), s1 = 0, s2 = 2, step = 0, timer = null, hist;
+  const sel1 = $("#km-s1"), sel2 = $("#km-s2");
+  NAMES.forEach((n, j) => { sel1.add(new Option("y1 = " + n, j)); sel2.add(new Option("y2 = " + n, j)); });
+  sel1.value = s1; sel2.value = s2;
+  const P = toyPlot($("#km-plot"), "K-means nos sete clientes");
+  const phases = () => 1 + 2 * hist.length;
+  function compute() { hist = kmeansHist(X, [X[s1], X[s2]]); step = Math.min(step, phases() - 1); }
+  function render() {
+    const g = P.gData; g.innerHTML = ""; P.gUnder.innerHTML = "";
+    const cols = GC(); let st = "", lab = null, Yh = null, Yf = null, h = null;
+    if (step === 0) { Yh = [X[s1], X[s2]]; st = `<b>Início.</b> Os protótipos iniciais são os clientes ${NAMES[s1]} e ${NAMES[s2]}. Clique em <b>Próximo passo</b>.`; }
+    else {
+      const it = Math.floor((step - 1) / 2), ph = (step - 1) % 2; h = hist[it]; lab = h.lab; Yh = h.Yb;
+      const ch = h.changed.map((c, j) => (c ? NAMES[j] : null)).filter(Boolean);
+      if (ph === 0) st = `<b>Iteração ${it + 1}, passo 1: alocar.</b> Cada cliente vai para o protótipo mais próximo.` + (ch.length ? ` Mudaram de grupo: ${ch.join(", ")}.` : it > 0 ? " Ninguém mudou de grupo." : "");
+      else { Yf = h.Ya; st = `<b>Iteração ${it + 1}, passo 2: atualizar.</b> Cada protótipo vai para a média do seu grupo. J(${it + 1}) = <span class="num">${f(h.J, 2)}</span>.`; if (it === hist.length - 1) st += " <b>Ninguém mudou de grupo: o algoritmo para.</b>"; }
+    }
+    if (lab) P.bisector(Yh[0], Yh[1], P.gUnder, { stroke: "var(--muted)", "stroke-width": 1.2, "stroke-dasharray": "5 4" });
+    X.forEach((x, j) => {
+      S("circle", { cx: P.sx(x[0]), cy: P.sy(x[1]), r: 11, fill: lab ? cols[lab[j]] : "var(--muted)", stroke: "var(--surface)", "stroke-width": 3, class: "drag" }, g);
+      label(P, x, NAMES[j], g, -13, -10);
+    });
+    Yh.forEach((y, i) => P.cross(y, cols[i], false, g));
+    if (Yf) Yf.forEach((y, i) => { S("line", { x1: P.sx(Yh[i][0]), y1: P.sy(Yh[i][1]), x2: P.sx(y[0]), y2: P.sy(y[1]), stroke: cols[i], "stroke-width": 1.5, "stroke-dasharray": "3 3" }, g); P.cross(y, cols[i], true, g); });
+    $("#km-status").innerHTML = st;
+    if (!h) table($("#km-table"), ["Cliente", "visitas", "gasto"], X.map((x, j) => [NAMES[j], f(x[0], 1), f(x[1], 1)]));
+    else table($("#km-table"), ["Cliente", "d até y1", "d até y2", "grupo"], X.map((x, j) => [NAMES[j], f(h.D[j][0], 2), f(h.D[j][1], 2), dot(cols[h.lab[j]]) + (h.lab[j] + 1)]), (j) => (h.changed[j] ? "changed" : ""));
+    const shown = step === 0 ? 0 : Math.floor(step / 2);
+    $("#km-J").innerHTML = shown ? "J por iteração: " + hist.slice(0, shown).map((q, i) => `J(${i + 1}) = <span class="num">${f(q.J, 2)}</span>`).join(" &middot; ") : "";
+    $("#km-prev").disabled = step === 0; $("#km-next").disabled = step === phases() - 1;
+  }
+  function stop() { if (timer) { clearInterval(timer); timer = null; $("#km-play").textContent = "Animar"; } }
+  $("#km-next").addEventListener("click", () => { stop(); step = Math.min(phases() - 1, step + 1); render(); });
+  $("#km-prev").addEventListener("click", () => { stop(); step = Math.max(0, step - 1); render(); });
+  $("#km-reset").addEventListener("click", () => { stop(); X = clone(TOY); step = 0; compute(); render(); });
+  $("#km-play").addEventListener("click", () => {
+    if (timer) return stop();
+    if (step >= phases() - 1) step = 0;
+    $("#km-play").textContent = "Pausar";
+    timer = setInterval(() => { if (step >= phases() - 1) return stop(); step++; render(); }, 1100);
+  });
+  [sel1, sel2].forEach((s) => s.addEventListener("change", () => {
+    const a = +sel1.value, b = +sel2.value;
+    if (a === b) { (s === sel1 ? sel2 : sel1).value = s === sel1 ? s2 : s1; return; }
+    s1 = a; s2 = b; stop(); step = 0; compute(); render();
+  }));
+  P.enableDrag(() => X.map((x, j) => ({ id: j, x: x[0], y: x[1] })), (j, x, y) => { X[j] = [x, y]; compute(); render(); }, 0.1);
+  compute(); render();
+  window.__render.push(render);
+})();
+
+// ================================================================ 3. hard -> fuzzy
+(function () {
+  let Y = [[2, 2], [6, 5]], Pn = [4, 4], m = 2, map = "f";
+  const P = toyPlot($("#fz-plot"), "cliente novo entre dois protótipos");
+  function render() {
+    const cols = GC();
+    P.heat((x, y) => { const d = [d2([x, y], Y[0]), d2([x, y], Y[1])]; return map === "f" ? fuzzyRow(d, m)[0] : d[0] <= d[1] ? 1 : 0; }, 120);
+    const g = P.gData; g.innerHTML = "";
+    P.bisector(Y[0], Y[1], g, { stroke: "var(--ink)", "stroke-width": 1, "stroke-dasharray": "5 4", opacity: 0.6 });
+    TOY.forEach((x) => S("circle", { cx: P.sx(x[0]), cy: P.sy(x[1]), r: 4, fill: "var(--muted)", opacity: 0.7 }, g));
+    Y.forEach((y, i) => { P.cross(y, cols[i], true, g, 9); label(P, y, "y" + (i + 1), g, 13, 4, "start"); });
+    diamond(P, Pn, g);
+    const d = [d2(Pn, Y[0]), d2(Pn, Y[1])], u = fuzzyRow(d, m), hard = d[0] <= d[1] ? 1 : 0;
+    $("#fz-mv").textContent = f(m, 2);
+    const bar = (name, v) => `<div class="bar"><span>${name}</span><span class="track"><i style="width:${v * 100}%;background:var(--g1)"></i><i style="width:${(1 - v) * 100}%;background:var(--g2)"></i></span><span class="v">${f(v, 3)}</span></div>`;
+    $("#fz-bars").innerHTML = bar("K-means", hard) + bar("Fuzzy", u[0]) + `<div class="caption">Barra: pertinência ao grupo 1 (azul) e ao grupo 2 (laranja). Número: u1.</div>`;
+    $("#fz-formula").innerHTML = `d1 = ${f(d[0], 2)}, d2 = ${f(d[1], 2)}<br>u1 = 1 / (1 + (d1/d2)^(1/(m-1))) = 1 / (1 + (${f(d[0], 2)}/${f(d[1], 2)})^${f(1 / (m - 1), 2)}) = <b>${f(u[0], 3)}</b>`;
+    // profile along the line y1 -> y2
+    const host = $("#fz-profile"); const Q = new Plot(host, { x: [-0.25, 1.25], y: [0, 1], w: 420, h: 120, equal: false, pad: { l: 40, r: 10, t: 8, b: 34 }, xstep: 0.25, ystep: 0.5, xlabel: "posição na reta (0 = y1, 1 = y2)" });
+    const pts = [], hp = [];
+    for (let s = -0.25; s <= 1.2501; s += 0.01) {
+      const q = [Y[0][0] + s * (Y[1][0] - Y[0][0]), Y[0][1] + s * (Y[1][1] - Y[0][1])];
+      const dd = [d2(q, Y[0]), d2(q, Y[1])];
+      pts.push(`${Q.sx(s)},${Q.sy(fuzzyRow(dd, m)[0])}`); hp.push(`${Q.sx(s)},${Q.sy(dd[0] <= dd[1] ? 1 : 0)}`);
+    }
+    S("polyline", { points: hp.join(" "), fill: "none", stroke: "var(--ink)", "stroke-width": 1.6 }, Q.gData);
+    S("polyline", { points: pts.join(" "), fill: "none", stroke: "var(--violet)", "stroke-width": 2.4 }, Q.gData);
+    const vx = Y[1][0] - Y[0][0], vy = Y[1][1] - Y[0][1], L2 = vx * vx + vy * vy || 1;
+    const sP = clamp(((Pn[0] - Y[0][0]) * vx + (Pn[1] - Y[0][1]) * vy) / L2, -0.25, 1.25);
+    const qP = [Y[0][0] + sP * vx, Y[0][1] + sP * vy], uP = fuzzyRow([d2(qP, Y[0]), d2(qP, Y[1])], m)[0];
+    S("circle", { cx: Q.sx(sP), cy: Q.sy(uP), r: 5, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 2 }, Q.gTop);
+  }
+  $("#fz-m").addEventListener("input", (e) => { m = +e.target.value; render(); });
+  $("#fz-map-f").addEventListener("click", () => { map = "f"; setPressed(["#fz-map-f", "#fz-map-h"], "#fz-map-f"); render(); });
+  $("#fz-map-h").addEventListener("click", () => { map = "h"; setPressed(["#fz-map-f", "#fz-map-h"], "#fz-map-h"); render(); });
+  P.enableDrag(() => [{ id: "p", x: Pn[0], y: Pn[1] }, { id: 0, x: Y[0][0], y: Y[0][1] }, { id: 1, x: Y[1][0], y: Y[1][1] }],
+    (id, x, y) => { if (id === "p") Pn = [x, y]; else Y[id] = [x, y]; render(); }, 0.05);
+  render();
+  window.__render.push(render);
+})();
+
+// ================================================================ 4. FCM
+(function () {
+  let X = clone(TOY), m = 2, t = 1, timer = null, hist;
+  const P = toyPlot($("#fcm-plot"), "FCM nos sete clientes");
+  const tS = $("#fcm-t");
+  function compute() { hist = fcmHist(X, [X[0], X[2]], m); tS.max = hist.length; t = Math.min(t, hist.length); tS.value = t; }
+  function render() {
+    const cols = GC(), h = hist[t - 1], g = P.gData; g.innerHTML = "";
+    for (let i = 0; i < 2; i++) {
+      const path = [hist[0].Yb[i]].concat(hist.slice(0, t).map((q) => q.Ya[i]));
+      S("polyline", { points: path.map((p) => `${P.sx(p[0])},${P.sy(p[1])}`).join(" "), fill: "none", stroke: cols[i], "stroke-width": 1.6, opacity: 0.8 }, g);
+      P.cross(hist[0].Yb[i], cols[i], false, g, 6);
+    }
+    X.forEach((x, j) => { P.pie(x, h.U[j], cols, 13, g, true); label(P, x, NAMES[j], g, -16, -12); });
+    h.Ya.forEach((y, i) => P.cross(y, cols[i], true, g));
+    $("#fcm-mv").textContent = f(m, 2); $("#fcm-tv").textContent = `${t} de ${hist.length}`;
+    const stopNow = t === hist.length && h.dJ < 1e-4;
+    $("#fcm-status").innerHTML = `J(${t}) = <span class="num">${f(h.J, 4)}</span>` + (t > 1 ? `, |J(${t}) - J(${t - 1})| = <span class="num">${f(h.dJ, 5)}</span>` : "") +
+      (stopNow ? ` &lt; 0.0001: <b>para aqui.</b>` : t === 1 ? ". Os protótipos começam em A e C." : " &ge; 0.0001: continua.") +
+      `<br>Novos protótipos: y1 = (${f(h.Ya[0][0])}, ${f(h.Ya[0][1])}), y2 = (${f(h.Ya[1][0])}, ${f(h.Ya[1][1])})`;
+    table($("#fcm-table"), ["Cliente", "u1", "u2", "peso u1<sup>m</sup>", "peso u2<sup>m</sup>"], X.map((x, j) => [NAMES[j], f(h.U[j][0]), f(h.U[j][1]), f(Math.pow(h.U[j][0], m), 4), f(Math.pow(h.U[j][1], m), 4)]));
+    // J chart
+    const Js = hist.map((q) => q.J), jmax = Math.max(...Js) * 1.08;
+    const Q = new Plot($("#fcm-J"), { x: [0.5, Math.max(hist.length, 2) + 0.5], y: [0, jmax], w: 420, h: 110, equal: false, pad: { l: 44, r: 10, t: 8, b: 34 }, xstep: Math.max(1, Math.ceil(hist.length / 10)), xlabel: "iteração t   (J nunca aumenta)" });
+    S("polyline", { points: Js.map((J, i) => `${Q.sx(i + 1)},${Q.sy(J)}`).join(" "), fill: "none", stroke: "var(--violet)", "stroke-width": 2 }, Q.gData);
+    Js.forEach((J, i) => S("circle", { cx: Q.sx(i + 1), cy: Q.sy(J), r: i === t - 1 ? 5.5 : 3, fill: i === t - 1 ? "var(--ink)" : "var(--violet)" }, Q.gTop));
+  }
+  function stop() { if (timer) { clearInterval(timer); timer = null; $("#fcm-play").textContent = "Animar"; } }
+  $("#fcm-m").addEventListener("input", (e) => { m = +e.target.value; compute(); render(); });
+  tS.addEventListener("input", () => { stop(); t = +tS.value; render(); });
+  $("#fcm-reset").addEventListener("click", () => { stop(); X = clone(TOY); compute(); render(); });
+  $("#fcm-play").addEventListener("click", () => {
+    if (timer) return stop();
+    if (t >= hist.length) t = 0;
+    $("#fcm-play").textContent = "Pausar";
+    timer = setInterval(() => { if (t >= hist.length) return stop(); t++; tS.value = t; render(); }, 700);
+  });
+  P.enableDrag(() => X.map((x, j) => ({ id: j, x: x[0], y: x[1] })), (j, x, y) => { X[j] = [x, y]; compute(); render(); }, 0.1);
+  compute(); render();
+  window.__render.push(render);
+})();
+
+// ================================================================ 5. GK
+(function () {
+  let s = 4, ang = 0, Pn = [5, 2], mode = "g";
+  const c1 = [2, 2], c2 = [8, 2], G2 = [[7, 2], [9, 2], [8, 3], [8, 1]], N2 = [[1, 0], [0, 1]];
+  const P = new Plot($("#gk-plot"), { x: [-1.5, 10.5], y: [-1.5, 5.5], w: 540, xstep: 1, ystep: 1, aria: "GK: elipses de distância" });
+  function frame() {
+    const th = ang * Math.PI / 180, e1 = [Math.cos(th), Math.sin(th)], e2 = [-Math.sin(th), Math.cos(th)];
+    const l1 = Math.sqrt(s), l2 = 1 / Math.sqrt(s);
+    const F = [[l1 * e1[0] * e1[0] + l2 * e2[0] * e2[0], l1 * e1[0] * e1[1] + l2 * e2[0] * e2[1]], [0, l1 * e1[1] * e1[1] + l2 * e2[1] * e2[1]]]; F[1][0] = F[0][1];
+    const N = inv2(F);  // det F = 1, so N1 = F1^-1
+    const G1 = [1, -1].flatMap((sg) => [[c1[0] + sg * Math.sqrt(2 * l1) * e1[0], c1[1] + sg * Math.sqrt(2 * l1) * e1[1]], [c1[0] + sg * Math.sqrt(2 * l2) * e2[0], c1[1] + sg * Math.sqrt(2 * l2) * e2[1]]]);
+    return { e1, e2, l1, l2, F, N, G1 };
+  }
+  function dists(p, fr) {
+    const e = [d2(p, c1), d2(p, c2)], g = [quad([p[0] - c1[0], p[1] - c1[1]], fr.N), quad([p[0] - c2[0], p[1] - c2[1]], N2)];
+    return { e, g, ue: fuzzyRow(e, 2)[0], ug: fuzzyRow(g, 2)[0] };
+  }
+  function render() {
+    const fr = frame(), cols = GC(), g = P.gData; g.innerHTML = "";
+    P.heat((x, y) => { const d = dists([x, y], fr); return mode === "g" ? d.ug : d.ue; }, 150, 0.018);
+    const ell = (c, a, b, e1, e2, col) => { const pts = []; for (let q = 0; q <= 64; q++) { const t = q / 64 * 2 * Math.PI; pts.push(`${P.sx(c[0] + a * Math.cos(t) * e1[0] + b * Math.sin(t) * e2[0])},${P.sy(c[1] + a * Math.cos(t) * e1[1] + b * Math.sin(t) * e2[1])}`); } S("polygon", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": 1.3 }, g); };
+    [1, 2, 3].forEach((r) => {
+      if (mode === "g") ell(c1, r * Math.sqrt(fr.l1), r * Math.sqrt(fr.l2), fr.e1, fr.e2, cols[0]); else ell(c1, r, r, [1, 0], [0, 1], cols[0]);
+      ell(c2, r, r, [1, 0], [0, 1], cols[1]);
+    });
+    fr.G1.forEach((p) => S("circle", { cx: P.sx(p[0]), cy: P.sy(p[1]), r: 6, fill: cols[0], stroke: "var(--surface)", "stroke-width": 1.5 }, g));
+    G2.forEach((p) => S("rect", { x: P.sx(p[0]) - 5.5, y: P.sy(p[1]) - 5.5, width: 11, height: 11, fill: cols[1], stroke: "var(--surface)", "stroke-width": 1.5 }, g));
+    P.cross(c1, cols[0], true, g, 7); P.cross(c2, cols[1], true, g, 7);
+    diamond(P, Pn, g); label(P, Pn, `P = (${f(Pn[0], 1)}, ${f(Pn[1], 1)})`, g, 12, -10, "start");
+    const d = dists(Pn, fr);
+    $("#gk-sv").textContent = f(s, 2); $("#gk-av").textContent = ang + " graus";
+    table($("#gk-table"), ["Distância", "d até grupo 1", "d até grupo 2", "u1 (m = 2)"], [["Euclidiana (FCM)", f(d.e[0], 2), f(d.e[1], 2), f(d.ue, 3)], ["Adaptativa (GK)", f(d.g[0], 2), f(d.g[1], 2), f(d.ug, 3)]]);
+    const M = (A) => `[${f(A[0][0], 2)}  ${f(A[0][1], 2)}; ${f(A[1][0], 2)}  ${f(A[1][1], 2)}]`;
+    $("#gk-mat").innerHTML = `F1 = ${M(fr.F)}, det F1 = ${f(det2(fr.F), 2)}<br>N1 = det(F1)^(1/2) F1^-1 = ${M(fr.N)}, det N1 = ${f(det2(fr.N), 2)}<br>Grupo 2: F2 = [0.50 0; 0 0.50], N2 = [1 0; 0 1]`;
+  }
+  $("#gk-s").addEventListener("input", (e) => { s = Math.pow(2, +e.target.value); render(); });
+  $("#gk-a").addEventListener("input", (e) => { ang = +e.target.value; render(); });
+  $("#gk-mode-g").addEventListener("click", () => { mode = "g"; setPressed(["#gk-mode-g", "#gk-mode-e"], "#gk-mode-g"); render(); });
+  $("#gk-mode-e").addEventListener("click", () => { mode = "e"; setPressed(["#gk-mode-g", "#gk-mode-e"], "#gk-mode-e"); render(); });
+  $("#gk-q").addEventListener("click", () => { Pn = [5, 2]; render(); });
+  $("#gk-r").addEventListener("click", () => { Pn = [2, 4]; render(); });
+  P.enableDrag(() => [{ id: 0, x: Pn[0], y: Pn[1] }], (id, x, y) => { Pn = [x, y]; render(); }, 0.05);
+  render();
+  window.__render.push(render);
+})();
+
+// ================================================================ 6. MFCM
+(function () {
+  let X = clone(TOY), Pn = [4.5, 3], map = "m", t = 16, hist, fcmY;
+  const P = toyPlot($("#mf-plot"), "MFCM nos sete clientes");
+  const tS = $("#mf-t"), VARS = ["visitas", "gasto"];
+  function compute() { hist = mfcmHist(X, [X[0], X[2]], 2); fcmY = fcmHist(X, [X[0], X[2]], 2).slice(-1)[0].Ya; tS.max = hist.length; t = Math.min(t, hist.length); tS.value = t; }
+  function render() {
+    const cols = GC(), h = hist[t - 1], Y = h.Ya, g = P.gData; g.innerHTML = "";
+    if (map === "n") P.gBg.innerHTML = "";
+    else P.heat((x, y) => (map === "m" ? mfcmBlock([x, y], Y, 2)[0].reduce((a, b) => a + b, 0) : fuzzyRow([d2([x, y], fcmY[0]), d2([x, y], fcmY[1])], 2)[0]), 140);
+    Y.forEach((y, i) => {
+      S("line", { x1: P.sx(y[0]), x2: P.sx(y[0]), y1: P.sy(-1), y2: P.sy(9), stroke: cols[i], "stroke-width": 1, opacity: 0.9 }, g);
+      S("line", { x1: P.sx(-1), x2: P.sx(9), y1: P.sy(y[1]), y2: P.sy(y[1]), stroke: cols[i], "stroke-width": 1, opacity: 0.9, "stroke-dasharray": "6 3" }, g);
+    });
+    X.forEach((x, j) => { const u = h.Uv[j].map((r) => r.reduce((a, b) => a + b, 0)); P.pie(x, u, cols, 12, g, true); label(P, x, NAMES[j], g, -15, -11); });
+    Y.forEach((y, i) => P.cross(y, cols[i], true, g));
+    diamond(P, Pn, g);
+    const u = mfcmBlock(Pn, Y, 2), w = [u[0][0] + u[1][0], u[0][1] + u[1][1]];
+    const pi = [0, 1].map((v) => [u[0][v] / (w[v] || 1), u[1][v] / (w[v] || 1)]);
+    $("#mf-tv").textContent = `${t} de ${hist.length}`;
+    const names = [["grupo 1, visitas", 0, 0], ["grupo 1, gasto", 0, 1], ["grupo 2, visitas", 1, 0], ["grupo 2, gasto", 1, 1]];
+    $("#mf-bars").innerHTML = names.map(([n, i, v]) => `<div class="bar"><span>u<sub>${i + 1}j${v + 1}</sub> ${n.split(", ")[1]}</span><span class="track"><i style="width:${u[i][v] * 100}%;background:${cols[i]};opacity:${v ? 1 : 0.6}"></i></span><span class="v">${f(u[i][v], 3)}</span></div>`).join("") +
+      `<div class="caption">Soma: u1 = <span class="num">${f(u[0][0] + u[0][1], 3)}</span>, u2 = <span class="num">${f(u[1][0] + u[1][1], 3)}</span>. As quatro barras somam 1.</div>`;
+    $("#mf-blocks").innerHTML = [0, 1].map((v) => `<div style="width:${w[v] * 100}%">${[0, 1].map((i) => `<i style="height:${pi[v][i] * 100}%;background:${cols[i]}"></i>`).join("")}</div>`).join("");
+    $("#mf-blabels").innerHTML = [0, 1].map((v) => `<span style="width:${w[v] * 100}%">${w[v] > 0.12 ? VARS[v] + " " + f(w[v], 2) : ""}</span>`).join("");
+    const big = w[0] >= w[1] ? 0 : 1;
+    $("#mf-status").innerHTML = VARS.map((n, v) => `<b>${n}</b>: peso <span class="num">${f(w[v], 3)}</span>, vota <span class="num">${f(pi[v][0], 2)}</span> no grupo 1 e <span class="num">${f(pi[v][1], 2)}</span> no grupo 2`).join("<br>") +
+      `<br>A maior parte da pertinência passa por <b>${VARS[big]}</b>.`;
+    const rows = X.map((x, j) => { const U = h.Uv[j], ww = [U[0][0] + U[1][0], U[0][1] + U[1][1]], gi = argmax([U[0][0] + U[0][1], U[1][0] + U[1][1]]); return [NAMES[j], dot(cols[gi]) + (gi + 1), f(ww[0]), f(ww[1]), f(U[0][0] / (ww[0] || 1), 2), f(U[0][1] / (ww[1] || 1), 2)]; });
+    table($("#mf-table"), ["Cliente", "grupo", "peso visitas", "peso gasto", "voto g1 visitas", "voto g1 gasto"], rows);
+    const Ssum = [0, 1].map((i) => [0, 1].map((v) => h.Uv.reduce((a, U) => a + U[i][v], 0)));
+    const A = Ssum.map((r) => r.map((x) => x / (r[0] + r[1])));
+    $("#mf-A").innerHTML = `Matriz A (linhas = grupos, colunas = visitas, gasto)<br>grupo 1: ${f(A[0][0], 2)}  ${f(A[0][1], 2)}<br>grupo 2: ${f(A[1][0], 2)}  ${f(A[1][1], 2)}`;
+  }
+  $("#mf-map-m").addEventListener("click", () => { map = "m"; setPressed(["#mf-map-m", "#mf-map-f", "#mf-map-n"], "#mf-map-m"); render(); });
+  $("#mf-map-f").addEventListener("click", () => { map = "f"; setPressed(["#mf-map-m", "#mf-map-f", "#mf-map-n"], "#mf-map-f"); render(); });
+  $("#mf-map-n").addEventListener("click", () => { map = "n"; setPressed(["#mf-map-m", "#mf-map-f", "#mf-map-n"], "#mf-map-n"); render(); });
+  tS.addEventListener("input", () => { t = +tS.value; render(); });
+  P.enableDrag(() => [{ id: "p", x: Pn[0], y: Pn[1] }], (id, x, y) => { Pn = [x, y]; render(); }, 0.02);
+  compute(); render();
+  window.__render.push(render);
+})();
+
+// ================================================================ 7. fuzzy Rand index
+(function () {
+  const ids = ["#fr-a", "#fr-b", "#fr-c"], cls = [1, 1, 2], nm = ["a", "b", "c"];
+  function render() {
+    const u = ids.map((id) => +$(id).value);
+    ids.forEach((id, q) => { $(id + "v").textContent = f(u[q], 2); });
+    const U = u.map((x) => [x, 1 - x]); const rows = []; let dis = 0;
+    [[0, 1], [0, 2], [1, 2]].forEach(([a, b]) => {
+      const n2 = (U[a][0] - U[b][0]) ** 2 + (U[a][1] - U[b][1]) ** 2, Ec = 1 - n2 / 2, Er = cls[a] === cls[b] ? 1 : 0, dd = Math.abs(Ec - Er); dis += dd;
+      rows.push([`${nm[a]}, ${nm[b]}`, cls[a] === cls[b] ? "sim" : "não", f(n2, 3), f(Ec, 3), Er, f(dd, 3)]);
+    });
+    table($("#fr-table"), ["Par", "mesma classe?", "||ua - ub||²", "E agrupamento", "E classes", "discordância"], rows);
+    const FR = 1 - dis / 3, lab = u.map((x) => (x >= 0.5 ? 0 : 1));
+    $("#fr-status").innerHTML = `FR = 1 - (${rows.map((r) => r[5]).join(" + ")}) / 3 = <b class="num">${f(FR, 3)}</b><br>Linha de base (todos 0.5): <span class="num">0.333</span>. ARI dos rótulos rígidos: <span class="num">${f(ari(lab, [0, 0, 1]), 2)}</span>`;
+  }
+  ids.forEach((id) => $(id).addEventListener("input", render));
+  const setv = (a, b, c) => { [a, b, c].forEach((v, q) => { $(ids[q]).value = v; }); render(); };
+  $("#fr-ex1").addEventListener("click", () => setv(0.9, 0.7, 0.2));
+  $("#fr-ex2").addEventListener("click", () => setv(1, 1, 0));
+  $("#fr-ex3").addEventListener("click", () => setv(0.5, 0.5, 0.5));
+  $("#fr-ex4").addEventListener("click", () => setv(0.8, 0.8, 0.2));
+  render();
+})();
+
+// ================================================================ 8. where MFCM wins
+(function () {
+  let gap = 0.17, sd = 0.05, L = 6, seed = 1, data = null, res = null, pending = null;
+  function gen() {
+    const r = rngSeed(seed * 7919 + 13), X = [], y = [];
+    for (let j = 0; j < 200; j++) { X.push([-L + 2 * L * r(), sd * normal(r)]); y.push(0); }
+    for (let j = 0; j < 100; j++) { X.push([-L + 2 * L * r(), -gap + sd * normal(r)]); y.push(1); }
+    return { X, y };
+  }
+  function run() {
+    data = gen(); const { X, y } = data, r = rngSeed(seed * 31 + 5), starts = [];
+    for (let q = 0; q < 10; q++) { const a = Math.floor(r() * X.length); let b = a; while (b === a) b = Math.floor(r() * X.length); starts.push([X[a], X[b]]); }
+    const best = (fn) => { let o = null; for (const s of starts) { const z = fn(s); if (z && Number.isFinite(z.J) && (!o || z.J < o.J)) o = z; } return o; };
+    const fc = best((s) => { const h = fcmHist(X, s, 2); const l = h[h.length - 1]; return { U: l.U, Y: l.Ya, J: l.J }; });
+    const gk = best((s) => { try { return gkRun(X, s, 2); } catch (e) { return null; } });
+    const mf = best((s) => { const h = mfcmHist(X, s, 2); const l = h[h.length - 1]; return { Uv: l.Uv, U: l.Uv.map((b) => b.map((rr) => rr.reduce((p, q) => p + q, 0))), Y: l.Ya, J: l.J }; });
+    const align = (o) => { if (!o) return o; const lab = o.U.map(argmax); let c = 0; lab.forEach((l, j) => { if (l === y[j]) c++; }); if (c < X.length / 2) { o.U = o.U.map((u) => [u[1], u[0]]); o.Y = [o.Y[1], o.Y[0]]; if (o.N) o.N = [o.N[1], o.N[0]]; if (o.Uv) o.Uv = o.Uv.map((b) => [b[1], b[0]]); } return o; };
+    res = { FCM: align(fc), GK: align(gk), MFCM: align(mf) };
+  }
+  function render() {
+    const host = $("#mv-plots"); host.innerHTML = "";
+    const { X, y } = data, cols = GC(), ylo = -gap - 4 * sd - 0.05, yhi = 4 * sd + 0.05, xr = L * 1.08;
+    const rows = []; const base = fuzzyRand(X.map(() => [0.5, 0.5]), y);
+    for (const name of ["FCM", "GK", "MFCM"]) {
+      const o = res[name], div = document.createElement("div"); host.appendChild(div);
+      const P = new Plot(div, { x: [-xr, xr], y: [ylo, yhi], w: 540, h: 120, equal: false, pad: { l: 50, r: 10, t: 22, b: 22 }, ny: 3, aria: name + " nas duas faixas" });
+      S("text", { x: P.pad.l, y: 15, class: "lbl" }, P.gTop).textContent = name;
+      if (!o) { S("text", { x: P.pad.l + 60, y: 15 }, P.gTop).textContent = "não convergiu"; rows.push([name, "-", "-"]); continue; }
+      const fn = name === "FCM" ? (a, b) => fuzzyRow([d2([a, b], o.Y[0]), d2([a, b], o.Y[1])], 2)[0]
+        : name === "GK" ? (a, b) => fuzzyRow(o.Y.map((c, i) => quad([a - c[0], b - c[1]], o.N[i])), 2)[0]
+          : (a, b) => mfcmBlock([a, b], o.Y, 2)[0].reduce((p, q) => p + q, 0);
+      P.heat(fn, 140, 0.02);
+      X.forEach((x, j) => { if (y[j] === 0) S("circle", { cx: P.sx(x[0]), cy: P.sy(x[1]), r: 1.9, fill: "var(--ink)", opacity: 0.55 }, P.gData); else S("rect", { x: P.sx(x[0]) - 1.8, y: P.sy(x[1]) - 1.8, width: 3.6, height: 3.6, fill: "var(--ink)", opacity: 0.55 }, P.gData); });
+      o.Y.forEach((c, i) => P.cross(c, cols[i], true, P.gData, 6));
+      const a = ari(o.U.map(argmax), y), fr = fuzzyRand(o.U, y);
+      S("text", { x: P.pad.l + P.W, y: 15, "text-anchor": "end", class: "badge" }, P.gTop).textContent = `ARI ${f(a, 2)}  FR ${f(fr, 2)}`;
+      rows.push([name, f(a, 2), f(fr, 2)]);
+    }
+    table($("#mv-table"), ["Método", "ARI", "FR"], rows.concat([["resposta uniforme", "0.00", f(base, 2)]]));
+    const k = (540 - 60) / (2 * xr) / (120 / (yhi - ylo));
+    $("#mv-cap").textContent = `Eixo vertical esticado cerca de ${Math.round(1 / k)} vezes. Círculos: faixa de cima (200). Quadrados: faixa de baixo (100). Fundo: pertinência ao grupo 1, com a fronteira u1 = 0.5 escura.`;
+    const Uv = res.MFCM.Uv, Sm = [0, 1].map((i) => [0, 1].map((v) => Uv.reduce((a, b) => a + b[i][v], 0))), A = Sm.map((r) => r.map((x) => x / (r[0] + r[1])));
+    $("#mv-A").innerHTML = `Matriz A do MFCM (colunas = variável 1, variável 2)<br>grupo 1: ${f(A[0][0], 2)}  ${f(A[0][1], 2)}<br>grupo 2: ${f(A[1][0], 2)}  ${f(A[1][1], 2)}`;
+    $("#mv-busy").textContent = "";
+  }
+  function schedule() {
+    $("#mv-gapv").textContent = f(gap, 2); $("#mv-sdv").textContent = f(sd, 3); $("#mv-Lv").textContent = f(L, 1);
+    $("#mv-busy").textContent = "calculando...";
+    clearTimeout(pending); pending = setTimeout(() => { run(); render(); }, 120);
+  }
+  $("#mv-gap").addEventListener("input", (e) => { gap = +e.target.value; schedule(); });
+  $("#mv-sd").addEventListener("input", (e) => { sd = +e.target.value; schedule(); });
+  $("#mv-L").addEventListener("input", (e) => { L = +e.target.value; schedule(); });
+  $("#mv-new").addEventListener("click", () => { seed++; schedule(); });
+  run(); render(); schedule();
+  window.__render.push(() => { if (data) render(); });
+})();
+
+// ================================================================ 9. Iris
+(function () {
+  const VN = ["comprimento da sépala", "largura da sépala", "comprimento da pétala", "largura da pétala"];
+  const VS = ["compr. sépala", "larg. sépala", "compr. pétala", "larg. pétala"];
+  const SP = ["setosa", "versicolor", "virginica"];
+  const { X, y, Uv, Y_cm } = IRIS;
+  const U = Uv.map((b) => b.map((r) => r.reduce((a, c) => a + c, 0))), lab = U.map(argmax);
+  const Ssum = [0, 1, 2].map((i) => [0, 1, 2, 3].map((v) => Uv.reduce((a, b) => a + b[i][v], 0)));
+  const A = Ssum.map((r) => r.map((x) => x / r.reduce((p, q) => p + q, 0)));
+  const PI = Uv.map((b) => [0, 1, 2, 3].map((v) => { const w = b[0][v] + b[1][v] + b[2][v]; return [0, 1, 2].map((i) => (w > 0 ? b[i][v] / w : 1 / 3)); }));
+  const V = [0, 1, 2].map((i) => [0, 1, 2, 3].map((v) => { const mem = lab.map((l, j) => (l === i ? j : -1)).filter((j) => j >= 0); return mem.reduce((a, j) => a + PI[j][v][i], 0) / mem.length; }));
+  let fl = 78, xv = 2, yv = 3, cell = null;
+  const sx = $("#ir-x"), sy = $("#ir-y");
+  VN.forEach((n, v) => { sx.add(new Option("x: " + n, v)); sy.add(new Option("y: " + n, v)); });
+  sx.value = xv; sy.value = yv;
+  let P = null;
+  function shape(g, sp, cx, cy, r, attrs) {
+    if (sp === 0) return S("circle", Object.assign({ cx, cy, r }, attrs), g);
+    if (sp === 1) return S("rect", Object.assign({ x: cx - r * 0.9, y: cy - r * 0.9, width: r * 1.8, height: r * 1.8 }, attrs), g);
+    return S("path", Object.assign({ d: `M${cx},${cy - r * 1.15}L${cx + r * 1.05},${cy + r * 0.75}L${cx - r * 1.05},${cy + r * 0.75}Z` }, attrs), g);
+  }
+  function build() {
+    const xs = X.map((x) => x[xv]), ys = X.map((x) => x[yv]);
+    const x0 = Math.floor(Math.min(...xs) * 2) / 2 - 0.25, x1 = Math.ceil(Math.max(...xs) * 2) / 2 + 0.25, y0 = Math.floor(Math.min(...ys) * 2) / 2 - 0.25, y1 = Math.ceil(Math.max(...ys) * 2) / 2 + 0.25;
+    P = new Plot($("#ir-plot"), { x: [x0, x1], y: [y0, y1], w: 520, xlabel: VN[xv] + " (cm)", ylabel: VN[yv] + " (cm)", xstep: 0.5, ystep: 0.5, aria: "flores Iris" });
+    P.svg.addEventListener("click", (e) => { const [a, b] = P.toData(e); let best = -1, bd = Infinity; X.forEach((x, j) => { const d = ((x[xv] - a) * P.kx) ** 2 + ((x[yv] - b) * P.ky) ** 2; if (d < bd) { bd = d; best = j; } }); if (bd < 400) { fl = best + 1; $("#ir-f").value = fl; render(); } });
+  }
+  function render() {
+    const cols = GC(), g = P.gData; g.innerHTML = "";
+    let mx = 0; if (cell) Uv.forEach((b) => { mx = Math.max(mx, b[cell[0]][cell[1]]); });
+    X.forEach((x, j) => {
+      let fill = cols[lab[j]], op = 0.85;
+      if (cell) { const val = Uv[j][cell[0]][cell[1]] / (mx || 1); fill = cols[cell[0]]; op = 0.08 + 0.92 * val; }
+      shape(g, y[j], P.sx(x[xv]), P.sy(x[yv]), 5, { fill, "fill-opacity": op, stroke: "var(--surface)", "stroke-width": 0.8 });
+    });
+    Y_cm.forEach((c, i) => P.cross([c[xv], c[yv]], cols[i], true, g, 7));
+    const j = fl - 1, x = X[j];
+    S("circle", { cx: P.sx(x[xv]), cy: P.sy(x[yv]), r: 11, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }, P.gTop);
+    label(P, [x[xv], x[yv]], "flor " + fl, P.gTop, 14, -10, "start");
+    $("#ir-legend").innerHTML = (cell ? `Intensidade: u<sub>${cell[0] + 1}j</sub> pela variável ${VS[cell[1]]} (clique de novo na célula para voltar).` : "Cor: grupo do MFCM (maior pertinência).") + ` Forma: círculo setosa, quadrado versicolor, triângulo virginica. X: protótipos.`;
+    $("#ir-fv").textContent = `${fl} (${SP[y[j]]})`;
+    const w = [0, 1, 2, 3].map((v) => Uv[j][0][v] + Uv[j][1][v] + Uv[j][2][v]), u = U[j], gi = lab[j];
+    const order = [0, 1, 2, 3].sort((a, b) => w[b] - w[a]), main = order[0];
+    $("#ir-status").innerHTML = `Flor <b>${fl}</b>, <b>${SP[y[j]]}</b>: ${x.map((v) => v.toFixed(1)).join(", ")} cm. Pertinências: ` + u.map((v, i) => `${dot(cols[i])}<span class="num">${f(v, 3)}</span>`).join(" ") +
+      `<br>Vai para o <b>grupo ${gi + 1}</b>. A maior parte (<span class="num">${f(w[main] * 100, 0)}%</span>) passa por <b>${VN[main]}</b>, que vota <span class="num">${f(PI[j][main][gi], 2)}</span> no grupo ${gi + 1}.`;
+    $("#ir-blocks").innerHTML = order.map((v) => `<div style="width:${w[v] * 100}%">${[0, 1, 2].map((i) => `<i style="height:${PI[j][v][i] * 100}%;background:${cols[i]}"></i>`).join("")}</div>`).join("");
+    $("#ir-blabels").innerHTML = order.map((v) => `<span style="width:${w[v] * 100}%">${w[v] > 0.12 ? VS[v] : ""}</span>`).join("");
+    table($("#ir-table"), ["Variável", "valor (cm)", "peso w", "voto g1", "voto g2", "voto g3"], [0, 1, 2, 3].map((v) => [VS[v], f(x[v], 1), f(w[v], 3), f(PI[j][v][0], 2), f(PI[j][v][1], 2), f(PI[j][v][2], 2)]));
+    const heatCell = (val, vmax, i) => `background:color-mix(in srgb, ${cols[i]} ${Math.round(Math.min(1, val / vmax) * 70)}%, transparent)`;
+    const mtab = (el, M, vmax, click) => {
+      el.innerHTML = "<thead><tr><th></th>" + VS.map((n) => `<th>${n}</th>`).join("") + "</tr></thead><tbody>" +
+        M.map((r, i) => `<tr><td>${dot(cols[i])}grupo ${i + 1}</td>` + r.map((v, q) => `<td class="${click ? "cell" : ""}${cell && click && cell[0] === i && cell[1] === q ? " sel" : ""}" data-i="${i}" data-v="${q}" style="${heatCell(v, vmax, i)}">${f(v, 2)}</td>`).join("") + "</tr>").join("") + "</tbody>";
+    };
+    mtab($("#ir-A"), A, 0.6, true); mtab($("#ir-V"), V, 1.0, false);
+    $("#ir-A").querySelectorAll("td.cell").forEach((td) => td.addEventListener("click", () => { const c = [+td.dataset.i, +td.dataset.v]; cell = cell && cell[0] === c[0] && cell[1] === c[1] ? null : c; render(); }));
+  }
+  $("#ir-f").addEventListener("input", (e) => { fl = +e.target.value; render(); });
+  document.querySelectorAll("#iris button[data-f]").forEach((b) => b.addEventListener("click", () => { fl = +b.dataset.f; $("#ir-f").value = fl; render(); }));
+  sx.addEventListener("change", () => { xv = +sx.value; build(); render(); });
+  sy.addEventListener("change", () => { yv = +sy.value; build(); render(); });
+  build(); render();
+  window.__render.push(render);
+})();
+
+// redraw canvas maps when the theme changes
+const rerender = () => (window.__render || []).forEach((r) => r());
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rerender);
+new MutationObserver(rerender).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+</script>
+
+</body>
+</html>
