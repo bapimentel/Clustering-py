@@ -1,2 +1,0 @@
-method,best_condition,best_ari,best_sd_ari,best_nmi,best_fr,avg_ari_conditions
-IMFCM4,standard|pca=2|whiten=True,0.10437974576476176,0.0,0.13656702405315593,0.7633078423134084,0.06807561559880139
