@@ -60,9 +60,9 @@ def update_distances(data, prototypes):
 
 
 def update_membership(distances, parM):
-    # Mathematically, soma(i,v,k) = sum_{vv,kk} ((d_v_i_k+eps)/(d_vv_i_kk+eps))**expo
+    # Mathematically, total(i,v,k) = sum_{vv,kk} ((d_v_i_k+eps)/(d_vv_i_kk+eps))**expo
     # does not actually depend on (v, k) through the denominator sum, since the
-    # numerator factors out: soma = (d_v_i_k+eps)**expo * S[i], with
+    # numerator factors out: total = (d_v_i_k+eps)**expo * S[i], with
     # S[i] = sum_{vv,kk} (d_vv_i_kk+eps)**(-expo). This removes the per-object
     # Python loop entirely.
     exponent = 1.0 / (parM - 1.0)
@@ -87,14 +87,14 @@ def update_criterion(memberships, distances, parM):
 def aggregate_matrix(memberships, M):
     Ustack = np.stack(memberships)  # Shape: (nVar, nObj, nProt)
     numerator = np.einsum('ki,ijk->jk', M, Ustack)  # Shape: (nObj, nProt)
-    soma0 = numerator.sum(axis=1, keepdims=True)
-    return numerator / soma0
+    row_sum = numerator.sum(axis=1, keepdims=True)
+    return numerator / row_sum
 
 
 def compute_aij(memberships):
     memberships = np.stack(memberships)
-    soma = np.sum(memberships, axis=(0, 1))
-    M = np.sum(memberships, axis=1) / soma
+    total = np.sum(memberships, axis=(0, 1))
+    M = np.sum(memberships, axis=1) / total
     return M.T
 
 

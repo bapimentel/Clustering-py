@@ -67,18 +67,18 @@ def anim_kmeans_toy():
         ax.set_title(title + "\n" + sub, fontsize=10.5)
         frames.append(grab(fig))
 
-    draw(Y0, None, "Início", "protótipos = clientes A e C"); dur.append(1600)
+    draw(Y0, None, "Start", "prototypes = customers A and C"); dur.append(1600)
     Y = Y0
     for h in km["history"]:
-        draw(Y, h["labels"], f"Iteração {h['t']}, passo 1: alocar", "cada cliente vai para o protótipo mais próximo")
+        draw(Y, h["labels"], f"Iteration {h['t']}, step 1: assign", "each customer goes to the nearest prototype")
         dur.append(1500)
         for s in np.linspace(0, 1, 7)[1:]:
-            draw(lerp(Y, h["Y"], s), h["labels"], f"Iteração {h['t']}, passo 2: atualizar",
-                 f"protótipos vão para as médias dos grupos   J = {h['J']:.2f}")
+            draw(lerp(Y, h["Y"], s), h["labels"], f"Iteration {h['t']}, step 2: update",
+                 f"prototypes move to the group means   J = {h['J']:.2f}")
             dur.append(140)
         dur[-1] = 1300
         Y = h["Y"]
-    draw(Y, km["labels"], "Fim", "nenhum cliente mudou de grupo: J = 12.00"); dur.append(2500)
+    draw(Y, km["labels"], "End", "no customer changed group: J = 12.00"); dur.append(2500)
     plt.close(fig)
     write("anim_kmeans_toy", frames, dur, [0, 1, 8, len(frames) - 1])
 
@@ -100,7 +100,7 @@ def anim_fcm_toy():
             mf.label_toy(ax, dx=-0.3, dy=0.3)
             mf.prototypes(ax, Yi, s=180)
             mf.toy_axes(ax)
-            ax.set_title(f"FCM, iteração {h['t']}:  J = {h['J']:.3f}\npizzas = pertinências (azul grupo 1, laranja grupo 2)",
+            ax.set_title(f"FCM, iteration {h['t']}:  J = {h['J']:.3f}\npies = memberships (blue group 1, orange group 2)",
                          fontsize=10.5)
             frames.append(grab(fig)); dur.append(160)
         dur[-1] = 700 if h["t"] < 4 else 350
@@ -126,15 +126,15 @@ def anim_moving_point():
         ax.plot([P[0], y1[0]], [P[1], y1[1]], color=C["g1"], lw=1.2)
         ax.plot([P[0], y2[0]], [P[1], y2[1]], color=C["g2"], lw=1.2)
         mf.toy_axes(ax)
-        ax.set_title(f"distâncias ao quadrado: d1 = {d[0]:.1f}, d2 = {d[1]:.1f}", fontsize=10.5)
+        ax.set_title(f"squared distances: d1 = {d[0]:.1f}, d2 = {d[1]:.1f}", fontsize=10.5)
         ax = axes[1]; ax.clear()
         for row, (lab, u) in enumerate((("K-means", u_h), ("fuzzy, m = 2", u_f))):
             ax.barh(1 - row, u, color=C["g1"], height=0.5, edgecolor="white", linewidth=2)
             ax.barh(1 - row, 1 - u, left=u, color=C["g2"], height=0.5, edgecolor="white", linewidth=2)
             ax.text(-0.03, 1 - row, lab, ha="right", va="center", fontsize=10)
-            ax.text(0.5, 1 - row + 0.38, f"grupo 1: {u:.2f}    grupo 2: {1 - u:.2f}", ha="center", fontsize=9.5)
+            ax.text(0.5, 1 - row + 0.38, f"group 1: {u:.2f}    group 2: {1 - u:.2f}", ha="center", fontsize=9.5)
         ax.set_xlim(0, 1); ax.set_ylim(-0.5, 1.6); ax.set_yticks([]); ax.grid(False)
-        ax.set_title("pertinência do ponto preto", fontsize=10.5)
+        ax.set_title("membership of the black point", fontsize=10.5)
         frames.append(grab(fig)); dur.append(180)
     dur[0] = dur[-1] = 1200
     plt.close(fig)
@@ -158,7 +158,7 @@ def anim_m_effect():
         ax.scatter(*X.T, s=10, c=C["ink2"], alpha=0.5, linewidths=0)
         mf.prototypes(ax, r["Y"], s=150)
         ax.set_aspect("equal")
-        ax.set_title(f"Pertinência FCM ao grupo 1 com m = {mm:.2f}\n(azul = 1, cinza = 0.5, laranja = 0)", fontsize=10.5)
+        ax.set_title(f"FCM membership in group 1 with m = {mm:.2f}\n(blue = 1, gray = 0.5, orange = 0)", fontsize=10.5)
         frames.append(grab(fig)); dur.append(450)
     dur[0] = 1300
     dur[len(ms) - 1] = 1300
@@ -180,7 +180,7 @@ def anim_gk_rows():
         for i in range(2):
             mf.cov_ellipse(ax, h["Y"][i], h["F"][i], nstd=2.0, ec=GROUP[i], lw=1.6)
         ax.set_xlim(-8.5, 8.5); ax.set_ylim(-1.8, 4.0); ax.set_aspect("equal")
-        ax.set_title(f"GK, iteração {h['t']}: cada grupo aprende sua elipse   (J = {h['J']:.1f})", fontsize=10.5)
+        ax.set_title(f"GK, iteration {h['t']}: each group learns its ellipse   (J = {h['J']:.1f})", fontsize=10.5)
         frames.append(grab(fig)); dur.append(700 if h["t"] < 6 else 350)
     dur[-1] = 2500
     plt.close(fig)
@@ -206,8 +206,8 @@ def anim_mfcm_rows():
         ax.scatter(*X.T, s=12, c=U[:, 0], cmap=mf.MEMB_CMAP, vmin=0, vmax=1, edgecolors="none")
         mf.prototypes(ax, h["Y"], s=140)
         ax.set_ylim(-0.42, 0.24); ax.set_xlim(-6.6, 6.6)
-        ax.set_xlabel("variável 1"); ax.set_ylabel("variável 2 (esticada)")
-        ax.set_title(f"MFCM, iteração {h['t']}: cor = pertinência ao grupo 1", fontsize=10.5)
+        ax.set_xlabel("variable 1"); ax.set_ylabel("variable 2 (stretched)")
+        ax.set_title(f"MFCM, iteration {h['t']}: color = membership in group 1", fontsize=10.5)
         ax = axes[1]; ax.clear()
         A = share_matrix(h["Uv"])
         for i in range(2):
@@ -216,9 +216,9 @@ def anim_mfcm_rows():
                     linewidth=1.5)
             ax.text(0.98, 1 - i, f"var 2: {A[i, 1]:.2f}", ha="right", va="center", fontsize=9, color="white",
                     weight="semibold")
-        ax.set_yticks([1, 0]); ax.set_yticklabels(["grupo 1", "grupo 2"]); ax.set_xlim(0, 1)
+        ax.set_yticks([1, 0]); ax.set_yticklabels(["group 1", "group 2"]); ax.set_xlim(0, 1)
         ax.grid(False)
-        ax.set_title("matriz de participação A\n(claro = variável 1, escuro = variável 2)", fontsize=10)
+        ax.set_title("participation matrix A\n(light = variable 1, dark = variable 2)", fontsize=10)
         frames.append(grab(fig)); dur.append(650)
     dur[-1] = 2500
     plt.close(fig)

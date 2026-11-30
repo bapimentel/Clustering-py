@@ -67,7 +67,7 @@ def update_membership(data, prototypes, parM, weight):
 
     expo = 1.0 / (parM - 1.0)
     D = WD + 1e-7
-    # soma[i,k] = (D[i,k]) * S[i], with S[i] = sum_kk D[i,kk]**(-expo)
+    # total[i,k] = (D[i,k]) * S[i], with S[i] = sum_kk D[i,kk]**(-expo)
     S = (D ** (-expo)).sum(axis=1, keepdims=True)
     U = 1.0 / (D * S)
     return U

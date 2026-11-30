@@ -1,8 +1,8 @@
 """
-Aplicação moderna: perfil tireoidiano do NHANES 2007-2012 com IMFCM.
+Modern application: thyroid profile of NHANES 2007-2012 with IMFCM.
 
-Reaproveita, por importação, os métodos da aplicação com os dados de Coomans
-(applications/thyroid_application/core.py), sem alterá-los.
+Reuses, by importing them, the methods of the application with the Coomans data
+(applications/thyroid_application/core.py), without changing them.
 """
 import importlib.util
 import subprocess
@@ -18,7 +18,7 @@ TAB_DIR = RESULTS_DIR / "tables"
 FIG_DIR = RESULTS_DIR / "figures"
 
 _spec = importlib.util.spec_from_file_location("thyroid_core", APP_DIR.parent / "thyroid_application" / "core.py")
-T = importlib.util.module_from_spec(_spec)  # métodos, regra de m, admissibilidade e bootstrap
+T = importlib.util.module_from_spec(_spec)  # methods, rule for m, admissibility and bootstrap
 _spec.loader.exec_module(T)
 
 CYCLES = {"E": "2007", "F": "2009", "G": "2011"}
@@ -28,8 +28,8 @@ URL = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/{year}/DataFiles/{name}"
 FEATURES = ["TSH", "FT4", "TT4", "FT3", "TT3"]
 LABELS = {"TSH": "TSH", "FT4": "Free T4", "TT4": "Total T4", "FT3": "Free T3", "TT3": "Total T3"}
 SOURCE = {"TSH": "LBXTSH1", "FT4": "LBXT4F", "TT4": "LBXTT4", "FT3": "LBXT3F", "TT3": "LBXTT3"}
-LOGGED = ["TSH"]  # a distribuição do TSH é log-normal (NACB)
-TPO_POSITIVE = 9.0  # IU/mL, limite do ensaio usado no NHANES 2007-2012
+LOGGED = ["TSH"]  # the distribution of TSH is log-normal (NACB)
+TPO_POSITIVE = 9.0  # IU/mL, cutoff of the assay used in NHANES 2007-2012
 TG_POSITIVE = 4.0
 
 DRUGS = {
@@ -64,7 +64,7 @@ def _drug_flags(rx):
 
 
 def load():
-    """Adultos (20+), não gestantes, com os cinco exames de função tireoidiana."""
+    """Adults (20+), not pregnant, with the five thyroid function tests."""
     parts = []
     for s in CYCLES:
         t = pd.read_sas(RAW_DIR / f"THYROD_{s}.xpt")

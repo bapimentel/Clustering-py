@@ -33,7 +33,7 @@ h1 + p { font-size: 12pt; }
 h2 { font-size: 16.5pt; border-bottom: 1px solid #d1d9e0; padding-bottom: 4pt; margin: 0 0 10pt;
      break-before: auto; margin-top: 22pt; }
 h3 { font-size: 12.5pt; margin: 16pt 0 6pt; }
-h2#-sumário { break-before: auto; margin-top: 18pt; } h1 { break-before: page; } h1:first-of-type { break-before: auto; } td img { max-height: 60mm; } img[src*="shields.io"] { display: inline-block; margin: 0 3px; } table.banner td, td[width] { border: 0; }
+h2#-contents { break-before: auto; margin-top: 18pt; } h1 { break-before: page; } h1:first-of-type { break-before: auto; } td img { max-height: 60mm; } img[src*="shields.io"] { display: inline-block; margin: 0 3px; } table.banner td, td[width] { border: 0; }
 h2, h3 { break-after: avoid; }
 p, li { orphans: 3; widows: 3; }
 a { color: #0969da; text-decoration: none; }
@@ -93,7 +93,7 @@ document.body.setAttribute('data-math-done', '1');
 </body></html>
 """
 
-ALERTS = {"NOTE": "Nota", "TIP": "Dica", "IMPORTANT": "Importante", "WARNING": "Atenção", "CAUTION": "Cuidado"}
+ALERTS = {"NOTE": "Note", "TIP": "Tip", "IMPORTANT": "Important", "WARNING": "Warning", "CAUTION": "Caution"}
 
 
 def gh_slug(value, separator="-"):
@@ -147,10 +147,10 @@ def convert(md_text):
 
     # 5) figures and captions; an animated GIF becomes its strip of keyframes in print
     html_body = re.sub(r"<p>(<img [^>]+>)</p>", r'<p class="figure">\1</p>', html_body)
-    html_body = re.sub(r"<p><em>(Figur[ae] \d+\..*?)</em></p>", r'<p class="caption">\1</p>', html_body, flags=re.S)
+    html_body = re.sub(r"<p><em>(Figure \d+\..*?)</em></p>", r'<p class="caption">\1</p>', html_body, flags=re.S)
     html_body = re.sub(
         r'(<p class="figure"><img [^>]*src=")([^"]*figures/anim_[^"]+)\.gif("[^>]*></p>\s*<p class="caption">)(.*?)(</p>)',
-        r"\1\2_frames.png\3\4 (Quatro quadros da animação; no GitHub ela se move.)\5", html_body, flags=re.S)
+        r"\1\2_frames.png\3\4 (Four frames of the animation; on GitHub it moves.)\5", html_body, flags=re.S)
     html_body = html_body.replace("<details", "<details open")
 
     # 6) put the stashed pieces back

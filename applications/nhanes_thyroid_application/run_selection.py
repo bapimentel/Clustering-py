@@ -1,4 +1,4 @@
-"""Etapa 1: regra de m e admissibilidade para k = 2..5. Uso: python run_selection.py"""
+"""Step 1: rule for m and admissibility for k = 2..5. Usage: python run_selection.py"""
 import pickle
 import time
 

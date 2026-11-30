@@ -1,4 +1,4 @@
-"""Regra da 3ª derivada e critério de admissibilidade, em paralelo (mesma lógica de thyroid_application)."""
+"""Third-derivative rule and admissibility criterion, in parallel (same logic as thyroid_application)."""
 import os
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")

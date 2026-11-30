@@ -1,4 +1,4 @@
-"""Figuras no estilo aprovado para o artigo (constantes importadas de experiment.py)."""
+"""Figures in the style approved for the paper (constants imported from experiment_synthetic.py)."""
 import io
 import sys
 import time
@@ -12,13 +12,13 @@ from matplotlib.lines import Line2D  # noqa: E402
 import core as C  # noqa: E402
 
 sys.path.insert(0, str(C.APP_DIR.parent.parent))
-from experiment import SCATTER_COLORS, SCATTER_MARKERS, SCATTER_PANEL, SCATTER_STYLE  # noqa: E402
+from experiment_synthetic import SCATTER_COLORS, SCATTER_MARKERS, SCATTER_PANEL, SCATTER_STYLE  # noqa: E402
 
 
 def _save(fig, name):
     C.FIG_DIR.mkdir(parents=True, exist_ok=True)
     buf = io.BytesIO()
-    # 600 dpi: mantém pelo menos 300 dpi efetivos mesmo com a figura ampliada até o dobro no artigo
+    # 600 dpi: keeps at least 300 effective dpi even if the figure is enlarged up to twice its size in the paper
     fig.savefig(buf, format="png", dpi=600, bbox_inches="tight")
     plt.close(fig)
     for attempt in range(5):

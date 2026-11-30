@@ -46,9 +46,9 @@ def initializePrototypes(data, centers):
 
 def updatePrototypes(data, memberships, parM):
     delta = np.power(memberships, parM)  # Shape: (nObj, nProt)
-    numerador = delta.T @ data  # Shape: (nProt, nVar)
-    denominador = np.sum(delta, axis=0)[:, np.newaxis]  # Shape: (nProt, 1)
-    return numerador / denominador
+    numerator = delta.T @ data  # Shape: (nProt, nVar)
+    denominator = np.sum(delta, axis=0)[:, np.newaxis]  # Shape: (nProt, 1)
+    return numerator / denominator
 
 
 def updateDistances(data, prototypes):
@@ -65,10 +65,10 @@ def updateMembership(distances, parM):
     epsilon = 1e-7
     D = distances + epsilon
     expo = 1.0 / (parM - 1.0)
-    # ratio[i,k,kk] = (D[i,k]/D[i,kk])**expo ; soma[i,k] = sum_kk ratio
+    # ratio[i,k,kk] = (D[i,k]/D[i,kk])**expo ; total[i,k] = sum_kk ratio[i,k,kk]
     invD = D ** (-expo)
-    soma = invD.sum(axis=1, keepdims=True) * (D ** expo)
-    U = 1.0 / soma
+    total = invD.sum(axis=1, keepdims=True) * (D ** expo)
+    U = 1.0 / total
     return U
 
 

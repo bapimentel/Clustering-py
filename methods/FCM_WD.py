@@ -64,9 +64,9 @@ def _weighted_dist(data, prototypes, weight2):
 
 def update_prototypes(data, memberships, parM, weight):
     delta = (memberships / (weight + 1e-7)) ** parM  # (nObj, nProt)
-    numerador = delta.T @ data
-    denominador = delta.sum(axis=0)[:, np.newaxis]
-    return numerador / denominador
+    numerator = delta.T @ data
+    denominator = delta.sum(axis=0)[:, np.newaxis]
+    return numerator / denominator
 
 
 def update_weights(data, prototypes, memberships, parM, weight2):
@@ -83,15 +83,15 @@ def update_weights(data, prototypes, memberships, parM, weight2):
 
 
 def update_weights2(data, prototypes, memberships, parM, weight):
-    # soma(i,h) = sum_k u(k,i) * (data[k,h]-prototypes[i,h])**2
-    # W2[i,j] = (prod_h soma(i,h))**(1/nVar) / soma(i,j)
+    # dispersion(i,h) = sum_k u(k,i) * (data[k,h]-prototypes[i,h])**2
+    # W2[i,j] = (prod_h dispersion(i,h))**(1/nVar) / dispersion(i,j)
     nProt, nVar = prototypes.shape
     u = (memberships / (weight + 1e-7)) ** parM  # (nObj, nProt)
     diff2 = (data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]) ** 2  # (nObj, nProt, nVar)
-    soma_ih = np.einsum('ki,kih->ih', u, diff2)  # (nProt, nVar)
+    dispersion_ih = np.einsum('ki,kih->ih', u, diff2)  # (nProt, nVar)
 
-    product_i = np.prod(soma_ih, axis=1) ** (1.0 / nVar)  # (nProt,)
-    return product_i[:, np.newaxis] / soma_ih
+    product_i = np.prod(dispersion_ih, axis=1) ** (1.0 / nVar)  # (nProt,)
+    return product_i[:, np.newaxis] / dispersion_ih
 
 
 def update_membership(data, prototypes, parM, weight, weight2):

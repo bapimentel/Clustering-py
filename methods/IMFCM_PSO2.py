@@ -1,5 +1,9 @@
+# IMFCM (m = 2) with the parameter alpha of the distance chosen by particle swarm
+# optimization (PSO). Each particle is a value of alpha; the swarm minimizes J, and
+# the final result is the IMFCM run with the best alpha found (returned at position 6).
+
 import numpy as np
-from methods_optimized.IMFCM import IMFCM
+from .IMFCM import IMFCM
 
 
 def IMFCM_PSO2(data, centers, parAlpha_range=(0.1, 10), n_particles=5, max_iter=10):

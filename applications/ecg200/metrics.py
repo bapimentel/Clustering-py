@@ -46,13 +46,47 @@ import numpy as np
 from sklearn import metrics as skm
 from sklearn.metrics.cluster import contingency_matrix
 def fuzzy_rand(U, y, K):
-    """FR of the paper: E = 1 - (1/c) sum (delta_k - delta_k')^2; reference Q = one-hot labels."""
-    n=len(y); Q=np.eye(K)[y]; c=U.shape[1]
-    def E(M,cc):
-        sq=(M**2).sum(1); D=(sq[:,None]+sq[None,:]-2*M@M.T)/cc
-        return 1-D
-    EP=E(U,c); EQ=E(Q,K); iu=np.triu_indices(n,1)
-    return float(1-np.abs(EP[iu]-EQ[iu]).mean())
+    """FR of the paper: E = 1 - (1/c) sum (delta_k - delta_k')^2; reference Q = one-hot labels.
+
+    For a pair of objects, |E_U - E_Q| = |d_Q/K - d_U/c|, with d_U = ||u_a - u_b||^2 and d_Q = 0
+    (same class) or 2 (different classes). The n x n matrices are never built: the sums of d_U over
+    all pairs and over the pairs of each class come from centered sums of squares, in O(n c), and
+    only the pairs of different classes that may have d_U/c > 2/K get an exact correction.
+    """
+    U = np.asarray(U, dtype=float); y = np.asarray(y).reshape(-1)
+    n, c = U.shape
+    pairs = n * (n - 1) / 2.0
+    sum_all = n * np.sum((U - U.mean(0)) ** 2)            # sum of d_U over all pairs
+    sum_same, pairs_same = 0.0, 0.0
+    for k in np.unique(y):
+        Uk = U[y == k]; nk = len(Uk)
+        if nk > 1:
+            sum_same += nk * np.sum((Uk - Uk.mean(0)) ** 2)   # sum of d_U over the pairs of class k
+        pairs_same += nk * (nk - 1) / 2.0
+    # same class: d_U/c; different classes: |2/K - d_U/c| = (2/K - d_U/c) + 2 max(d_U/c - 2/K, 0)
+    total = (2.0 * sum_same - sum_all) / c + 2.0 * (pairs - pairs_same) / K
+    total += 2.0 * _fr_excess(U, y, c, K)
+    return float(1 - total / pairs)
+
+
+def _fr_excess(U, y, c, K):
+    """Sum over the pairs of different classes of max(d_U/c - 2/K, 0), in row blocks.
+
+    With non-negative memberships d_U <= ||u_a||^2 + ||u_b||^2, so only pairs with an object whose
+    squared norm exceeds c/K can contribute; other matrices check every pair."""
+    n = U.shape[0]
+    sq = np.einsum('ij,ij->i', U, U)
+    rows = np.flatnonzero(sq > c / K + 1e-9) if np.all(U >= -1e-12) else np.arange(n)
+    if rows.size == 0:
+        return 0.0
+    in_rows = np.zeros(n, dtype=bool); in_rows[rows] = True
+    idx = np.arange(n); step = max(1, min(1024, 4_000_000 // max(n, 1))); excess = 0.0
+    for s in range(0, rows.size, step):
+        a = rows[s:s + step]
+        d = (sq[a, None] + sq[None, :] - 2.0 * (U[a] @ U.T)) / c - 2.0 / K
+        once = (y[a, None] != y[None, :]) & (~in_rows[None, :] | (idx[None, :] > a[:, None]))
+        excess += np.maximum(d, 0.0)[once].sum()
+    return excess
 def ext_metrics(X, y, U, labels, J_extra=None):
     out=all_metrics(y,U,labels); p=U.argmax(1)
     out['AMI']=float(skm.adjusted_mutual_info_score(y,p)); out['FMI']=float(skm.fowlkes_mallows_score(y,p))

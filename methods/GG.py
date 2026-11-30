@@ -1,5 +1,7 @@
-# Fuzzy C-means algorithm based on standard mahalanobis distances
-# https://www.researchgate.net/profile/Hsiang-Chuan-Liu-2/publication/228407460_Fuzzy_C-means_algorithm_based_on_standard_mahalanobis_distances/links/564efdd908aefe619b112497/Fuzzy-C-means-algorithm-based-on-standard-mahalanobis-distances.pdf
+# Gath-Geva (GG) fuzzy clustering (fuzzy maximum likelihood estimation)
+# Gath, I., & Geva, A. B. (1989). Unsupervised optimal fuzzy clustering.
+# IEEE Transactions on Pattern Analysis and Machine Intelligence, 11(7), 773-781.
+# https://doi.org/10.1109/34.192473
 
 
 import numpy as np
@@ -7,11 +9,11 @@ import numpy as np
 def GG(data, centers, parM=2, max_iter=100, tol=1e-5):
     """
     Gath-Geva (GG) fuzzy clustering.
-    Entradas:
+    Inputs:
         data    : ndarray (n_samples, n_features)
-        centers : número de clusters (c) ou lista de índices
+        centers : number of clusters (c) or list of indices (one per cluster)
         parM    : fuzzifier m
-    Saídas:
+    Output:
         result = [J, labels, U, count, 0]
     """
     data = np.asarray(data, dtype=float)
@@ -24,18 +26,18 @@ def GG(data, centers, parM=2, max_iter=100, tol=1e-5):
 
     m = parM
 
-    # Inicialização da matriz de pertinências
+    # Initial membership matrix
     U = np.random.dirichlet(np.ones(c), size=n)
 
     for count in range(1, max_iter + 1):
         Ubefore = U.copy()
 
-        # ===== Passo 1: protótipos =====
+        # ===== Step 1: prototypes =====
         um = U ** m
         denom = um.sum(axis=0)[:, None]
         L = (um.T @ data) / denom
 
-        # ===== Passo 2: covariâncias fuzzy por cluster =====
+        # ===== Step 2: fuzzy covariance of each cluster =====
         covs = []
         for k in range(c):
             diff = data - L[k]
@@ -44,16 +46,16 @@ def GG(data, centers, parM=2, max_iter=100, tol=1e-5):
             cov_k += np.eye(p) * 1e-6
             covs.append(cov_k)
 
-        # ===== Passo 3: probabilidades a priori =====
+        # ===== Step 3: prior probabilities =====
         prior = um.sum(axis=0)
         prior = prior / prior.sum()
         prior = np.clip(prior, 1e-12, None)
 
-        # ===== Passo 4: distâncias Gath-Geva =====
+        # ===== Step 4: Gath-Geva distances =====
         # D_ik = (2*pi)^(p/2) * sqrt(det(F_k))/P_k
         #        * exp(0.5 * Mahalanobis^2)
         #
-        # Calculamos em log para evitar overflow.
+        # Computed in log scale to avoid overflow.
         logdist = np.zeros((n, c))
         for k in range(c):
             inv_cov = np.linalg.inv(covs[k])
@@ -68,19 +70,19 @@ def GG(data, centers, parM=2, max_iter=100, tol=1e-5):
                 + 0.5 * mahal
             )
 
-        # ===== Passo 5: atualizar pertinências =====
-        # U_ik proporcional a D_ik^(-1/(m-1)).
+        # ===== Step 5: update the memberships =====
+        # U_ik is proportional to D_ik^(-1/(m-1)).
         score = -logdist / (m - 1.0)
         score -= np.max(score, axis=1, keepdims=True)
         weights = np.exp(score)
         U = weights / weights.sum(axis=1, keepdims=True)
 
-        # ===== Critério objetivo =====
-        # Exp limitado apenas para estabilidade numérica.
+        # ===== Objective function =====
+        # The exponent is clipped only for numerical stability.
         dist = np.exp(np.clip(logdist, -700, 700))
         J = np.sum((U ** m) * dist)
 
-        # ===== Checar convergência =====
+        # ===== Convergence check =====
         if np.linalg.norm(U - Ubefore) < tol:
             break
 

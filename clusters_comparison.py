@@ -1,3 +1,16 @@
+"""Standalone comparison of FCM, MFCM, GK and a proposed iterative method on 2-D data.
+
+This script does not use methods/: it has its own short implementations of
+    fcm_euclidean          FCM with the Euclidean distance
+    mfcm_per_feature       MFCM (one membership per cluster and per variable)
+    gk_fcm                 Gustafson-Kessel
+    proposed_iterative     MFCM with the Mahalanobis distance + a Fisher criterion
+and runs them on ten synthetic 2-D datasets with three classes of different
+difficulty. Every output goes to results/clusters_comparison/ (next to this file):
+    synthetic_3class/<name>.csv   the generated datasets
+    <name>.png                    the four partitions of each dataset (saved, never shown)
+    results_3class.xlsx           ARI, NMI and Silhouette of every method and dataset
+"""
 import numpy as np
 import pandas as pd
 from pathlib import Path
@@ -7,45 +20,47 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, silhouette_score
 
 
+# Output folder, next to this file.
+RESULTS_DIR = Path(__file__).resolve().parent / "results" / "clusters_comparison"
 
 
 # ============================================================
-# PARTE EXTRA: 10 datasets 2D com 3 classes (diferentes dificuldades)
+# EXTRA PART: 10 2-D datasets with 3 classes (different difficulty levels)
 # ============================================================
-def gerar_datasets_3classes(outdir="dados_reais_3c", n_samples=600, random_state=42):
+def generate_3class_datasets(outdir=RESULTS_DIR / "synthetic_3class", n_samples=600, random_state=42):
     np.random.seed(random_state)
     outdir = Path(outdir)
-    outdir.mkdir(exist_ok=True)
+    outdir.mkdir(parents=True, exist_ok=True)
 
     datasets = {}
 
-    # 1. Fácil: bem separados
+    # 1. Easy: well separated
     X1, y1 = make_blobs(n_samples=n_samples, centers=[(0,0),(5,5),(-5,5)], cluster_std=0.6)
-    datasets["facil_sep"] = (X1, y1)
+    datasets["easy_separated"] = (X1, y1)
 
-    # 2. Médio: correlação moderada
+    # 2. Medium: moderate correlation
     cov2 = [[1,0.8],[0.8,1]]
     X2a = np.random.multivariate_normal([0,0], cov2, n_samples//3)
     X2b = np.random.multivariate_normal([3,3], cov2, n_samples//3)
     X2c = np.random.multivariate_normal([-3,3], cov2, n_samples//3)
     X2 = np.vstack([X2a,X2b,X2c])
     y2 = np.array([0]*(n_samples//3)+[1]*(n_samples//3)+[2]*(n_samples//3))
-    datasets["medio_corr"] = (X2,y2)
+    datasets["medium_correlated"] = (X2,y2)
 
-    # 3. Difícil: forte overlap
+    # 3. Hard: strong overlap
     cov3 = [[1,0.9],[0.9,1]]
     X3a = np.random.multivariate_normal([0,0], cov3, n_samples//3)
     X3b = np.random.multivariate_normal([2,2], cov3, n_samples//3)
     X3c = np.random.multivariate_normal([4,4], cov3, n_samples//3)
     X3 = np.vstack([X3a,X3b,X3c])
     y3 = np.array([0]*(n_samples//3)+[1]*(n_samples//3)+[2]*(n_samples//3))
-    datasets["dificil_overlap"] = (X3,y3)
+    datasets["hard_overlap"] = (X3,y3)
 
     # 4. Triangular
     X4, y4 = make_blobs(n_samples=n_samples, centers=[(0,0),(4,0),(2,3.5)], cluster_std=0.7)
     datasets["triangular"] = (X4,y4)
 
-    # 5. Linear diagonal, alta correlação
+    # 5. Diagonal line, high correlation
     cov5 = [[1,0.95],[0.95,1]]
     X5a = np.random.multivariate_normal([0,0], cov5, n_samples//3)
     X5b = np.random.multivariate_normal([3,3], cov5, n_samples//3)
@@ -73,38 +88,38 @@ def gerar_datasets_3classes(outdir="dados_reais_3c", n_samples=600, random_state
     y7 = np.array([0]*(n_samples//3)+[1]*(n_samples//3)+[2]*(n_samples//3))
     datasets["vertical"] = (X7,y7)
 
-    # 8. Assimétrico
+    # 8. Asymmetric
     X8, y8 = make_blobs(n_samples=n_samples, centers=[(0,0),(2,5),(-4,4)],
                         cluster_std=[0.4,1.2,2.0])
-    datasets["assimetrico"] = (X8,y8)
+    datasets["asymmetric"] = (X8,y8)
 
-    # 9. Muito próximos e correlacionados
+    # 9. Very close and correlated
     cov9 = [[0.5,0.45],[0.45,0.5]]
     X9a = np.random.multivariate_normal([0,0], cov9, n_samples//3)
     X9b = np.random.multivariate_normal([1,1], cov9, n_samples//3)
     X9c = np.random.multivariate_normal([2,2], cov9, n_samples//3)
     X9 = np.vstack([X9a,X9b,X9c])
     y9 = np.array([0]*(n_samples//3)+[1]*(n_samples//3)+[2]*(n_samples//3))
-    datasets["proximo_corr"] = (X9,y9)
+    datasets["close_correlated"] = (X9,y9)
 
-    # 10. Desbalanceado
+    # 10. Unbalanced
     X10, y10 = make_blobs(n_samples=n_samples, centers=[(0,0),(10,0),(0,10)],
                           cluster_std=[0.5,2.5,1.0])
-    datasets["desbalanceado"] = (X10,y10)
+    datasets["unbalanced"] = (X10,y10)
 
-    # Salvar em CSV
+    # Save as CSV
     for name, (X,y) in datasets.items():
         df = pd.DataFrame(X, columns=["x1","x2"])
         df["label"] = y
         df.to_csv(outdir / f"{name}.csv", index=False)
 
-    print(f"✅ 10 arquivos CSV salvos em '{outdir}/'")
+    print(f"10 CSV files saved to '{outdir}/'")
     return datasets
 
 
 
 # ========================
-# FCM Euclidiano
+# Euclidean FCM
 # ========================
 def fcm_euclidean(X, c=2, m=2, max_iter=150, tol=1e-5, seed=0):
     np.random.seed(seed)
@@ -126,7 +141,7 @@ def fcm_euclidean(X, c=2, m=2, max_iter=150, tol=1e-5, seed=0):
 
 
 # ========================
-# MFCM por variável
+# MFCM per variable
 # ========================
 def mfcm_per_feature(X, c=2, m=2, max_iter=150, tol=1e-5, seed=0):
     np.random.seed(seed)
@@ -187,7 +202,7 @@ def mfcm_mahalanobis_multivar_psd(X, c=2, m=2, lambda_fixed=0.25, max_iter=200, 
 
 
 # ========================
-# Gustafson–Kessel FCM
+# Gustafson-Kessel FCM
 # ========================
 def gk_fcm(X, c=2, m=2, max_iter=150, tol=1e-5, seed=0, lambda_fixed=0.0):
     np.random.seed(seed)
@@ -218,7 +233,7 @@ def gk_fcm(X, c=2, m=2, max_iter=150, tol=1e-5, seed=0, lambda_fixed=0.0):
 
 
 # ========================
-# Proposto Iterativo
+# Proposed iterative method
 # ========================
 def _regularize_cov(S, lam):
     p = S.shape[0]
@@ -275,7 +290,7 @@ def mfcm_mahalanobis_with_init(X, U_init, m=2.0, lam=0.25, max_iter=50, tol=1e-6
         U = U_new
     return U, C, covs
 
-def proposto_iterativo(X, c=3, m=2.0, lam=0.05, beta=0.1,
+def proposed_iterative(X, c=3, m=2.0, lam=0.05, beta=0.1,
                        max_outer=20, inner_iters=40, tol=1e-5, seed=0):
     rng = np.random.default_rng(seed)
     n, p = X.shape
@@ -284,24 +299,24 @@ def proposto_iterativo(X, c=3, m=2.0, lam=0.05, beta=0.1,
     L_prev = np.inf
 
     for it in range(max_outer):
-        # Passo MFCM-Mahalanobis
+        # MFCM-Mahalanobis step
         U, C, covs = mfcm_mahalanobis_with_init(
             X, U, m=m, lam=lam,
             max_iter=inner_iters, tol=tol
         )
 
-        # Direção de Fisher
+        # Fisher direction
         v, fisher_val = _fisher_direction(X, U, C, m=m)
 
-        # Critério combinado
+        # Combined criterion
         L = np.sum(U**m) - beta * fisher_val
 
-        # Impressão do valor do critério
-        # print(f"Iter {it+1:02d} | Critério L = {L:.6f} | Fisher = {fisher_val:.6f}")
+        # Print the value of the criterion
+        # print(f"Iter {it+1:02d} | Criterion L = {L:.6f} | Fisher = {fisher_val:.6f}")
 
-        # Verificar convergência
+        # Check convergence
         if abs(L_prev - L) < tol:
-            print(">>> Convergiu!")
+            print(">>> Converged!")
             break
         L_prev = L
 
@@ -311,7 +326,7 @@ def proposto_iterativo(X, c=3, m=2.0, lam=0.05, beta=0.1,
 
 
 # ========================
-# Dados sintéticos
+# Synthetic data
 # ========================
 def make_gaussians_two_clusters(rho=0.9, mean_shift=(0,2.0), n=600, seed=0):
     np.random.seed(seed)
@@ -341,12 +356,14 @@ def make_gaussians_three_clusters(rho=0.9, mean_shift=(0,2.0), n=900, seed=0):
 
 
 
-def plot_results(X, y_true, results_dict, centroids_dict=None, title=""):
+def plot_results(X, y_true, results_dict, centroids_dict=None, title="", save_path=None):
     """
-    X: dados 2D (n x 2)
-    y_true: rótulos verdadeiros (opcional, não usado aqui)
-    results_dict: { "método": labels }
-    centroids_dict: { "método": C } (opcional)
+    X: 2-D data (n x 2)
+    y_true: true labels (optional, not used here)
+    results_dict: { "method": labels }
+    centroids_dict: { "method": C } (optional)
+    save_path: where the figure is saved (and then closed, so no window stops the run);
+               without it, the figure is returned
     """
     methods = list(results_dict.keys())
     n_methods = len(methods)
@@ -364,12 +381,17 @@ def plot_results(X, y_true, results_dict, centroids_dict=None, title=""):
         ax.set_title(method)
     fig.suptitle(title, fontsize=14)
     plt.tight_layout()
-    plt.show()
+    if save_path is None:
+        return fig
+    Path(save_path).parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(save_path, dpi=150)
+    plt.close(fig)
+    print(f"Figure saved to {save_path}")
 
 
 
 # ========================
-# Runner geral
+# General runner
 # ========================
 def run_on_datasets(dataset_dir=None, synthetic=False, n_clusters=3, max_files=20, seed=0):
     results = []
@@ -392,7 +414,7 @@ def run_on_datasets(dataset_dir=None, synthetic=False, n_clusters=3, max_files=2
             datasets.append((file.name, X, y))
 
     for name, X, y_true in datasets:
-        print(f"\nRodando no dataset: {name}")
+        print(f"\nRunning on dataset: {name}")
         Xz = StandardScaler().fit_transform(X)
 
         # --- FCM
@@ -407,14 +429,14 @@ def run_on_datasets(dataset_dir=None, synthetic=False, n_clusters=3, max_files=2
         U_gk, _ = gk_fcm(Xz, c=n_clusters, seed=seed)
         labels_gk = U_gk.argmax(1)
 
-        # --- Proposto-Iterativo
-        labels_prop_iter, _, _, _, _ = proposto_iterativo(Xz, c=n_clusters, seed=seed)
+        # --- Proposed iterative method
+        labels_prop_iter, _, _, _, _ = proposed_iterative(Xz, c=n_clusters, seed=seed)
 
         for method, labels in [
             ("FCM", labels_fcm),
             ("MFCM", labels_mfcm),
             ("GK", labels_gk),
-            ("Proposto-Iterativo", labels_prop_iter)
+            ("Proposed-Iterative", labels_prop_iter)
         ]:
             if labels is None or len(labels) == 0:
                 ari = nmi = sil = None
@@ -429,44 +451,41 @@ def run_on_datasets(dataset_dir=None, synthetic=False, n_clusters=3, max_files=2
                 "NMI": nmi,
                 "Silhouette": sil
             })
-            
-            
-        # Se for 2D, plotar comparativo
+
+
+        # For 2-D data, plot the comparison
         if X.shape[1] == 2:
             results_dict = {
                 "FCM": labels_fcm,
                 "MFCM": labels_mfcm,
                 "GK": labels_gk,
-                "Proposto-Iterativo": labels_prop_iter
+                "Proposed-Iterative": labels_prop_iter
             }
             # centroids_dict = {
             #     "FCM": _,
-            #     "MFCM": None,  # não tem centróide global
+            #     "MFCM": None,  # no global centroid
             #     "GK": _,
-            #     "Proposto-Iterativo": None
+            #     "Proposed-Iterative": None
             # }
-            plot_results(Xz, y_true, results_dict, title=f"Clusters - {name}")    
-            
-        
+            plot_results(Xz, y_true, results_dict, title=f"Clusters - {name}",
+                         save_path=RESULTS_DIR / f"{Path(name).stem}.png")
+
+
     return pd.DataFrame(results)
 
 
 # ========================
-# Exemplo de execução
+# Example run
 # ========================
 if __name__ == "__main__":
-    # Rodar em sintéticos
+    # Run on generated Gaussian data
     # res_synth = run_on_datasets(synthetic=True, n_clusters=3, seed=42)
     # print(res_synth)
-    # res_synth.to_excel("resultados.xlsx", sheet_name="Resultados", index=False)
-    
-    gerar_datasets_3classes("dados_reais_3c")
-    res_real_3c = run_on_datasets(dataset_dir="dados_reais_3c", synthetic=False, n_clusters=3, seed=42)
-    print(res_real_3c)
-    res_real_3c.to_excel("resultados_3c.xlsx", sheet_name="Resultados", index=False)
+    # res_synth.to_excel(RESULTS_DIR / "results.xlsx", sheet_name="Results", index=False)
 
-    # Rodar em reais
-    # gerar_datasets("dados_reais")
-    # res_real = run_on_datasets(dataset_dir="dados_reais", synthetic=False, n_clusters=3, seed=42)
-    # print(res_real)
-    # res_real.to_excel('resultados.xlsx', sheet_name="Resultados", index=False)
+    data_dir = RESULTS_DIR / "synthetic_3class"
+    generate_3class_datasets(data_dir)
+    res_3c = run_on_datasets(dataset_dir=data_dir, synthetic=False, n_clusters=3, seed=42)
+    print(res_3c)
+    res_3c.to_excel(RESULTS_DIR / "results_3class.xlsx", sheet_name="Results", index=False)
+    print(f"Results saved to {RESULTS_DIR / 'results_3class.xlsx'}")

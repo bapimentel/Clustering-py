@@ -11,32 +11,31 @@ from sklearn.preprocessing import (
 from sklearn.decomposition import PCA
 from sklearn.feature_selection import VarianceThreshold
 
-# Versao de datasets.py restrita a 50 datasets reais de classificacao,
-# todos buscados diretamente do repositorio UCI via ucimlrepo.
+# Real classification datasets for the real-data experiments, all fetched from
+# the UCI repository with ucimlrepo (49 datasets, see _REGISTRY).
 #
-# Tratamento de variaveis:
-#   - continuas: escalonadas e, opcionalmente, reduzidas por PCA (remove a
-#     correlacao entre variaveis quantitativas);
-#   - categoricas: por padrao, codificadas (one-hot para nominais com mais de
-#     dois niveis; 0/1 para binarias) e mantidas fora do PCA; alternativamente,
-#     reduzidas por Analise de Correspondencia Multipla (MCA), o analogo do PCA
-#     para dados categoricos, que remove a associacao entre categorias.
-#   - o espaco final concatena o bloco continuo (com ou sem PCA) e o bloco
-#     categorico (one-hot ou coordenadas da MCA).
+# Treatment of the variables:
+#   - continuous: scaled and, optionally, reduced by PCA (which removes the
+#     correlation between the quantitative variables);
+#   - categorical: by default, encoded (one-hot for nominal variables with more
+#     than two levels; 0/1 for binary ones) and kept out of the PCA; alternatively,
+#     reduced by Multiple Correspondence Analysis (MCA), the analogue of PCA for
+#     categorical data, which removes the association between categories.
+#   - the final space concatenates the continuous block (with or without PCA) and
+#     the categorical block (one-hot or MCA coordinates).
 #
-# Requisitos: pip install ucimlrepo prince
+# Requirements: pip install ucimlrepo prince
 
 SEED = 42
 
-# Pasta persistente para os datasets. Ela fica ao lado deste arquivo .py,
-# permitindo que os experimentos sejam executados sem internet depois do
-# primeiro download.
+# Persistent folder for the datasets. It sits next to this .py file, so the
+# experiments can run without internet after the first download.
 DATASETS_DIR = Path(__file__).resolve().parent / 'datasets'
 _CACHE_VERSION = 1
 
 
 # ---------------------------------------------------------------------------
-# Registro de datasets: id -> (fonte, chave, nClusters, nome)
+# Dataset registry: id -> (source, key, nClusters, name)
 # ---------------------------------------------------------------------------
 
 _REGISTRY = {
@@ -93,11 +92,11 @@ _REGISTRY = {
 }
 
 
-# Todos os 50 datasets registrados sao bases reais.
-REAL_DATASETS = list(range(1, 51))
+# Every registered dataset is a real dataset.
+REAL_DATASETS = sorted(_REGISTRY)
 
-# Mantem o mesmo grupo especial que existia no arquivo original, com os IDs
-# atualizados apos a renumeracao.
+# Keeps the special group of the original file, with the ids updated after
+# the renumbering.
 MONK_LIKE_DATASETS = [5, 12, 17, 18, 19, 20, 21, 22, 23, 24]
 
 
@@ -108,21 +107,24 @@ def list_datasets():
 
 
 # ---------------------------------------------------------------------------
-# Pre-processamento configuravel
+# Configurable preprocessing
 #
-# prep = None -> "original": so limpo (constantes removidas), continuas sem
-#                escalonamento/PCA e categoricas em one-hot.
+# prep = None -> "original": only cleaned (constant columns removed), continuous
+#                variables without scaling/PCA and categorical ones as one-hot.
 # prep = {'scaler': s, 'variance': v, 'whiten': w,
 #         'cat_reduction': r, 'cat_components': c}
-#   Bloco continuo:
+#   Continuous block:
 #     'scaler'   in {None,'standard','robust','yeojohnson','minmax','maxabs',
 #                    'quantile','boxcox'}
-#     'variance' in {None, 0.90, 0.95, 0.99, 2}  (None=sem PCA; 2=visualizacao)
-#     'whiten'   in {True, False}  (so com PCA)
-#   Bloco categorico (independente do bloco continuo):
-#     'cat_reduction' in {None, 'mca'}  (None = one-hot; 'mca' = coordenadas MCA)
-#     'cat_components' : int (numero de eixos) ou float em (0,1) (fracao de
-#                        inercia retida). Padrao 0.95 quando cat_reduction='mca'.
+#     'variance' in {None, 0.90, 0.95, 0.99, 2, 5, ...}
+#                None = no PCA; a float in (0, 1) = fraction of variance kept;
+#                an integer = number of components (2 = 2-D projection of the
+#                whole space, for visualization)
+#     'whiten'   in {True, False}  (only with PCA)
+#   Categorical block (independent of the continuous block):
+#     'cat_reduction' in {None, 'mca'}  (None = one-hot; 'mca' = MCA coordinates)
+#     'cat_components' : int (number of axes) or float in (0,1) (fraction of
+#                        inertia kept). Default 0.95 when cat_reduction='mca'.
 # ---------------------------------------------------------------------------
 
 _SCALERS = {
@@ -138,11 +140,11 @@ _SCALERS = {
 
 
 def _remove_constant_columns(X):
-    """Remove colunas de variancia zero sem falhar se TODAS forem constantes."""
+    """Remove zero-variance columns, without failing when ALL of them are constant."""
     X = np.asarray(X, dtype=float)
 
     if X.ndim != 2:
-        raise ValueError('X deve ser uma matriz 2D')
+        raise ValueError('X must be a 2-D matrix')
 
     if X.shape[1] == 0:
         return X
@@ -165,7 +167,7 @@ def _scale_non_binary(X, kind):
 
 
 def _one_hot(cat_df):
-    # Binaria -> 1 coluna 0/1; nominal (>2 niveis) -> one-hot. Remove constantes.
+    # Binary -> one 0/1 column; nominal (>2 levels) -> one-hot. Removes constant columns.
     if cat_df is None or cat_df.shape[1] == 0:
         return np.empty((0 if cat_df is None else len(cat_df), 0))
     pieces = []
@@ -181,17 +183,17 @@ def _one_hot(cat_df):
 
 
 def _mca_transform(cat_df, keep=0.95):
-    # Reduz o bloco categorico por Analise de Correspondencia Multipla.
+    # Reduces the categorical block by Multiple Correspondence Analysis.
     import prince
     df = cat_df.astype('string').fillna('__nan__')
-    # Descarta colunas constantes (uma unica categoria), que nao geram eixos.
+    # Drop constant columns (a single category), which produce no axes.
     df = df.loc[:, [c for c in df.columns if df[c].nunique() > 1]]
     if df.shape[1] == 0:
         return np.empty((len(cat_df), 0))
 
-    # Tabela indicadora (disjuntiva) em ponto flutuante. Passar a indicadora
-    # pronta com one_hot=False evita o dtype booleano que o prince gera
-    # internamente e que quebra a multiplicacao esparsa.
+    # Floating-point indicator (disjunctive) table. Passing the ready-made
+    # indicator with one_hot=False avoids the boolean dtype that prince builds
+    # internally, which breaks the sparse multiplication.
     ind = pd.get_dummies(df, columns=list(df.columns)).astype(float)
     n_vars = df.shape[1]
     max_comp = min(max(ind.shape[1] - n_vars, 1), 100)
@@ -200,7 +202,7 @@ def _mca_transform(cat_df, keep=0.95):
     coords = mca.fit_transform(ind).to_numpy()
 
     if isinstance(keep, float) and 0.0 < keep < 1.0:
-        pov = np.asarray(mca.percentage_of_variance_, dtype=float)  # em %
+        pov = np.asarray(mca.percentage_of_variance_, dtype=float)  # in %
         cum = np.cumsum(pov)
         k = int(np.searchsorted(cum, keep * 100.0) + 1)
     elif isinstance(keep, (int, np.integer)) and keep >= 1:
@@ -221,22 +223,22 @@ def _build_categorical(cat_df, prep):
 
 
 def _pca_reduce(Z, variance, whiten):
-    # Reducao por PCA robusta e independente de dataset.
+    # PCA reduction that works for any dataset.
     #
-    # Se ``variance`` for inteiro (por exemplo, 2 ou 5), ele representa o
-    # numero desejado de componentes. Quando o dataset possui menos variaveis
-    # que o solicitado, usa automaticamente todas as variaveis disponiveis:
+    # If ``variance`` is an integer (for example, 2 or 5), it is the desired
+    # number of components. When the dataset has fewer variables than that,
+    # all the available variables are used:
     #
-    #     n_components = min(componentes_solicitados, numero_de_variaveis)
+    #     n_components = min(requested_components, number_of_variables)
     #
-    # Exemplo: PCA=5 em um dataset com 4 variaveis -> PCA com 4 componentes.
+    # Example: PCA=5 on a dataset with 4 variables -> PCA with 4 components.
     #
-    # Se ``variance`` for float em (0, 1), continua representando a fracao de
-    # variancia explicada que deve ser preservada.
+    # If ``variance`` is a float in (0, 1), it is the fraction of explained
+    # variance to keep.
     #
-    # O branqueamento e feito de forma estavel: cada componente e dividido pelo
-    # seu desvio-padrao empirico, e componentes degenerados (variancia ~ 0) sao
-    # descartados, evitando divisao por zero e infinitos.
+    # Whitening is done in a stable way: each component is divided by its
+    # empirical standard deviation, and degenerate components (variance ~ 0) are
+    # dropped, which avoids divisions by zero and infinite values.
     Z = np.asarray(Z, dtype=float)
     n, p = Z.shape
     if p == 0 or n < 2:
@@ -244,10 +246,10 @@ def _pca_reduce(Z, variance, whiten):
 
     if isinstance(variance, (int, np.integer)) and not isinstance(variance, bool):
         if variance < 1:
-            raise ValueError('O numero de componentes do PCA deve ser >= 1')
+            raise ValueError('The number of PCA components must be >= 1')
         n_components = min(int(variance), p)
     else:
-        n_components = variance  # fracao em (0, 1)
+        n_components = variance  # fraction in (0, 1)
 
     Y = PCA(n_components=n_components, whiten=False,
             random_state=SEED).fit_transform(Z)
@@ -265,11 +267,11 @@ def _pca_reduce(Z, variance, whiten):
 def _apply_prep(cont, cat_df, prep):
     cont = np.asarray(cont, dtype=float)
 
-    # Etapa fixa: remocao de variaveis continuas constantes.
-    # A funcao auxiliar nao falha se todas as colunas forem constantes.
+    # Fixed step: remove constant continuous variables.
+    # The helper does not fail when every column is constant.
     cont = _remove_constant_columns(cont)
 
-    # Bloco categorico (independe do escalonamento/PCA das continuas).
+    # Categorical block (independent of the scaling/PCA of the continuous block).
     cat_block = _build_categorical(cat_df, prep)
 
     variance = None
@@ -281,22 +283,22 @@ def _apply_prep(cont, cat_df, prep):
         if cont.shape[1] > 0 and prep.get('scaler') is not None:
             cont = _scale_non_binary(cont, prep['scaler'])
 
-        # Fracao de variancia: PCA remove a correlacao apenas do bloco continuo;
-        # as categoricas ficam de fora. Para numeros inteiros, _pca_reduce limita
-        # automaticamente o numero de componentes ao numero de variaveis disponiveis.
-        # (variance == 2 continua tratado adiante sobre o espaco completo.)
+        # Variance fraction: the PCA removes the correlation of the continuous
+        # block only; the categorical variables stay out. For integers,
+        # _pca_reduce caps the number of components at the number of variables.
+        # (variance == 2 is handled below, on the whole space.)
         if variance is not None and variance != 2 and cont.shape[1] > 0:
             cont = _pca_reduce(cont, variance, whiten)
 
-    # Monta o espaco final (continuo + categorico).
+    # Build the final space (continuous + categorical).
     blocks = [b for b in (cont, cat_block) if b.shape[1] > 0]
     if not blocks:
-        return cont  # nada apos limpeza
+        return cont  # nothing left after cleaning
     Z = np.hstack(blocks)
 
-    # variance == 2: projeta o espaco COMPLETO em 2 dimensoes, sejam as
-    # variaveis continuas ou categoricas. Vale para qualquer dataset e nunca
-    # falha por falta de colunas, pois o numero de componentes e limitado.
+    # variance == 2: projects the WHOLE space onto 2 dimensions, whether the
+    # variables are continuous or categorical. Works for any dataset and never
+    # fails for lack of columns, because the number of components is capped.
     if variance == 2 and Z.shape[1] > 0:
         Z = _remove_constant_columns(Z)
         Z = _pca_reduce(Z, 2, whiten)
@@ -311,10 +313,10 @@ def selectDataset(id, prep=None):
 
 
 # ---------------------------------------------------------------------------
-# selectDataset usa a UCI online na primeira solicitacao de cada dataset.
-# Em chamadas seguintes, usa apenas o cache em memoria deste processo.
-# Os arquivos locais na pasta datasets nao sao lidos nem modificados.
-# As funcoes legadas de cache em disco continuam disponiveis para uso futuro.
+# selectDataset fetches each dataset from UCI (online) the first time it is
+# requested; later calls use the in-memory cache of this process. The local
+# files in the datasets folder are only read when the download fails, and they
+# are never modified. The disk-cache functions below are kept for later use.
 # ---------------------------------------------------------------------------
 
 _RAW_CACHE = {}
@@ -337,7 +339,7 @@ class _CompatibleCacheUnpickler(pickle.Unpickler):
 
 
 def _load_legacy_pickle(f):
-    """Lida com pandas antigos que nao aceitam StringDtype(storage, na_value)."""
+    """Handles old pandas versions that do not accept StringDtype(storage, na_value)."""
     original_init = pd.StringDtype.__init__
 
     def compatible_init(self, *args, **kwargs):
@@ -348,8 +350,8 @@ def _load_legacy_pickle(f):
         except (TypeError, ValueError):
             original_init(self, storage='python')
 
-    # Tambem cobre reconstrutores internos do pandas que instanciam
-    # pd.StringDtype diretamente, sem passar por find_class do Unpickler.
+    # Also covers internal pandas reconstructors that build pd.StringDtype
+    # directly, without going through the Unpickler's find_class.
     try:
         pd.StringDtype.__init__ = compatible_init
         return _CompatibleCacheUnpickler(f).load()
@@ -358,12 +360,12 @@ def _load_legacy_pickle(f):
 
 
 def _dataset_cache_path(id):
-    """Caminho do arquivo local correspondente ao dataset ``id``."""
+    """Path of the local file of dataset ``id``."""
     return DATASETS_DIR / ('dataset_%02d.pkl' % id)
 
 
 def _save_dataset_to_disk(id, cont, cat_df, ref, nClusters, display):
-    """Salva a representacao bruta usada pelos experimentos em disco."""
+    """Save the raw representation used by the experiments to disk."""
     DATASETS_DIR.mkdir(parents=True, exist_ok=True)
 
     source, key, _, _ = _REGISTRY[id]
@@ -384,13 +386,13 @@ def _save_dataset_to_disk(id, cont, cat_df, ref, nClusters, display):
     with tmp_path.open('wb') as f:
         pickle.dump(payload, f, protocol=pickle.HIGHEST_PROTOCOL)
 
-    # Troca atomica: evita deixar um .pkl incompleto se a gravacao falhar.
+    # Atomic swap: never leaves an incomplete .pkl behind if writing fails.
     tmp_path.replace(path)
     return path
 
 
 def _load_dataset_from_disk(id):
-    """Le e valida um dataset previamente salvo em ./datasets."""
+    """Read and check a dataset previously saved in ./datasets."""
     path = _dataset_cache_path(id)
     with path.open('rb') as f:
         try:
@@ -404,25 +406,25 @@ def _load_dataset_from_disk(id):
     source, key, nClusters, display = _REGISTRY[id]
 
     if payload.get('cache_version') != _CACHE_VERSION:
-        raise ValueError('versao de cache incompativel')
+        raise ValueError('incompatible cache version')
     if payload.get('dataset_id') != id:
-        raise ValueError('arquivo de cache pertence a outro dataset')
+        raise ValueError('the cache file belongs to another dataset')
     if payload.get('source') != source or payload.get('key') != key:
-        raise ValueError('registro local nao corresponde ao registro atual')
+        raise ValueError('the local record does not match the current registry')
 
     cont = np.asarray(payload['cont'], dtype=float)
     cat_df = payload['cat_df'].astype(object)
     ref = list(payload['ref'])
 
-    # nClusters/display vem do registro atual para evitar novo download quando
-    # houver apenas alteracao de metadados locais.
+    # nClusters/display come from the current registry, so a change in the local
+    # metadata alone does not require a new download.
     return [cont, cat_df, ref, nClusters, display]
 
 
 def download_dataset(id, force=False):
-    """Garante que o dataset ``id`` esteja salvo localmente em ./datasets."""
+    """Make sure dataset ``id`` is saved locally in ./datasets."""
     if id not in _REGISTRY:
-        raise ValueError('id %s nao esta no registro de datasets2' % id)
+        raise ValueError('id %s is not in the dataset registry of datasets_real' % id)
 
     path = _dataset_cache_path(id)
 
@@ -433,25 +435,25 @@ def download_dataset(id, force=False):
             return path
         except Exception as error:
             raise RuntimeError(
-                'Nao foi possivel ler %s sem internet: %s: %s. '
-                'O arquivo local foi preservado.'
+                'Could not read %s without internet: %s: %s. '
+                'The local file was kept.'
                 % (path, type(error).__name__, error)
             ) from error
 
     source, key, nClusters, display = _REGISTRY[id]
     if source != 'uci':
         raise ValueError(
-            'fonte desconhecida: %s. Este arquivo usa apenas UCI.' % source
+            'unknown source: %s. This file only uses UCI.' % source
         )
 
     try:
         cont, cat_df, ref = _from_uci(key)
     except Exception as error:
         raise RuntimeError(
-            'Nao foi possivel obter o dataset %d (%s) da UCI. '
-            'Se voce estiver sem internet, execute download_all_datasets() '
-            'quando houver conexao e mantenha a pasta %s junto deste arquivo. '
-            'Erro original: %s: %s'
+            'Could not get dataset %d (%s) from UCI. '
+            'If you are offline, run download_all_datasets() when you have '
+            'a connection and keep the folder %s next to this file. '
+            'Original error: %s: %s'
             % (id, display, DATASETS_DIR, type(error).__name__, error)
         )
 
@@ -462,10 +464,10 @@ def download_dataset(id, force=False):
 
 def download_all_datasets(force=False):
     """
-    Baixa e salva localmente todos os datasets registrados (IDs 1 a 50).
+    Download and save locally every registered dataset (ids 1 to 49).
 
-    Se algum download falhar, a funcao continua com os demais e retorna um
-    resumo. Depois que todos estiverem salvos, os experimentos rodam offline.
+    If a download fails, the function goes on with the others and returns a
+    summary. Once all of them are saved, the experiments run offline.
     """
     DATASETS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -481,7 +483,7 @@ def download_all_datasets(force=False):
         try:
             download_dataset(id, force=force)
             available.append(id)
-            status = 'local' if already_local else 'salvo'
+            status = 'local' if already_local else 'saved'
             print(
                 '[%02d/%02d] ID %02d - %s: %s'
                 % (position, total, id, display, status)
@@ -489,21 +491,21 @@ def download_all_datasets(force=False):
         except Exception as error:
             failed[id] = str(error)
             print(
-                '[%02d/%02d] ID %02d - %s: FALHOU - %s'
+                '[%02d/%02d] ID %02d - %s: FAILED - %s'
                 % (position, total, id, display, error)
             )
 
-    print('\nDatasets disponiveis localmente: %d/%d' % (len(available), total))
+    print('\nDatasets available locally: %d/%d' % (len(available), total))
     if failed:
-        print('Falhas: %s' % sorted(failed))
+        print('Failures: %s' % sorted(failed))
     else:
-        print('Todos os datasets estao prontos para uso offline.')
+        print('All datasets are ready for offline use.')
 
     return {'available': available, 'failed': failed}
 
 
 def repair_local_cache():
-    """Regrava caches antigos em formato compativel, sem acessar a internet."""
+    """Rewrite old caches in a compatible format, without using the internet."""
     repaired = []
     failed = {}
     missing = []
@@ -521,20 +523,20 @@ def repair_local_cache():
             _save_dataset_to_disk(id, cont, cat_df, ref, nClusters, display)
             _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]
             repaired.append(id)
-            print('Dataset %02d: cache recuperado' % id)
+            print('Dataset %02d: cache repaired' % id)
         except Exception as error:
             failed[id] = '%s: %s' % (type(error).__name__, error)
-            print('Dataset %02d: erro de leitura (%s)' % (id, failed[id]))
+            print('Dataset %02d: read error (%s)' % (id, failed[id]))
 
-    print('Recuperados: %d | Ausentes: %d | Falhas: %d' % (
+    print('Repaired: %d | Missing: %d | Failed: %d' % (
         len(repaired), len(missing), len(failed)
     ))
     return {'repaired': repaired, 'missing': missing, 'failed': failed}
 
 
 def _encode_frame(features, targets, cat_names):
-    # Separa o bloco continuo (matriz numerica) do bloco categorico (DataFrame
-    # de categorias em texto). Remove linhas com ausencia nas continuas.
+    # Splits the continuous block (numeric matrix) from the categorical block
+    # (DataFrame of text categories). Removes rows with missing continuous values.
     if isinstance(targets, pd.Series):
         targets = targets.to_frame()
 
@@ -582,7 +584,7 @@ def _uci_categorical_names(ds, feature_columns):
                 cat.add(name)
     except Exception as error:
         print(
-            '[AVISO] Nao foi possivel consultar os metadados de tipos da UCI: '
+            '[WARNING] Could not read the variable types from the UCI metadata: '
             f'{type(error).__name__}: {error}'
         )
 
@@ -590,11 +592,11 @@ def _uci_categorical_names(ds, feature_columns):
 
 
 def _make_columns_unique(df):
-    """Retorna uma copia do DataFrame com nomes de colunas unicos.
+    """Return a copy of the DataFrame with unique column names.
 
-    Exemplo:
+    Example:
         feature, feature, feature
-    torna-se:
+    becomes:
         feature, feature__dup1, feature__dup2
     """
     df = df.copy()
@@ -619,7 +621,7 @@ def _make_columns_unique(df):
 
 
 def _is_categorical_dtype(dtype):
-    """Identifica tipos que devem ser tratados como categoricos."""
+    """Identify the types that must be treated as categorical."""
     return (
         pd.api.types.is_object_dtype(dtype)
         or pd.api.types.is_string_dtype(dtype)
@@ -651,23 +653,23 @@ def _from_uci(name):
 
     if duplicated_columns:
         print(
-            f'[UCI:{name}] Colunas duplicadas encontradas: '
-            f'{duplicated_columns}. Os nomes serao ajustados.'
+            f'[UCI:{name}] Duplicated columns found: '
+            f'{duplicated_columns}. Their names will be adjusted.'
         )
 
-    # Depois desta etapa, selecionar feats[coluna] sempre retorna uma Series.
+    # After this step, feats[column] always returns a Series.
     feats = _make_columns_unique(feats)
 
     cat_names = set()
 
-    # Preserva a classificacao fornecida pelos metadados da UCI mesmo depois
-    # de renomear as ocorrencias duplicadas.
+    # Keep the classification given by the UCI metadata even after renaming
+    # the duplicated occurrences.
     for original_name, unique_name in zip(original_columns, feats.columns):
         if original_name in declared_categorical:
             cat_names.add(unique_name)
 
-    # A verificacao por posicao evita o erro em que feats[c] retorna um
-    # DataFrame quando havia mais de uma coluna com o mesmo nome.
+    # Checking by position avoids the error in which feats[c] returns a
+    # DataFrame when more than one column had the same name.
     for position, column_name in enumerate(feats.columns):
         column = feats.iloc[:, position]
         if _is_categorical_dtype(column.dtype):
@@ -678,26 +680,26 @@ def _from_uci(name):
 
 
 def _load(id):
-    """Busca na UCI; se falhar e houver cache local em disco, usa o cache.
+    """Fetch from UCI; if that fails and there is a local cache on disk, use the cache.
 
-    Prioridade: cache em memoria (processo atual) > UCI online > cache local
-    em disco (datasets/dataset_XX.pkl), usado apenas como contingencia para
-    erros transitorios de rede/servidor da UCI.
+    Priority: in-memory cache (current process) > UCI online > local disk cache
+    (datasets/dataset_XX.pkl), used only as a fallback for transient network or
+    UCI server errors.
     """
     if id not in _REGISTRY:
-        raise ValueError('id %s nao esta no registro de datasets2' % id)
+        raise ValueError('id %s is not in the dataset registry of datasets_real' % id)
 
     if id not in _RAW_CACHE:
         source, key, nClusters, display = _REGISTRY[id]
         if source != 'uci':
-            raise ValueError('fonte desconhecida: %s' % source)
-        print('[UCI] Obtendo dataset %02d - %s pela internet...' % (id, display))
+            raise ValueError('unknown source: %s' % source)
+        print('[UCI] Downloading dataset %02d - %s...' % (id, display))
         try:
             cont, cat_df, ref = _from_uci(key)
         except ModuleNotFoundError as error:
             if error.name == 'ucimlrepo':
                 raise RuntimeError(
-                    'Instale o pacote para baixar datasets da UCI: '
+                    'Install the package to download datasets from UCI: '
                     'python -m pip install ucimlrepo'
                 ) from error
             raise
@@ -705,14 +707,14 @@ def _load(id):
             cache_path = _dataset_cache_path(id)
             if cache_path.exists():
                 print(
-                    '[AVISO] Falha ao baixar dataset %02d da UCI (%s: %s). '
-                    'Usando cache local em %s.'
+                    '[WARNING] Could not download dataset %02d from UCI (%s: %s). '
+                    'Using the local cache in %s.'
                     % (id, type(error).__name__, error, cache_path)
                 )
                 cont, cat_df, ref, nClusters, display = _load_dataset_from_disk(id)
             else:
                 raise RuntimeError(
-                    'Falha no download do dataset %d (%s) da UCI: %s: %s'
+                    'Download of dataset %d (%s) from UCI failed: %s: %s'
                     % (id, display, type(error).__name__, error)
                 ) from error
         _RAW_CACHE[id] = [cont, cat_df, list(ref), nClusters, display]

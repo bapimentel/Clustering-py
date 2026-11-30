@@ -1,12 +1,16 @@
+# IMFCM with the fuzzifier m chosen by particle swarm optimization (PSO).
+# Each particle is a value of m; the swarm minimizes J(m) * m, and the final
+# result is the IMFCM run with the best m found (returned at position 6).
+
 import numpy as np
-from methods_optimized.IMFCM import IMFCM
+from .IMFCM import IMFCM
 
 
 def IMFCM_PSO(data, centers, parM_range=(1.1, 3.0), n_particles=5, max_iter=10):
     def objective_function(parM):
-        return IMFCM(data, centers, parM)[0] * parM  # Retorna apenas J
+        return IMFCM(data, centers, parM)[0] * parM  # J only (times m)
 
-    # Inicializacao do PSO
+    # PSO initialization
     particles = np.random.uniform(*parM_range, n_particles)
     velocities = np.random.uniform(-1, 1, n_particles)
 

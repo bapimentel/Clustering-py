@@ -1,4 +1,4 @@
-"""Validação externa: grupos definidos por variáveis que não entram no agrupamento."""
+"""External validation: groups defined by variables that do not enter the clustering."""
 import numpy as np
 import pandas as pd
 from scipy.stats import fisher_exact, spearmanr
@@ -6,10 +6,10 @@ from sklearn.metrics import roc_auc_score
 
 import core as C
 
-# Grupos externos e a assinatura esperada pela literatura (sinal do desvio em relação à média; 0 = sem
-# expectativa). Levotiroxina: T4 livre e total altos, T3 livre e total baixos (Peterson et al., 2016).
-# Estrogênio: TBG alta, T4 e T3 totais altos e T4 livre mais baixo (Arafah, 2001).
-# Anti-TPO positivo sem tratamento: TSH mais alto e T4 livre mais baixo (Hollowell et al., 2002).
+# External groups and the signature expected from the literature (sign of the deviation from the mean;
+# 0 = no expectation). Levothyroxine: high free and total T4, low free and total T3 (Peterson et al., 2016).
+# Estrogen: high TBG, high total T4 and T3 and lower free T4 (Arafah, 2001).
+# Untreated positive anti-TPO: higher TSH and lower free T4 (Hollowell et al., 2002).
 GROUPS = {
     "Levothyroxine": lambda d: d["thyroid_hormone"],
     "Estrogen": lambda d: d["estrogen"] & ~d["thyroid_hormone"],
@@ -25,7 +25,7 @@ def group_masks(df):
 
 
 def enrichment(labels, memb, df, k):
-    """Por cluster e grupo: % no cluster, odds ratio (Fisher) e AUC da pertinência ao cluster."""
+    """Per cluster and group: % in the cluster, odds ratio (Fisher) and AUC of the membership to the cluster."""
     G = group_masks(df)
     rows = []
     for c in range(k):
@@ -40,7 +40,7 @@ def enrichment(labels, memb, df, k):
 
 
 def match_groups(enr):
-    """Cada grupo externo é associado ao cluster em que está mais concentrado (maior OR)."""
+    """Each external group is matched to the cluster in which it is most concentrated (largest OR)."""
     return {g: int(sub.loc[sub["OR"].idxmax(), "cluster"]) for g, sub in enr.groupby("group")}
 
 
@@ -55,7 +55,7 @@ def signature_agreement(profile):
 
 
 def group_statistics(Xdf, df):
-    """|d de Cohen| do grupo contra os demais e 1/DP dentro do grupo."""
+    """|Cohen's d| of each group against the others and 1/SD within the group."""
     G = group_masks(df)
     d, homog = {}, {}
     for g in G:

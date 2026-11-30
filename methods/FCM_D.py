@@ -9,7 +9,7 @@ def FCM_D(data, centers, parM):
     data = np.asarray(data, dtype=float)
 
     if not np.all(np.isfinite(data)):
-        raise ValueError("FCM_D recebeu dados com NaN ou infinito.")
+        raise ValueError("FCM_D received data with NaN or infinite values.")
 
     maxIteration = 100
     J = np.iinfo(np.int32).max
@@ -51,24 +51,24 @@ def initialize_weights(data, centers):
 
 def update_prototypes(data, memberships, parM):
     delta = np.power(memberships, parM)
-    numerador = np.dot(delta.T, data)
-    denominador = np.sum(delta, axis=0)[:, np.newaxis]
-    denominador = np.maximum(denominador, np.finfo(float).tiny)
-    return numerador / denominador
+    numerator = np.dot(delta.T, data)
+    denominator = np.sum(delta, axis=0)[:, np.newaxis]
+    denominator = np.maximum(denominator, np.finfo(float).tiny)
+    return numerator / denominator
 
 
 def update_weights(data, prototypes, memberships, parM):
     u = np.power(memberships, parM)
     diff = data[:, np.newaxis, :] - prototypes[np.newaxis, :, :]
-    soma = np.sum(u[:, :, np.newaxis] * np.square(diff), axis=0)
+    dispersion = np.sum(u[:, :, np.newaxis] * np.square(diff), axis=0)
 
     tiny = np.finfo(float).tiny
-    soma_safe = np.maximum(soma, tiny)
+    dispersion_safe = np.maximum(dispersion, tiny)
 
-    log_geometric_mean = np.mean(np.log(soma_safe), axis=1, keepdims=True)
+    log_geometric_mean = np.mean(np.log(dispersion_safe), axis=1, keepdims=True)
     geometric_mean = np.exp(log_geometric_mean)
 
-    W = geometric_mean / soma_safe
+    W = geometric_mean / dispersion_safe
     return W
 
 

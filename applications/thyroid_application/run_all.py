@@ -1,5 +1,5 @@
 """
-Pipeline completo da aplicação tireoide. Uso: python run_all.py [--force]
+Full pipeline of the thyroid application. Usage: python run_all.py [--force]
 """
 import json
 import pickle

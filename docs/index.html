@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Clustering interativo</title>
+<title>Interactive clustering</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Ferramentas interativas do guia de clustering do Clustering-py: K-means, FCM, GK e MFCM.">
+<meta name="description" content="Interactive tools for the Clustering-py clustering guide: K-means, FCM, GK and MFCM.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -124,277 +124,277 @@ footer { color: var(--muted); font-size: 0.85rem; padding-top: 8px; }
 
 <div class="wrap">
 <header class="intro">
-  <span class="tag">Clustering-py &middot; guia interativo</span>
-  <h1>Clustering interativo</h1>
-  <p>Nove ferramentas que acompanham o guia <em>Clustering passo a passo</em>. Arraste os pontos, mexa nos controles e veja as distâncias, as pertinências e os protótipos mudarem na hora. Os números de partida são os mesmos do guia, então dá para conferir cada tabela.</p>
-  <p>Pontos com contorno branco grosso podem ser arrastados. Os gráficos marcados "em escala" usam a mesma unidade nos dois eixos, como a distância enxerga os dados.</p>
+  <span class="tag">Clustering-py &middot; interactive guide</span>
+  <h1>Interactive clustering</h1>
+  <p>Nine tools that go with the guide <em>Clustering step by step</em>. Drag the points, move the controls and watch the distances, the memberships and the prototypes change right away. The starting numbers are the same as in the guide, so you can check every table.</p>
+  <p>Points with a thick white outline can be dragged. Plots marked "to scale" use the same unit on both axes, which is how the distance sees the data.</p>
 </header>
-<nav class="toc" aria-label="Ferramentas">
-  <a href="#distancia"><span>1</span>Distância e normalização</a>
-  <a href="#kmeans"><span>2</span>K-means passo a passo</a>
-  <a href="#fuzzy"><span>3</span>Do rígido ao fuzzy</a>
-  <a href="#fcm"><span>4</span>FCM iteração a iteração</a>
-  <a href="#gk"><span>5</span>GK: a distância que se adapta</a>
-  <a href="#mfcm"><span>6</span>MFCM: peso e voto</a>
-  <a href="#fr"><span>7</span>Índice de Rand fuzzy</a>
-  <a href="#mfcm-vence"><span>8</span>Onde o MFCM vence</a>
-  <a href="#iris"><span>9</span>MFCM nas flores Iris</a>
+<nav class="toc" aria-label="Tools">
+  <a href="#distancia"><span>1</span>Distance and normalization</a>
+  <a href="#kmeans"><span>2</span>K-means step by step</a>
+  <a href="#fuzzy"><span>3</span>From hard to fuzzy</a>
+  <a href="#fcm"><span>4</span>FCM iteration by iteration</a>
+  <a href="#gk"><span>5</span>GK: the distance that adapts</a>
+  <a href="#mfcm"><span>6</span>MFCM: weight and vote</a>
+  <a href="#fr"><span>7</span>Fuzzy Rand index</a>
+  <a href="#mfcm-vence"><span>8</span>Where MFCM wins</a>
+  <a href="#iris"><span>9</span>MFCM on the Iris flowers</a>
 </nav>
 
 <!-- 1 ---------------------------------------------------------------- -->
 <section class="tool" id="distancia">
   <div class="tool-head">
-    <span class="tag">Ferramenta 1 &middot; <a href="https://github.com/bapimentel/Clustering-py#2-o-processo-de-agrupamento-em-seis-etapas">guia, seção 2.2</a></span>
-    <h2>Distância e normalização</h2>
-    <p class="lede">Quatro pessoas descritas por número de filhos e renda, como na aula. A distância soma as diferenças das variáveis, então a variável com números grandes manda sozinha. Troque a escala e veja quem fica mais perto de quem.</p>
+    <span class="tag">Tool 1 &middot; <a href="https://github.com/bapimentel/Clustering-py#2-the-clustering-process-in-six-steps">guide, section 2.2</a></span>
+    <h2>Distance and normalization</h2>
+    <p class="lede">Four people described by number of children and income, as in the lecture. The distance adds up the differences of the variables, so the variable with large numbers rules alone. Change the scale and see who ends up closer to whom.</p>
   </div>
   <div class="tool-body">
     <div class="figure"><div id="d-plot"></div><p class="caption" id="d-cap"></p></div>
     <div class="panel">
-      <div class="seg" role="group" aria-label="Escala">
-        <button id="d-raw" aria-pressed="true">Valores brutos</button>
+      <div class="seg" role="group" aria-label="Scale">
+        <button id="d-raw" aria-pressed="true">Raw values</button>
         <button id="d-minmax" aria-pressed="false">Min-max</button>
         <button id="d-z" aria-pressed="false">Z-score</button>
       </div>
       <div class="status" id="d-status"></div>
       <div class="tablewrap"><table id="d-table"></table></div>
-      <p class="caption">Edite os valores da tabela. Clique numa pessoa no gráfico para medir a partir dela.</p>
+      <p class="caption">Edit the values of the table. Click a person in the plot to measure from them.</p>
     </div>
   </div>
-  <details class="hint"><summary>O que observar</summary><ul>
-    <li>Com valores brutos, uma unidade de renda vale o mesmo que um filho. Em escala, os pontos ficam numa linha vertical e A parece mais perto de C.</li>
-    <li>Com min-max ou z-score, as duas variáveis pesam e B passa a ser o mais próximo de A.</li>
-    <li>Mude a renda de B para 1600 e veja a ordem mudar também nos valores brutos.</li>
+  <details class="hint"><summary>What to look for</summary><ul>
+    <li>With raw values, one unit of income is worth the same as one child. To scale, the points line up vertically and A looks closer to C.</li>
+    <li>With min-max or z-score, both variables count and B becomes the closest to A.</li>
+    <li>Change B's income to 1600 and watch the order change in the raw values too.</li>
   </ul></details>
 </section>
 
 <!-- 2 ---------------------------------------------------------------- -->
 <section class="tool" id="kmeans">
   <div class="tool-head">
-    <span class="tag">Ferramenta 2 &middot; <a href="https://github.com/bapimentel/Clustering-py#3-agrupamento-rígido-k-means">guia, parte 3</a></span>
-    <h2>K-means passo a passo</h2>
-    <p class="lede">Os sete clientes do guia (visitas por mês e gasto em centenas). Cada iteração tem dois passos: alocar cada cliente ao protótipo mais próximo e mover cada protótipo para a média do seu grupo.</p>
+    <span class="tag">Tool 2 &middot; <a href="https://github.com/bapimentel/Clustering-py#3-hard-clustering-k-means">guide, part 3</a></span>
+    <h2>K-means step by step</h2>
+    <p class="lede">The seven customers of the guide (visits per month and spending in hundreds). Each iteration has two steps: assign each customer to the nearest prototype and move each prototype to the mean of its group.</p>
   </div>
   <div class="tool-body">
-    <div class="figure"><div id="km-plot"></div><p class="caption">Em escala. X vazado: protótipo usado na alocação. X cheio: protótipo atualizado. Linha cinza: fronteira entre os dois protótipos.</p></div>
+    <div class="figure"><div id="km-plot"></div><p class="caption">To scale. Hollow X: prototype used in the assignment. Filled X: updated prototype. Gray line: boundary between the two prototypes.</p></div>
     <div class="panel">
       <div class="row">
-        <span class="lab">Protótipos iniciais</span>
-        <select id="km-s1" aria-label="Protótipo inicial do grupo 1"></select>
-        <select id="km-s2" aria-label="Protótipo inicial do grupo 2"></select>
+        <span class="lab">Initial prototypes</span>
+        <select id="km-s1" aria-label="Initial prototype of group 1"></select>
+        <select id="km-s2" aria-label="Initial prototype of group 2"></select>
       </div>
       <div class="row">
-        <button id="km-prev">&#9664; Voltar</button>
-        <button id="km-next" class="primary">Próximo passo &#9654;</button>
-        <button id="km-play">Animar</button>
-        <button id="km-reset">Reiniciar</button>
+        <button id="km-prev">&#9664; Back</button>
+        <button id="km-next" class="primary">Next step &#9654;</button>
+        <button id="km-play">Animate</button>
+        <button id="km-reset">Reset</button>
       </div>
       <div class="status" id="km-status"></div>
       <div class="tablewrap"><table id="km-table"></table></div>
       <div class="caption" id="km-J"></div>
     </div>
   </div>
-  <details class="hint"><summary>O que observar</summary><ul>
-    <li>Partindo de A e C, o cliente C troca de grupo na iteração 2 e o algoritmo para na 3 com J = 12.00, como no guia.</li>
-    <li>J nunca aumenta: alocar ao mais próximo e usar a média só podem baixar o critério.</li>
-    <li>Arraste D para perto de C e veja como um passo pequeno troca o rótulo inteiro de um cliente.</li>
+  <details class="hint"><summary>What to look for</summary><ul>
+    <li>Starting from A and C, customer C changes group at iteration 2 and the algorithm stops at 3 with J = 12.00, as in the guide.</li>
+    <li>J never increases: assigning to the nearest prototype and using the mean can only lower the criterion.</li>
+    <li>Drag D close to C and see how a small step flips the whole label of a customer.</li>
   </ul></details>
 </section>
 
 <!-- 3 ---------------------------------------------------------------- -->
 <section class="tool" id="fuzzy">
   <div class="tool-head">
-    <span class="tag">Ferramenta 3 &middot; <a href="https://github.com/bapimentel/Clustering-py#4-a-ponte-entre-o-rígido-e-o-fuzzy">guia, parte 4</a></span>
-    <h2>Do rígido ao fuzzy</h2>
-    <p class="lede">Arraste o losango, um cliente novo, e compare a resposta do K-means (0 ou 1) com o grau de pertinência do fuzzy. Os protótipos também podem ser arrastados. O fuzzificador m controla o quanto as pertinências se espalham.</p>
+    <span class="tag">Tool 3 &middot; <a href="https://github.com/bapimentel/Clustering-py#4-the-bridge-from-hard-to-fuzzy">guide, part 4</a></span>
+    <h2>From hard to fuzzy</h2>
+    <p class="lede">Drag the diamond, a new customer, and compare the answer of K-means (0 or 1) with the fuzzy membership degree. The prototypes can be dragged too. The fuzzifier m controls how much the memberships spread out.</p>
   </div>
   <div class="tool-body">
-    <div class="figure"><div id="fz-plot"></div><p class="caption">Em escala. Fundo: pertinência ao grupo 1 que um cliente teria naquele lugar (azul 1, cinza 0.5, laranja 0).</p></div>
+    <div class="figure"><div id="fz-plot"></div><p class="caption">To scale. Background: membership in group 1 that a customer would have at that place (blue 1, gray 0.5, orange 0).</p></div>
     <div class="panel">
-      <div class="ctrl"><label for="fz-m">Fuzzificador m = <span class="val" id="fz-mv"></span></label><input type="range" id="fz-m" min="1.05" max="5" step="0.05" value="2"></div>
-      <div class="row"><span class="lab">Fundo</span>
-        <div class="seg" role="group" aria-label="Mapa">
+      <div class="ctrl"><label for="fz-m">Fuzzifier m = <span class="val" id="fz-mv"></span></label><input type="range" id="fz-m" min="1.05" max="5" step="0.05" value="2"></div>
+      <div class="row"><span class="lab">Background</span>
+        <div class="seg" role="group" aria-label="Map">
           <button id="fz-map-f" aria-pressed="true">Fuzzy</button><button id="fz-map-h" aria-pressed="false">K-means</button>
         </div></div>
       <div class="bars" id="fz-bars"></div>
       <div class="formula" id="fz-formula"></div>
-      <div class="mini"><div id="fz-profile"></div><p class="caption">Pertinência ao grupo 1 ao longo da reta de y1 a y2. Degrau preto: K-means. Curva: fuzzy com o m atual. Ponto: a projeção do cliente novo na reta.</p></div>
+      <div class="mini"><div id="fz-profile"></div><p class="caption">Membership in group 1 along the line from y1 to y2. Black step: K-means. Curve: fuzzy with the current m. Dot: the projection of the new customer on the line.</p></div>
     </div>
   </div>
-  <details class="hint"><summary>O que observar</summary><ul>
-    <li>Com m = 2 e dois grupos, u1 = d2 / (d1 + d2): a pertinência ao grupo 1 é a distância ao outro grupo dividida pela soma das duas.</li>
-    <li>Leve m para perto de 1: o mapa vira duas cores chapadas e o fuzzy imita o K-means. Leve m para 5: tudo vai para 0.5.</li>
-    <li>Ponha o losango sobre um protótipo: a pertinência vai a 1, porque a distância é zero.</li>
+  <details class="hint"><summary>What to look for</summary><ul>
+    <li>With m = 2 and two groups, u1 = d2 / (d1 + d2): the membership in group 1 is the distance to the other group divided by the sum of the two.</li>
+    <li>Bring m close to 1: the map turns into two flat colors and fuzzy imitates K-means. Bring m to 5: everything goes to 0.5.</li>
+    <li>Put the diamond on a prototype: the membership goes to 1, because the distance is zero.</li>
   </ul></details>
 </section>
 
 <!-- 4 ---------------------------------------------------------------- -->
 <section class="tool" id="fcm">
   <div class="tool-head">
-    <span class="tag">Ferramenta 4 &middot; <a href="https://github.com/bapimentel/Clustering-py#5-fuzzy-c-means-fcm">guia, parte 5</a></span>
-    <h2>FCM iteração a iteração</h2>
-    <p class="lede">Cada cliente vira uma pizza com suas duas pertinências. Avance as iterações e acompanhe os protótipos, que são médias ponderadas com pesos u<sup>m</sup>, até a mudança de J ficar abaixo de ε = 0.0001.</p>
+    <span class="tag">Tool 4 &middot; <a href="https://github.com/bapimentel/Clustering-py#5-fuzzy-c-means-fcm">guide, part 5</a></span>
+    <h2>FCM iteration by iteration</h2>
+    <p class="lede">Each customer becomes a pie with its two memberships. Step through the iterations and follow the prototypes, which are weighted means with weights u<sup>m</sup>, until the change in J falls below ε = 0.0001.</p>
   </div>
   <div class="tool-body">
-    <div class="figure"><div id="fcm-plot"></div><p class="caption">Em escala. As linhas mostram o caminho dos protótipos desde A e C. Arraste os clientes.</p></div>
+    <div class="figure"><div id="fcm-plot"></div><p class="caption">To scale. The lines show the path of the prototypes from A and C. Drag the customers.</p></div>
     <div class="panel">
-      <div class="ctrl"><label for="fcm-m">Fuzzificador m = <span class="val" id="fcm-mv"></span></label><input type="range" id="fcm-m" min="1.1" max="4" step="0.05" value="2"></div>
-      <div class="ctrl"><label for="fcm-t">Iteração t = <span class="val" id="fcm-tv"></span></label><input type="range" id="fcm-t" min="1" max="10" step="1" value="1"></div>
-      <div class="row"><button id="fcm-play">Animar</button><button id="fcm-reset">Restaurar clientes</button></div>
+      <div class="ctrl"><label for="fcm-m">Fuzzifier m = <span class="val" id="fcm-mv"></span></label><input type="range" id="fcm-m" min="1.1" max="4" step="0.05" value="2"></div>
+      <div class="ctrl"><label for="fcm-t">Iteration t = <span class="val" id="fcm-tv"></span></label><input type="range" id="fcm-t" min="1" max="10" step="1" value="1"></div>
+      <div class="row"><button id="fcm-play">Animate</button><button id="fcm-reset">Restore customers</button></div>
       <div class="status" id="fcm-status"></div>
       <div class="tablewrap"><table id="fcm-table"></table></div>
       <div class="mini"><div id="fcm-J"></div></div>
     </div>
   </div>
-  <details class="hint"><summary>O que observar</summary><ul>
-    <li>Na iteração 1, B recebe 5/7 = 0.714 no grupo 1, e E, F e G recebem cerca de 0.3 mesmo longe dos dois protótipos: a pertinência é relativa.</li>
-    <li>Com m = 2 o FCM para em t = 10 com J = 8.9915. D termina quase dividido ao meio (0.528 e 0.472).</li>
-    <li>Aumente m: as pizzas ficam mais divididas e os dois protótipos se aproximam do centro dos dados.</li>
+  <details class="hint"><summary>What to look for</summary><ul>
+    <li>At iteration 1, B gets 5/7 = 0.714 in group 1, and E, F and G get about 0.3 even though they are far from both prototypes: the membership is relative.</li>
+    <li>With m = 2, FCM stops at t = 10 with J = 8.9915. D ends almost split in half (0.528 and 0.472).</li>
+    <li>Increase m: the pies become more divided and the two prototypes move toward the center of the data.</li>
   </ul></details>
 </section>
 
 <!-- 5 ---------------------------------------------------------------- -->
 <section class="tool" id="gk">
   <div class="tool-head">
-    <span class="tag">Ferramenta 5 &middot; <a href="https://github.com/bapimentel/Clustering-py#6-gustafson-kessel-gk">guia, parte 6</a></span>
-    <h2>GK: a distância que se adapta ao grupo</h2>
-    <p class="lede">O grupo 1 (azul) tem quatro membros. Estique e gire o grupo: o GK calcula a covariância F<sub>1</sub>, monta a matriz N<sub>1</sub> com determinante 1 e passa a medir distâncias com elipses. Arraste o losango e compare com a distância euclidiana do FCM.</p>
+    <span class="tag">Tool 5 &middot; <a href="https://github.com/bapimentel/Clustering-py#6-gustafson-kessel-gk">guide, part 6</a></span>
+    <h2>GK: the distance that adapts to the group</h2>
+    <p class="lede">Group 1 (blue) has four members. Stretch and rotate the group: GK computes the covariance F<sub>1</sub>, builds the matrix N<sub>1</sub> with determinant 1 and starts measuring distances with ellipses. Drag the diamond and compare with the Euclidean distance of FCM.</p>
   </div>
   <div class="tool-body">
-    <div class="figure"><div id="gk-plot"></div><p class="caption">Em escala. Curvas de distância 1, 4 e 9 de cada grupo. Fundo: pertinência ao grupo 1 com m = 2; a faixa escura é a fronteira u1 = 0.5.</p></div>
+    <div class="figure"><div id="gk-plot"></div><p class="caption">To scale. Curves of distance 1, 4 and 9 of each group. Background: membership in group 1 with m = 2; the dark band is the boundary u1 = 0.5.</p></div>
     <div class="panel">
-      <div class="ctrl"><label for="gk-s">Alongamento (largura / altura) = <span class="val" id="gk-sv"></span></label><input type="range" id="gk-s" min="-2" max="3" step="0.05" value="2"></div>
-      <div class="ctrl"><label for="gk-a">Rotação = <span class="val" id="gk-av"></span></label><input type="range" id="gk-a" min="0" max="175" step="5" value="0"></div>
-      <div class="row"><span class="lab">Distância</span>
-        <div class="seg" role="group" aria-label="Distância">
-          <button id="gk-mode-g" aria-pressed="true">GK (adaptativa)</button><button id="gk-mode-e" aria-pressed="false">Euclidiana (FCM)</button>
+      <div class="ctrl"><label for="gk-s">Stretch (width / height) = <span class="val" id="gk-sv"></span></label><input type="range" id="gk-s" min="-2" max="3" step="0.05" value="2"></div>
+      <div class="ctrl"><label for="gk-a">Rotation = <span class="val" id="gk-av"></span></label><input type="range" id="gk-a" min="0" max="175" step="5" value="0"></div>
+      <div class="row"><span class="lab">Distance</span>
+        <div class="seg" role="group" aria-label="Distance">
+          <button id="gk-mode-g" aria-pressed="true">GK (adaptive)</button><button id="gk-mode-e" aria-pressed="false">Euclidean (FCM)</button>
         </div></div>
-      <div class="row"><span class="lab">Pôr o losango em</span><button id="gk-q">Q = (5, 2)</button><button id="gk-r">R = (2, 4)</button></div>
+      <div class="row"><span class="lab">Put the diamond at</span><button id="gk-q">Q = (5, 2)</button><button id="gk-r">R = (2, 4)</button></div>
       <div class="tablewrap"><table id="gk-table"></table></div>
       <div class="formula" id="gk-mat"></div>
     </div>
   </div>
-  <details class="hint"><summary>O que observar</summary><ul>
-    <li>Com alongamento 4 e rotação 0 os números são os do exemplo à mão: F<sub>1</sub> = diag(2, 0.5), N<sub>1</sub> = diag(0.5, 2), Q tem u1 = 0.67 no GK e 0.50 no FCM.</li>
-    <li>Para o GK, estar a 3 unidades ao longo do grupo (Q) custa menos que estar a 2 unidades atravessando o grupo (R).</li>
-    <li>Gire o grupo 90 graus: agora quem fica perto é R.</li>
+  <details class="hint"><summary>What to look for</summary><ul>
+    <li>With stretch 4 and rotation 0 the numbers are those of the example by hand: F<sub>1</sub> = diag(2, 0.5), N<sub>1</sub> = diag(0.5, 2), Q has u1 = 0.67 in GK and 0.50 in FCM.</li>
+    <li>For GK, being 3 units along the group (Q) costs less than being 2 units across the group (R).</li>
+    <li>Rotate the group 90 degrees: now R is the one that is close.</li>
   </ul></details>
 </section>
 
 <!-- 6 ---------------------------------------------------------------- -->
 <section class="tool" id="mfcm">
   <div class="tool-head">
-    <span class="tag">Ferramenta 6 &middot; <a href="https://github.com/bapimentel/Clustering-py#7-multivariate-fuzzy-c-means-mfcm">guia, parte 7</a></span>
-    <h2>MFCM: de onde vem a pertinência</h2>
-    <p class="lede">O MFCM dá uma pertinência para cada grupo e cada variável, u<sub>ijv</sub>, e cada uma se divide em peso vezes voto: o peso diz quanto da pertinência passa pela variável, o voto diz para qual grupo a variável aponta sozinha. Arraste o losango pelo plano.</p>
+    <span class="tag">Tool 6 &middot; <a href="https://github.com/bapimentel/Clustering-py#7-multivariate-fuzzy-c-means-mfcm">guide, part 7</a></span>
+    <h2>MFCM: where the membership comes from</h2>
+    <p class="lede">MFCM gives one membership for each group and each variable, u<sub>ijv</sub>, and each one splits into weight times vote: the weight says how much of the membership flows through the variable, the vote says which group the variable points to on its own. Drag the diamond across the plane.</p>
   </div>
   <div class="tool-body">
-    <div class="figure"><div id="mf-plot"></div><p class="caption">Em escala. Linhas finas: as coordenadas dos protótipos em cada variável (vertical = visitas, horizontal = gasto). Pizzas: pertinência de cada cliente.</p></div>
+    <div class="figure"><div id="mf-plot"></div><p class="caption">To scale. Thin lines: the coordinates of the prototypes in each variable (vertical = visits, horizontal = spending). Pies: membership of each customer.</p></div>
     <div class="panel">
-      <div class="ctrl"><label for="mf-t">Iteração t = <span class="val" id="mf-tv"></span></label><input type="range" id="mf-t" min="1" max="16" step="1" value="16"></div>
-      <div class="row"><span class="lab">Fundo</span>
-        <div class="seg" role="group" aria-label="Mapa">
-          <button id="mf-map-m" aria-pressed="true">MFCM</button><button id="mf-map-f" aria-pressed="false">FCM</button><button id="mf-map-n" aria-pressed="false">Nenhum</button>
+      <div class="ctrl"><label for="mf-t">Iteration t = <span class="val" id="mf-tv"></span></label><input type="range" id="mf-t" min="1" max="16" step="1" value="16"></div>
+      <div class="row"><span class="lab">Background</span>
+        <div class="seg" role="group" aria-label="Map">
+          <button id="mf-map-m" aria-pressed="true">MFCM</button><button id="mf-map-f" aria-pressed="false">FCM</button><button id="mf-map-n" aria-pressed="false">None</button>
         </div></div>
       <div class="bars" id="mf-bars"></div>
       <div>
-        <div class="lab" style="margin-bottom:4px">Peso &times; voto do cliente novo: largura = peso w<sub>jv</sub>, cores = votos &pi;<sub>ijv</sub></div>
+        <div class="lab" style="margin-bottom:4px">Weight &times; vote of the new customer: width = weight w<sub>jv</sub>, colors = votes &pi;<sub>ijv</sub></div>
         <div class="blocks" id="mf-blocks"></div><div class="blocklabels" id="mf-blabels"></div>
       </div>
       <div class="status" id="mf-status"></div>
-      <details><summary class="lab" style="cursor:pointer">Pesos, votos e matriz A dos sete clientes</summary><div class="tablewrap"><table id="mf-table"></table></div><div class="formula" id="mf-A"></div></details>
+      <details><summary class="lab" style="cursor:pointer">Weights, votes and matrix A of the seven customers</summary><div class="tablewrap"><table id="mf-table"></table></div><div class="formula" id="mf-A"></div></details>
     </div>
   </div>
-  <details class="hint"><summary>O que observar</summary><ul>
-    <li>Ponha o losango sobre uma linha fina: aquela variável fica com quase toda a pertinência, porque a distância naquela variável é quase zero.</li>
-    <li>Compare os fundos: o FCM desenha círculos em volta dos protótipos, o MFCM desenha cruzes ao longo de cada variável.</li>
-    <li>Volte para t = 1 e confira o cliente D do guia: visitas votam 0.1 e 0.9, gasto vota 0.2 e 0.8, e u2D = 0.847.</li>
+  <details class="hint"><summary>What to look for</summary><ul>
+    <li>Put the diamond on a thin line: that variable takes almost all of the membership, because the distance in that variable is almost zero.</li>
+    <li>Compare the backgrounds: FCM draws circles around the prototypes, MFCM draws crosses along each variable.</li>
+    <li>Go back to t = 1 and check customer D of the guide: visits vote 0.1 and 0.9, spending votes 0.2 and 0.8, and u2D = 0.847.</li>
   </ul></details>
 </section>
 
 <!-- 7 ---------------------------------------------------------------- -->
 <section class="tool" id="fr">
   <div class="tool-head">
-    <span class="tag">Ferramenta 7 &middot; <a href="https://github.com/bapimentel/Clustering-py#8-comparando-as-pertinências-de-fcm-gk-e-mfcm">guia, seção 8.1</a></span>
-    <h2>Índice de Rand fuzzy (FR)</h2>
-    <p class="lede">Três objetos: a e b são da classe 1, c é da classe 2. O FR compara, par a par, o quanto as pertinências juntam dois objetos com o que as classes dizem. Mexa nas pertinências ao grupo 1.</p>
+    <span class="tag">Tool 7 &middot; <a href="https://github.com/bapimentel/Clustering-py#8-comparing-the-memberships-of-fcm-gk-and-mfcm">guide, section 8.1</a></span>
+    <h2>Fuzzy Rand index (FR)</h2>
+    <p class="lede">Three objects: a and b are in class 1, c is in class 2. FR compares, pair by pair, how much the memberships put two objects together with what the classes say. Change the memberships in group 1.</p>
   </div>
   <div class="tool-body">
     <div class="panel">
-      <div class="ctrl"><label for="fr-a">u<sub>1a</sub> (objeto a, classe 1) = <span class="val" id="fr-av"></span></label><input type="range" id="fr-a" min="0" max="1" step="0.01" value="0.9"></div>
-      <div class="ctrl"><label for="fr-b">u<sub>1b</sub> (objeto b, classe 1) = <span class="val" id="fr-bv"></span></label><input type="range" id="fr-b" min="0" max="1" step="0.01" value="0.7"></div>
-      <div class="ctrl"><label for="fr-c">u<sub>1c</sub> (objeto c, classe 2) = <span class="val" id="fr-cv"></span></label><input type="range" id="fr-c" min="0" max="1" step="0.01" value="0.2"></div>
-      <div class="row"><span class="lab">Exemplos</span><button id="fr-ex1">Guia</button><button id="fr-ex2">Nítido e correto</button><button id="fr-ex3">Uniforme</button><button id="fr-ex4">Correto e hesitante</button></div>
+      <div class="ctrl"><label for="fr-a">u<sub>1a</sub> (object a, class 1) = <span class="val" id="fr-av"></span></label><input type="range" id="fr-a" min="0" max="1" step="0.01" value="0.9"></div>
+      <div class="ctrl"><label for="fr-b">u<sub>1b</sub> (object b, class 1) = <span class="val" id="fr-bv"></span></label><input type="range" id="fr-b" min="0" max="1" step="0.01" value="0.7"></div>
+      <div class="ctrl"><label for="fr-c">u<sub>1c</sub> (object c, class 2) = <span class="val" id="fr-cv"></span></label><input type="range" id="fr-c" min="0" max="1" step="0.01" value="0.2"></div>
+      <div class="row"><span class="lab">Examples</span><button id="fr-ex1">Guide</button><button id="fr-ex2">Crisp and correct</button><button id="fr-ex3">Uniform</button><button id="fr-ex4">Correct but hesitant</button></div>
     </div>
     <div class="panel">
       <div class="tablewrap"><table id="fr-table"></table></div>
       <div class="status" id="fr-status"></div>
     </div>
   </div>
-  <details class="hint"><summary>O que observar</summary><ul>
-    <li>O exemplo do guia dá FR = 0.567. A resposta nítida e correta dá 1, e a uniforme (0.5 para todos) dá 0.333, a linha de base.</li>
-    <li>Em "correto e hesitante" todo rótulo rígido está certo (ARI = 1), mas o FR fica em 0.573: o FR cobra pertinências decididas.</li>
+  <details class="hint"><summary>What to look for</summary><ul>
+    <li>The example of the guide gives FR = 0.567. The crisp and correct answer gives 1, and the uniform one (0.5 for everyone) gives 0.333, the baseline.</li>
+    <li>In "correct but hesitant" every hard label is right (ARI = 1), but FR stays at 0.573: FR rewards decided memberships.</li>
   </ul></details>
 </section>
 
 <!-- 8 ---------------------------------------------------------------- -->
 <section class="tool" id="mfcm-vence">
   <div class="tool-head">
-    <span class="tag">Ferramenta 8 &middot; <a href="https://github.com/bapimentel/Clustering-py#8-comparando-as-pertinências-de-fcm-gk-e-mfcm">guia, seção 8.4</a></span>
-    <h2>Onde o MFCM vence</h2>
-    <p class="lede">Duas faixas finas e paralelas: 200 objetos na altura 0 e 100 objetos um pouco abaixo. Só a variável 2 separa os grupos; a variável 1 se espalha e não diz nada. Os três métodos rodam no seu navegador, com os mesmos inícios. Mude a distância entre as faixas, a espessura e o espalhamento.</p>
+    <span class="tag">Tool 8 &middot; <a href="https://github.com/bapimentel/Clustering-py#8-comparing-the-memberships-of-fcm-gk-and-mfcm">guide, section 8.4</a></span>
+    <h2>Where MFCM wins</h2>
+    <p class="lede">Two thin parallel strips: 200 objects at height 0 and 100 objects a little below. Only variable 2 separates the groups; variable 1 spreads out and says nothing. The three methods run in your browser, with the same starts. Change the distance between the strips, their thickness and the spread.</p>
   </div>
   <div class="tool-body">
     <div class="figure"><div class="triple" id="mv-plots"></div><p class="caption" id="mv-cap"></p></div>
     <div class="panel">
-      <div class="ctrl"><label for="mv-gap">Distância entre as faixas = <span class="val" id="mv-gapv"></span></label><input type="range" id="mv-gap" min="0.04" max="0.8" step="0.01" value="0.17"></div>
-      <div class="ctrl"><label for="mv-sd">Espessura das faixas (desvio em y) = <span class="val" id="mv-sdv"></span></label><input type="range" id="mv-sd" min="0.01" max="0.15" step="0.005" value="0.05"></div>
-      <div class="ctrl"><label for="mv-L">Espalhamento da variável 1 (de -L a L), L = <span class="val" id="mv-Lv"></span></label><input type="range" id="mv-L" min="0.3" max="6" step="0.1" value="6"></div>
-      <div class="row"><button id="mv-new">Nova amostra</button><span class="caption" id="mv-busy"></span></div>
+      <div class="ctrl"><label for="mv-gap">Distance between the strips = <span class="val" id="mv-gapv"></span></label><input type="range" id="mv-gap" min="0.04" max="0.8" step="0.01" value="0.17"></div>
+      <div class="ctrl"><label for="mv-sd">Thickness of the strips (standard deviation in y) = <span class="val" id="mv-sdv"></span></label><input type="range" id="mv-sd" min="0.01" max="0.15" step="0.005" value="0.05"></div>
+      <div class="ctrl"><label for="mv-L">Spread of variable 1 (from -L to L), L = <span class="val" id="mv-Lv"></span></label><input type="range" id="mv-L" min="0.3" max="6" step="0.1" value="6"></div>
+      <div class="row"><button id="mv-new">New sample</button><span class="caption" id="mv-busy"></span></div>
       <div class="tablewrap"><table id="mv-table"></table></div>
       <div class="formula" id="mv-A"></div>
     </div>
   </div>
-  <details class="hint"><summary>O que observar</summary><ul>
-    <li>Com os valores iniciais (como no guia), FCM e GK cortam em esquerda e direita e ficam perto de ARI 0; o MFCM separa as faixas, e a matriz A mostra que a variável 2 carrega quase toda a pertinência.</li>
-    <li>Diminua L até perto de 0.5: a variável 1 deixa de dominar a distância e o FCM também acerta.</li>
-    <li>Engrosse as faixas até elas se tocarem: ninguém consegue separar, e o FR de todos cai para perto da linha de base.</li>
+  <details class="hint"><summary>What to look for</summary><ul>
+    <li>With the initial values (as in the guide), FCM and GK cut into left and right and stay near ARI 0; MFCM separates the strips, and the matrix A shows that variable 2 carries almost all of the membership.</li>
+    <li>Reduce L to about 0.5: variable 1 no longer dominates the distance and FCM also gets it right.</li>
+    <li>Thicken the strips until they touch: nobody can separate them, and everyone's FR falls close to the baseline.</li>
   </ul></details>
 </section>
 
 <!-- 9 ---------------------------------------------------------------- -->
 <section class="tool" id="iris">
   <div class="tool-head">
-    <span class="tag">Ferramenta 9 &middot; <a href="https://github.com/bapimentel/Clustering-py#9-dados-reais">guia, seção 9.1</a></span>
-    <h2>Lendo o MFCM nas flores Iris</h2>
-    <p class="lede">O resultado do guia: MFCM com três grupos nas quatro medidas de 150 flores (z-scores, melhor de 50 inícios). Clique numa flor para ver por quais variáveis passa sua pertinência, ou clique numa célula da matriz A para ver quais flores passam por ela.</p>
+    <span class="tag">Tool 9 &middot; <a href="https://github.com/bapimentel/Clustering-py#9-real-data">guide, section 9.1</a></span>
+    <h2>Reading MFCM on the Iris flowers</h2>
+    <p class="lede">The result of the guide: MFCM with three groups on the four measurements of 150 flowers (z-scores, best of 50 starts). Click a flower to see through which variables its membership flows, or click a cell of the matrix A to see which flowers flow through it.</p>
   </div>
   <div class="tool-body">
     <div class="figure">
-      <div class="row"><span class="lab">Eixos</span><select id="ir-x" aria-label="Variável do eixo x"></select><select id="ir-y" aria-label="Variável do eixo y"></select></div>
+      <div class="row"><span class="lab">Axes</span><select id="ir-x" aria-label="Variable of the x axis"></select><select id="ir-y" aria-label="Variable of the y axis"></select></div>
       <div id="ir-plot"></div>
       <div class="legend" id="ir-legend"></div>
     </div>
     <div class="panel">
-      <div class="ctrl"><label for="ir-f">Flor = <span class="val" id="ir-fv"></span></label><input type="range" id="ir-f" min="1" max="150" step="1" value="78"></div>
-      <div class="row"><span class="lab">Flores do guia</span><button data-f="1">1</button><button data-f="51">51</button><button data-f="78">78</button><button data-f="101">101</button></div>
+      <div class="ctrl"><label for="ir-f">Flower = <span class="val" id="ir-fv"></span></label><input type="range" id="ir-f" min="1" max="150" step="1" value="78"></div>
+      <div class="row"><span class="lab">Flowers of the guide</span><button data-f="1">1</button><button data-f="51">51</button><button data-f="78">78</button><button data-f="101">101</button></div>
       <div class="status" id="ir-status"></div>
       <div><div class="blocks" id="ir-blocks"></div><div class="blocklabels" id="ir-blabels"></div></div>
       <div class="tablewrap"><table id="ir-table"></table></div>
-      <div class="lab">Matriz de participação A (clique numa célula)</div>
+      <div class="lab">Participation matrix A (click a cell)</div>
       <div class="tablewrap"><table class="matrix" id="ir-A"></table></div>
-      <div class="lab">Matriz de votos V</div>
+      <div class="lab">Vote matrix V</div>
       <div class="tablewrap"><table class="matrix" id="ir-V"></table></div>
     </div>
   </div>
-  <details class="hint"><summary>O que observar</summary><ul>
-    <li>A flor 78 é versicolor e suas pétalas votam no grupo 2, mas sua largura de sépala (3.0 cm) cai sobre a coordenada do protótipo 3 e leva 100% da pertinência.</li>
-    <li>Clique em A para o grupo 1 e a largura da pétala: aparecem as setosas, explicadas pelas pétalas pequenas.</li>
-    <li>Clique em A para o grupo 3 e a largura da sépala (0.51): o grupo junta flores de sépala parecida, uma variável que não separa as espécies.</li>
+  <details class="hint"><summary>What to look for</summary><ul>
+    <li>Flower 78 is a versicolor and its petals vote for group 2, but its sepal width (3.0 cm) falls on the coordinate of prototype 3 and takes 100% of the membership.</li>
+    <li>Click A for group 1 and petal width: the setosas light up, explained by their small petals.</li>
+    <li>Click A for group 3 and sepal width (0.51): the group gathers flowers with similar sepals, a variable that does not separate the species.</li>
   </ul></details>
 </section>
 
-<footer>Parte do repositório <a href="https://github.com/bapimentel/Clustering-py">Clustering-py</a>. Os cálculos rodam no seu navegador; nenhum dado é enviado.</footer>
+<footer>Part of the <a href="https://github.com/bapimentel/Clustering-py">Clustering-py</a> repository. The computations run in your browser; no data are sent anywhere.</footer>
 </div>
 
 <script>
@@ -429,7 +429,7 @@ class Plot {
     if (o.equal !== false) { this.ky = this.kx; this.H = (this.y[1] - this.y[0]) * this.ky; }
     else { this.H = o.h; this.ky = this.H / (this.y[1] - this.y[0]); }
     const total = this.H + this.pad.t + this.pad.b;
-    this.svg = S("svg", { viewBox: `0 0 ${w} ${total}`, class: "plot", role: "img", "aria-label": o.aria || "gráfico" }, host);
+    this.svg = S("svg", { viewBox: `0 0 ${w} ${total}`, class: "plot", role: "img", "aria-label": o.aria || "plot" }, host);
     const id = "c" + Math.random().toString(36).slice(2);
     const cp = S("clipPath", { id }, S("defs", {}, this.svg));
     S("rect", { x: this.pad.l, y: this.pad.t, width: this.W, height: this.H }, cp);
@@ -535,7 +535,7 @@ function label(plot, p, text, g, dx = -7, dy = -9, anchor = "end") {
   t.textContent = text; return t;
 }
 function toyPlot(host, aria) {
-  return new Plot(host, { x: [0, 8.2], y: [0, 7.2], w: 520, xlabel: "visitas por mês", ylabel: "gasto (centenas)", xstep: 1, ystep: 1, aria });
+  return new Plot(host, { x: [0, 8.2], y: [0, 7.2], w: 520, xlabel: "visits per month", ylabel: "spending (hundreds)", xstep: 1, ystep: 1, aria });
 }
 function table(el, head, rows, rowClass) {
   el.innerHTML = "<thead><tr>" + head.map((h) => `<th>${h}</th>`).join("") + "</tr></thead><tbody>" +
@@ -666,8 +666,8 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
     let sxp = Math.max(x1 - x0, 1e-6), syp = Math.max(y1 - y0, 1e-6);
     const Win = 520 - 58 - 14, Hin = 300, k = Math.min(Win / (sxp * 1.3), Hin / (syp * 1.3));
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = Win / k / 2, hy = Hin / k / 2;
-    const unit = mode === "raw" ? "" : mode === "minmax" ? " (0 a 1)" : " (z-score)";
-    const P = new Plot($("#d-plot"), { x: [cx - hx, cx + hx], y: [cy - hy, cy + hy], w: 520, pad: { l: 58, r: 14 }, xlabel: "filhos" + unit, ylabel: "renda" + unit, nx: 5, ny: 5, aria: "pessoas no plano filhos x renda" });
+    const unit = mode === "raw" ? "" : mode === "minmax" ? " (0 to 1)" : " (z-score)";
+    const P = new Plot($("#d-plot"), { x: [cx - hx, cx + hx], y: [cy - hy, cy + hy], w: 520, pad: { l: 58, r: 14 }, xlabel: "children" + unit, ylabel: "income" + unit, nx: 5, ny: 5, aria: "people on the children x income plane" });
     const D = Q.map((q) => Math.sqrt(d2(Q[ref], q)));
     let near = -1; D.forEach((d, j) => { if (j !== ref && (near < 0 || d < D[near])) near = j; });
     Q.forEach((q, j) => {
@@ -680,12 +680,12 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
       c.addEventListener("click", () => { ref = j; render(); });
       label(P, q, people[j].n, P.gData, 12, 4, "start");
     });
-    $("#d-cap").textContent = mode === "raw" ? "Em escala: uma unidade de renda tem o mesmo comprimento que um filho." : "Em escala, depois da mudança de escala de cada variável.";
+    $("#d-cap").textContent = mode === "raw" ? "To scale: one unit of income has the same length as one child." : "To scale, after rescaling each variable.";
     const a = Q[ref], b = Q[near];
-    $("#d-status").innerHTML = `Mais perto de <b>${people[ref].n}</b>: <b>${people[near].n}</b>, com d = <span class="num">${f(D[near], 2)}</span>.<br><span class="num" style="font-size:0.85em">d = &radic;((${f(b[0] - a[0], mode === "raw" ? 0 : 3)})&sup2; + (${f(b[1] - a[1], mode === "raw" ? 0 : 3)})&sup2;)</span>`;
+    $("#d-status").innerHTML = `Closest to <b>${people[ref].n}</b>: <b>${people[near].n}</b>, with d = <span class="num">${f(D[near], 2)}</span>.<br><span class="num" style="font-size:0.85em">d = &radic;((${f(b[0] - a[0], mode === "raw" ? 0 : 3)})&sup2; + (${f(b[1] - a[1], mode === "raw" ? 0 : 3)})&sup2;)</span>`;
     const tb = $("#d-table");
-    tb.innerHTML = "<thead><tr><th>Pessoa</th><th>Filhos</th><th>Renda</th><th>filhos'</th><th>renda'</th><th>d até " + people[ref].n + "</th></tr></thead><tbody>" +
-      people.map((p, j) => `<tr><td>${p.n}</td><td><input type="number" aria-label="filhos de ${p.n}" data-j="${j}" data-k="c" value="${p.c}" style="width:4.2em"></td><td><input type="number" aria-label="renda de ${p.n}" data-j="${j}" data-k="r" value="${p.r}" step="100" style="width:5.6em"></td><td>${f(Q[j][0], mode === "raw" ? 0 : 3)}</td><td>${f(Q[j][1], mode === "raw" ? 0 : 3)}</td><td>${j === ref ? "-" : f(D[j], 2)}</td></tr>`).join("") + "</tbody>";
+    tb.innerHTML = "<thead><tr><th>Person</th><th>Children</th><th>Income</th><th>children'</th><th>income'</th><th>d to " + people[ref].n + "</th></tr></thead><tbody>" +
+      people.map((p, j) => `<tr><td>${p.n}</td><td><input type="number" aria-label="children of ${p.n}" data-j="${j}" data-k="c" value="${p.c}" style="width:4.2em"></td><td><input type="number" aria-label="income of ${p.n}" data-j="${j}" data-k="r" value="${p.r}" step="100" style="width:5.6em"></td><td>${f(Q[j][0], mode === "raw" ? 0 : 3)}</td><td>${f(Q[j][1], mode === "raw" ? 0 : 3)}</td><td>${j === ref ? "-" : f(D[j], 2)}</td></tr>`).join("") + "</tbody>";
     tb.querySelectorAll("input").forEach((inp) => inp.addEventListener("change", () => { const v = parseFloat(inp.value); if (Number.isFinite(v)) { people[+inp.dataset.j][inp.dataset.k] = v; render(); } }));
   }
   [["#d-raw", "raw"], ["#d-minmax", "minmax"], ["#d-z", "z"]].forEach(([id, m]) => $(id).addEventListener("click", () => { mode = m; setPressed(["#d-raw", "#d-minmax", "#d-z"], id); render(); }));
@@ -699,18 +699,18 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
   const sel1 = $("#km-s1"), sel2 = $("#km-s2");
   NAMES.forEach((n, j) => { sel1.add(new Option("y1 = " + n, j)); sel2.add(new Option("y2 = " + n, j)); });
   sel1.value = s1; sel2.value = s2;
-  const P = toyPlot($("#km-plot"), "K-means nos sete clientes");
+  const P = toyPlot($("#km-plot"), "K-means on the seven customers");
   const phases = () => 1 + 2 * hist.length;
   function compute() { hist = kmeansHist(X, [X[s1], X[s2]]); step = Math.min(step, phases() - 1); }
   function render() {
     const g = P.gData; g.innerHTML = ""; P.gUnder.innerHTML = "";
     const cols = GC(); let st = "", lab = null, Yh = null, Yf = null, h = null;
-    if (step === 0) { Yh = [X[s1], X[s2]]; st = `<b>Início.</b> Os protótipos iniciais são os clientes ${NAMES[s1]} e ${NAMES[s2]}. Clique em <b>Próximo passo</b>.`; }
+    if (step === 0) { Yh = [X[s1], X[s2]]; st = `<b>Start.</b> The initial prototypes are customers ${NAMES[s1]} and ${NAMES[s2]}. Click <b>Next step</b>.`; }
     else {
       const it = Math.floor((step - 1) / 2), ph = (step - 1) % 2; h = hist[it]; lab = h.lab; Yh = h.Yb;
       const ch = h.changed.map((c, j) => (c ? NAMES[j] : null)).filter(Boolean);
-      if (ph === 0) st = `<b>Iteração ${it + 1}, passo 1: alocar.</b> Cada cliente vai para o protótipo mais próximo.` + (ch.length ? ` Mudaram de grupo: ${ch.join(", ")}.` : it > 0 ? " Ninguém mudou de grupo." : "");
-      else { Yf = h.Ya; st = `<b>Iteração ${it + 1}, passo 2: atualizar.</b> Cada protótipo vai para a média do seu grupo. J(${it + 1}) = <span class="num">${f(h.J, 2)}</span>.`; if (it === hist.length - 1) st += " <b>Ninguém mudou de grupo: o algoritmo para.</b>"; }
+      if (ph === 0) st = `<b>Iteration ${it + 1}, step 1: assign.</b> Each customer goes to the nearest prototype.` + (ch.length ? ` Changed group: ${ch.join(", ")}.` : it > 0 ? " Nobody changed group." : "");
+      else { Yf = h.Ya; st = `<b>Iteration ${it + 1}, step 2: update.</b> Each prototype moves to the mean of its group. J(${it + 1}) = <span class="num">${f(h.J, 2)}</span>.`; if (it === hist.length - 1) st += " <b>Nobody changed group: the algorithm stops.</b>"; }
     }
     if (lab) P.bisector(Yh[0], Yh[1], P.gUnder, { stroke: "var(--muted)", "stroke-width": 1.2, "stroke-dasharray": "5 4" });
     X.forEach((x, j) => {
@@ -720,20 +720,20 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
     Yh.forEach((y, i) => P.cross(y, cols[i], false, g));
     if (Yf) Yf.forEach((y, i) => { S("line", { x1: P.sx(Yh[i][0]), y1: P.sy(Yh[i][1]), x2: P.sx(y[0]), y2: P.sy(y[1]), stroke: cols[i], "stroke-width": 1.5, "stroke-dasharray": "3 3" }, g); P.cross(y, cols[i], true, g); });
     $("#km-status").innerHTML = st;
-    if (!h) table($("#km-table"), ["Cliente", "visitas", "gasto"], X.map((x, j) => [NAMES[j], f(x[0], 1), f(x[1], 1)]));
-    else table($("#km-table"), ["Cliente", "d até y1", "d até y2", "grupo"], X.map((x, j) => [NAMES[j], f(h.D[j][0], 2), f(h.D[j][1], 2), dot(cols[h.lab[j]]) + (h.lab[j] + 1)]), (j) => (h.changed[j] ? "changed" : ""));
+    if (!h) table($("#km-table"), ["Customer", "visits", "spending"], X.map((x, j) => [NAMES[j], f(x[0], 1), f(x[1], 1)]));
+    else table($("#km-table"), ["Customer", "d to y1", "d to y2", "group"], X.map((x, j) => [NAMES[j], f(h.D[j][0], 2), f(h.D[j][1], 2), dot(cols[h.lab[j]]) + (h.lab[j] + 1)]), (j) => (h.changed[j] ? "changed" : ""));
     const shown = step === 0 ? 0 : Math.floor(step / 2);
-    $("#km-J").innerHTML = shown ? "J por iteração: " + hist.slice(0, shown).map((q, i) => `J(${i + 1}) = <span class="num">${f(q.J, 2)}</span>`).join(" &middot; ") : "";
+    $("#km-J").innerHTML = shown ? "J per iteration: " + hist.slice(0, shown).map((q, i) => `J(${i + 1}) = <span class="num">${f(q.J, 2)}</span>`).join(" &middot; ") : "";
     $("#km-prev").disabled = step === 0; $("#km-next").disabled = step === phases() - 1;
   }
-  function stop() { if (timer) { clearInterval(timer); timer = null; $("#km-play").textContent = "Animar"; } }
+  function stop() { if (timer) { clearInterval(timer); timer = null; $("#km-play").textContent = "Animate"; } }
   $("#km-next").addEventListener("click", () => { stop(); step = Math.min(phases() - 1, step + 1); render(); });
   $("#km-prev").addEventListener("click", () => { stop(); step = Math.max(0, step - 1); render(); });
   $("#km-reset").addEventListener("click", () => { stop(); X = clone(TOY); step = 0; compute(); render(); });
   $("#km-play").addEventListener("click", () => {
     if (timer) return stop();
     if (step >= phases() - 1) step = 0;
-    $("#km-play").textContent = "Pausar";
+    $("#km-play").textContent = "Pause";
     timer = setInterval(() => { if (step >= phases() - 1) return stop(); step++; render(); }, 1100);
   });
   [sel1, sel2].forEach((s) => s.addEventListener("change", () => {
@@ -749,7 +749,7 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
 // ================================================================ 3. hard -> fuzzy
 (function () {
   let Y = [[2, 2], [6, 5]], Pn = [4, 4], m = 2, map = "f";
-  const P = toyPlot($("#fz-plot"), "cliente novo entre dois protótipos");
+  const P = toyPlot($("#fz-plot"), "new customer between two prototypes");
   function render() {
     const cols = GC();
     P.heat((x, y) => { const d = [d2([x, y], Y[0]), d2([x, y], Y[1])]; return map === "f" ? fuzzyRow(d, m)[0] : d[0] <= d[1] ? 1 : 0; }, 120);
@@ -761,10 +761,10 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
     const d = [d2(Pn, Y[0]), d2(Pn, Y[1])], u = fuzzyRow(d, m), hard = d[0] <= d[1] ? 1 : 0;
     $("#fz-mv").textContent = f(m, 2);
     const bar = (name, v) => `<div class="bar"><span>${name}</span><span class="track"><i style="width:${v * 100}%;background:var(--g1)"></i><i style="width:${(1 - v) * 100}%;background:var(--g2)"></i></span><span class="v">${f(v, 3)}</span></div>`;
-    $("#fz-bars").innerHTML = bar("K-means", hard) + bar("Fuzzy", u[0]) + `<div class="caption">Barra: pertinência ao grupo 1 (azul) e ao grupo 2 (laranja). Número: u1.</div>`;
+    $("#fz-bars").innerHTML = bar("K-means", hard) + bar("Fuzzy", u[0]) + `<div class="caption">Bar: membership in group 1 (blue) and in group 2 (orange). Number: u1.</div>`;
     $("#fz-formula").innerHTML = `d1 = ${f(d[0], 2)}, d2 = ${f(d[1], 2)}<br>u1 = 1 / (1 + (d1/d2)^(1/(m-1))) = 1 / (1 + (${f(d[0], 2)}/${f(d[1], 2)})^${f(1 / (m - 1), 2)}) = <b>${f(u[0], 3)}</b>`;
     // profile along the line y1 -> y2
-    const host = $("#fz-profile"); const Q = new Plot(host, { x: [-0.25, 1.25], y: [0, 1], w: 420, h: 120, equal: false, pad: { l: 40, r: 10, t: 8, b: 34 }, xstep: 0.25, ystep: 0.5, xlabel: "posição na reta (0 = y1, 1 = y2)" });
+    const host = $("#fz-profile"); const Q = new Plot(host, { x: [-0.25, 1.25], y: [0, 1], w: 420, h: 120, equal: false, pad: { l: 40, r: 10, t: 8, b: 34 }, xstep: 0.25, ystep: 0.5, xlabel: "position on the line (0 = y1, 1 = y2)" });
     const pts = [], hp = [];
     for (let s = -0.25; s <= 1.2501; s += 0.01) {
       const q = [Y[0][0] + s * (Y[1][0] - Y[0][0]), Y[0][1] + s * (Y[1][1] - Y[0][1])];
@@ -790,7 +790,7 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
 // ================================================================ 4. FCM
 (function () {
   let X = clone(TOY), m = 2, t = 1, timer = null, hist;
-  const P = toyPlot($("#fcm-plot"), "FCM nos sete clientes");
+  const P = toyPlot($("#fcm-plot"), "FCM on the seven customers");
   const tS = $("#fcm-t");
   function compute() { hist = fcmHist(X, [X[0], X[2]], m); tS.max = hist.length; t = Math.min(t, hist.length); tS.value = t; }
   function render() {
@@ -802,26 +802,26 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
     }
     X.forEach((x, j) => { P.pie(x, h.U[j], cols, 13, g, true); label(P, x, NAMES[j], g, -16, -12); });
     h.Ya.forEach((y, i) => P.cross(y, cols[i], true, g));
-    $("#fcm-mv").textContent = f(m, 2); $("#fcm-tv").textContent = `${t} de ${hist.length}`;
+    $("#fcm-mv").textContent = f(m, 2); $("#fcm-tv").textContent = `${t} of ${hist.length}`;
     const stopNow = t === hist.length && h.dJ < 1e-4;
     $("#fcm-status").innerHTML = `J(${t}) = <span class="num">${f(h.J, 4)}</span>` + (t > 1 ? `, |J(${t}) - J(${t - 1})| = <span class="num">${f(h.dJ, 5)}</span>` : "") +
-      (stopNow ? ` &lt; 0.0001: <b>para aqui.</b>` : t === 1 ? ". Os protótipos começam em A e C." : " &ge; 0.0001: continua.") +
-      `<br>Novos protótipos: y1 = (${f(h.Ya[0][0])}, ${f(h.Ya[0][1])}), y2 = (${f(h.Ya[1][0])}, ${f(h.Ya[1][1])})`;
-    table($("#fcm-table"), ["Cliente", "u1", "u2", "peso u1<sup>m</sup>", "peso u2<sup>m</sup>"], X.map((x, j) => [NAMES[j], f(h.U[j][0]), f(h.U[j][1]), f(Math.pow(h.U[j][0], m), 4), f(Math.pow(h.U[j][1], m), 4)]));
+      (stopNow ? ` &lt; 0.0001: <b>stops here.</b>` : t === 1 ? ". The prototypes start at A and C." : " &ge; 0.0001: continues.") +
+      `<br>New prototypes: y1 = (${f(h.Ya[0][0])}, ${f(h.Ya[0][1])}), y2 = (${f(h.Ya[1][0])}, ${f(h.Ya[1][1])})`;
+    table($("#fcm-table"), ["Customer", "u1", "u2", "weight u1<sup>m</sup>", "weight u2<sup>m</sup>"], X.map((x, j) => [NAMES[j], f(h.U[j][0]), f(h.U[j][1]), f(Math.pow(h.U[j][0], m), 4), f(Math.pow(h.U[j][1], m), 4)]));
     // J chart
     const Js = hist.map((q) => q.J), jmax = Math.max(...Js) * 1.08;
-    const Q = new Plot($("#fcm-J"), { x: [0.5, Math.max(hist.length, 2) + 0.5], y: [0, jmax], w: 420, h: 110, equal: false, pad: { l: 44, r: 10, t: 8, b: 34 }, xstep: Math.max(1, Math.ceil(hist.length / 10)), xlabel: "iteração t   (J nunca aumenta)" });
+    const Q = new Plot($("#fcm-J"), { x: [0.5, Math.max(hist.length, 2) + 0.5], y: [0, jmax], w: 420, h: 110, equal: false, pad: { l: 44, r: 10, t: 8, b: 34 }, xstep: Math.max(1, Math.ceil(hist.length / 10)), xlabel: "iteration t   (J never increases)" });
     S("polyline", { points: Js.map((J, i) => `${Q.sx(i + 1)},${Q.sy(J)}`).join(" "), fill: "none", stroke: "var(--violet)", "stroke-width": 2 }, Q.gData);
     Js.forEach((J, i) => S("circle", { cx: Q.sx(i + 1), cy: Q.sy(J), r: i === t - 1 ? 5.5 : 3, fill: i === t - 1 ? "var(--ink)" : "var(--violet)" }, Q.gTop));
   }
-  function stop() { if (timer) { clearInterval(timer); timer = null; $("#fcm-play").textContent = "Animar"; } }
+  function stop() { if (timer) { clearInterval(timer); timer = null; $("#fcm-play").textContent = "Animate"; } }
   $("#fcm-m").addEventListener("input", (e) => { m = +e.target.value; compute(); render(); });
   tS.addEventListener("input", () => { stop(); t = +tS.value; render(); });
   $("#fcm-reset").addEventListener("click", () => { stop(); X = clone(TOY); compute(); render(); });
   $("#fcm-play").addEventListener("click", () => {
     if (timer) return stop();
     if (t >= hist.length) t = 0;
-    $("#fcm-play").textContent = "Pausar";
+    $("#fcm-play").textContent = "Pause";
     timer = setInterval(() => { if (t >= hist.length) return stop(); t++; tS.value = t; render(); }, 700);
   });
   P.enableDrag(() => X.map((x, j) => ({ id: j, x: x[0], y: x[1] })), (j, x, y) => { X[j] = [x, y]; compute(); render(); }, 0.1);
@@ -833,7 +833,7 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
 (function () {
   let s = 4, ang = 0, Pn = [5, 2], mode = "g";
   const c1 = [2, 2], c2 = [8, 2], G2 = [[7, 2], [9, 2], [8, 3], [8, 1]], N2 = [[1, 0], [0, 1]];
-  const P = new Plot($("#gk-plot"), { x: [-1.5, 10.5], y: [-1.5, 5.5], w: 540, xstep: 1, ystep: 1, aria: "GK: elipses de distância" });
+  const P = new Plot($("#gk-plot"), { x: [-1.5, 10.5], y: [-1.5, 5.5], w: 540, xstep: 1, ystep: 1, aria: "GK: distance ellipses" });
   function frame() {
     const th = ang * Math.PI / 180, e1 = [Math.cos(th), Math.sin(th)], e2 = [-Math.sin(th), Math.cos(th)];
     const l1 = Math.sqrt(s), l2 = 1 / Math.sqrt(s);
@@ -859,10 +859,10 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
     P.cross(c1, cols[0], true, g, 7); P.cross(c2, cols[1], true, g, 7);
     diamond(P, Pn, g); label(P, Pn, `P = (${f(Pn[0], 1)}, ${f(Pn[1], 1)})`, g, 12, -10, "start");
     const d = dists(Pn, fr);
-    $("#gk-sv").textContent = f(s, 2); $("#gk-av").textContent = ang + " graus";
-    table($("#gk-table"), ["Distância", "d até grupo 1", "d até grupo 2", "u1 (m = 2)"], [["Euclidiana (FCM)", f(d.e[0], 2), f(d.e[1], 2), f(d.ue, 3)], ["Adaptativa (GK)", f(d.g[0], 2), f(d.g[1], 2), f(d.ug, 3)]]);
+    $("#gk-sv").textContent = f(s, 2); $("#gk-av").textContent = ang + " degrees";
+    table($("#gk-table"), ["Distance", "d to group 1", "d to group 2", "u1 (m = 2)"], [["Euclidean (FCM)", f(d.e[0], 2), f(d.e[1], 2), f(d.ue, 3)], ["Adaptive (GK)", f(d.g[0], 2), f(d.g[1], 2), f(d.ug, 3)]]);
     const M = (A) => `[${f(A[0][0], 2)}  ${f(A[0][1], 2)}; ${f(A[1][0], 2)}  ${f(A[1][1], 2)}]`;
-    $("#gk-mat").innerHTML = `F1 = ${M(fr.F)}, det F1 = ${f(det2(fr.F), 2)}<br>N1 = det(F1)^(1/2) F1^-1 = ${M(fr.N)}, det N1 = ${f(det2(fr.N), 2)}<br>Grupo 2: F2 = [0.50 0; 0 0.50], N2 = [1 0; 0 1]`;
+    $("#gk-mat").innerHTML = `F1 = ${M(fr.F)}, det F1 = ${f(det2(fr.F), 2)}<br>N1 = det(F1)^(1/2) F1^-1 = ${M(fr.N)}, det N1 = ${f(det2(fr.N), 2)}<br>Group 2: F2 = [0.50 0; 0 0.50], N2 = [1 0; 0 1]`;
   }
   $("#gk-s").addEventListener("input", (e) => { s = Math.pow(2, +e.target.value); render(); });
   $("#gk-a").addEventListener("input", (e) => { ang = +e.target.value; render(); });
@@ -878,8 +878,8 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
 // ================================================================ 6. MFCM
 (function () {
   let X = clone(TOY), Pn = [4.5, 3], map = "m", t = 16, hist, fcmY;
-  const P = toyPlot($("#mf-plot"), "MFCM nos sete clientes");
-  const tS = $("#mf-t"), VARS = ["visitas", "gasto"];
+  const P = toyPlot($("#mf-plot"), "MFCM on the seven customers");
+  const tS = $("#mf-t"), VARS = ["visits", "spending"];
   function compute() { hist = mfcmHist(X, [X[0], X[2]], 2); fcmY = fcmHist(X, [X[0], X[2]], 2).slice(-1)[0].Ya; tS.max = hist.length; t = Math.min(t, hist.length); tS.value = t; }
   function render() {
     const cols = GC(), h = hist[t - 1], Y = h.Ya, g = P.gData; g.innerHTML = "";
@@ -894,20 +894,20 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
     diamond(P, Pn, g);
     const u = mfcmBlock(Pn, Y, 2), w = [u[0][0] + u[1][0], u[0][1] + u[1][1]];
     const pi = [0, 1].map((v) => [u[0][v] / (w[v] || 1), u[1][v] / (w[v] || 1)]);
-    $("#mf-tv").textContent = `${t} de ${hist.length}`;
-    const names = [["grupo 1, visitas", 0, 0], ["grupo 1, gasto", 0, 1], ["grupo 2, visitas", 1, 0], ["grupo 2, gasto", 1, 1]];
+    $("#mf-tv").textContent = `${t} of ${hist.length}`;
+    const names = [["group 1, visits", 0, 0], ["group 1, spending", 0, 1], ["group 2, visits", 1, 0], ["group 2, spending", 1, 1]];
     $("#mf-bars").innerHTML = names.map(([n, i, v]) => `<div class="bar"><span>u<sub>${i + 1}j${v + 1}</sub> ${n.split(", ")[1]}</span><span class="track"><i style="width:${u[i][v] * 100}%;background:${cols[i]};opacity:${v ? 1 : 0.6}"></i></span><span class="v">${f(u[i][v], 3)}</span></div>`).join("") +
-      `<div class="caption">Soma: u1 = <span class="num">${f(u[0][0] + u[0][1], 3)}</span>, u2 = <span class="num">${f(u[1][0] + u[1][1], 3)}</span>. As quatro barras somam 1.</div>`;
+      `<div class="caption">Sum: u1 = <span class="num">${f(u[0][0] + u[0][1], 3)}</span>, u2 = <span class="num">${f(u[1][0] + u[1][1], 3)}</span>. The four bars add up to 1.</div>`;
     $("#mf-blocks").innerHTML = [0, 1].map((v) => `<div style="width:${w[v] * 100}%">${[0, 1].map((i) => `<i style="height:${pi[v][i] * 100}%;background:${cols[i]}"></i>`).join("")}</div>`).join("");
     $("#mf-blabels").innerHTML = [0, 1].map((v) => `<span style="width:${w[v] * 100}%">${w[v] > 0.12 ? VARS[v] + " " + f(w[v], 2) : ""}</span>`).join("");
     const big = w[0] >= w[1] ? 0 : 1;
-    $("#mf-status").innerHTML = VARS.map((n, v) => `<b>${n}</b>: peso <span class="num">${f(w[v], 3)}</span>, vota <span class="num">${f(pi[v][0], 2)}</span> no grupo 1 e <span class="num">${f(pi[v][1], 2)}</span> no grupo 2`).join("<br>") +
-      `<br>A maior parte da pertinência passa por <b>${VARS[big]}</b>.`;
+    $("#mf-status").innerHTML = VARS.map((n, v) => `<b>${n}</b>: weight <span class="num">${f(w[v], 3)}</span>, votes <span class="num">${f(pi[v][0], 2)}</span> for group 1 and <span class="num">${f(pi[v][1], 2)}</span> for group 2`).join("<br>") +
+      `<br>Most of the membership flows through <b>${VARS[big]}</b>.`;
     const rows = X.map((x, j) => { const U = h.Uv[j], ww = [U[0][0] + U[1][0], U[0][1] + U[1][1]], gi = argmax([U[0][0] + U[0][1], U[1][0] + U[1][1]]); return [NAMES[j], dot(cols[gi]) + (gi + 1), f(ww[0]), f(ww[1]), f(U[0][0] / (ww[0] || 1), 2), f(U[0][1] / (ww[1] || 1), 2)]; });
-    table($("#mf-table"), ["Cliente", "grupo", "peso visitas", "peso gasto", "voto g1 visitas", "voto g1 gasto"], rows);
+    table($("#mf-table"), ["Customer", "group", "weight visits", "weight spending", "vote g1 visits", "vote g1 spending"], rows);
     const Ssum = [0, 1].map((i) => [0, 1].map((v) => h.Uv.reduce((a, U) => a + U[i][v], 0)));
     const A = Ssum.map((r) => r.map((x) => x / (r[0] + r[1])));
-    $("#mf-A").innerHTML = `Matriz A (linhas = grupos, colunas = visitas, gasto)<br>grupo 1: ${f(A[0][0], 2)}  ${f(A[0][1], 2)}<br>grupo 2: ${f(A[1][0], 2)}  ${f(A[1][1], 2)}`;
+    $("#mf-A").innerHTML = `Matrix A (rows = groups, columns = visits, spending)<br>group 1: ${f(A[0][0], 2)}  ${f(A[0][1], 2)}<br>group 2: ${f(A[1][0], 2)}  ${f(A[1][1], 2)}`;
   }
   $("#mf-map-m").addEventListener("click", () => { map = "m"; setPressed(["#mf-map-m", "#mf-map-f", "#mf-map-n"], "#mf-map-m"); render(); });
   $("#mf-map-f").addEventListener("click", () => { map = "f"; setPressed(["#mf-map-m", "#mf-map-f", "#mf-map-n"], "#mf-map-f"); render(); });
@@ -927,11 +927,11 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
     const U = u.map((x) => [x, 1 - x]); const rows = []; let dis = 0;
     [[0, 1], [0, 2], [1, 2]].forEach(([a, b]) => {
       const n2 = (U[a][0] - U[b][0]) ** 2 + (U[a][1] - U[b][1]) ** 2, Ec = 1 - n2 / 2, Er = cls[a] === cls[b] ? 1 : 0, dd = Math.abs(Ec - Er); dis += dd;
-      rows.push([`${nm[a]}, ${nm[b]}`, cls[a] === cls[b] ? "sim" : "não", f(n2, 3), f(Ec, 3), Er, f(dd, 3)]);
+      rows.push([`${nm[a]}, ${nm[b]}`, cls[a] === cls[b] ? "yes" : "no", f(n2, 3), f(Ec, 3), Er, f(dd, 3)]);
     });
-    table($("#fr-table"), ["Par", "mesma classe?", "||ua - ub||²", "E agrupamento", "E classes", "discordância"], rows);
+    table($("#fr-table"), ["Pair", "same class?", "||ua - ub||²", "E clustering", "E classes", "disagreement"], rows);
     const FR = 1 - dis / 3, lab = u.map((x) => (x >= 0.5 ? 0 : 1));
-    $("#fr-status").innerHTML = `FR = 1 - (${rows.map((r) => r[5]).join(" + ")}) / 3 = <b class="num">${f(FR, 3)}</b><br>Linha de base (todos 0.5): <span class="num">0.333</span>. ARI dos rótulos rígidos: <span class="num">${f(ari(lab, [0, 0, 1]), 2)}</span>`;
+    $("#fr-status").innerHTML = `FR = 1 - (${rows.map((r) => r[5]).join(" + ")}) / 3 = <b class="num">${f(FR, 3)}</b><br>Baseline (all 0.5): <span class="num">0.333</span>. ARI of the hard labels: <span class="num">${f(ari(lab, [0, 0, 1]), 2)}</span>`;
   }
   ids.forEach((id) => $(id).addEventListener("input", render));
   const setv = (a, b, c) => { [a, b, c].forEach((v, q) => { $(ids[q]).value = v; }); render(); };
@@ -967,9 +967,9 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
     const rows = []; const base = fuzzyRand(X.map(() => [0.5, 0.5]), y);
     for (const name of ["FCM", "GK", "MFCM"]) {
       const o = res[name], div = document.createElement("div"); host.appendChild(div);
-      const P = new Plot(div, { x: [-xr, xr], y: [ylo, yhi], w: 540, h: 120, equal: false, pad: { l: 50, r: 10, t: 22, b: 22 }, ny: 3, aria: name + " nas duas faixas" });
+      const P = new Plot(div, { x: [-xr, xr], y: [ylo, yhi], w: 540, h: 120, equal: false, pad: { l: 50, r: 10, t: 22, b: 22 }, ny: 3, aria: name + " on the two strips" });
       S("text", { x: P.pad.l, y: 15, class: "lbl" }, P.gTop).textContent = name;
-      if (!o) { S("text", { x: P.pad.l + 60, y: 15 }, P.gTop).textContent = "não convergiu"; rows.push([name, "-", "-"]); continue; }
+      if (!o) { S("text", { x: P.pad.l + 60, y: 15 }, P.gTop).textContent = "did not converge"; rows.push([name, "-", "-"]); continue; }
       const fn = name === "FCM" ? (a, b) => fuzzyRow([d2([a, b], o.Y[0]), d2([a, b], o.Y[1])], 2)[0]
         : name === "GK" ? (a, b) => fuzzyRow(o.Y.map((c, i) => quad([a - c[0], b - c[1]], o.N[i])), 2)[0]
           : (a, b) => mfcmBlock([a, b], o.Y, 2)[0].reduce((p, q) => p + q, 0);
@@ -980,16 +980,16 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
       S("text", { x: P.pad.l + P.W, y: 15, "text-anchor": "end", class: "badge" }, P.gTop).textContent = `ARI ${f(a, 2)}  FR ${f(fr, 2)}`;
       rows.push([name, f(a, 2), f(fr, 2)]);
     }
-    table($("#mv-table"), ["Método", "ARI", "FR"], rows.concat([["resposta uniforme", "0.00", f(base, 2)]]));
+    table($("#mv-table"), ["Method", "ARI", "FR"], rows.concat([["uniform answer", "0.00", f(base, 2)]]));
     const k = (540 - 60) / (2 * xr) / (120 / (yhi - ylo));
-    $("#mv-cap").textContent = `Eixo vertical esticado cerca de ${Math.round(1 / k)} vezes. Círculos: faixa de cima (200). Quadrados: faixa de baixo (100). Fundo: pertinência ao grupo 1, com a fronteira u1 = 0.5 escura.`;
+    $("#mv-cap").textContent = `Vertical axis stretched about ${Math.round(1 / k)} times. Circles: upper strip (200). Squares: lower strip (100). Background: membership in group 1, with the boundary u1 = 0.5 in dark.`;
     const Uv = res.MFCM.Uv, Sm = [0, 1].map((i) => [0, 1].map((v) => Uv.reduce((a, b) => a + b[i][v], 0))), A = Sm.map((r) => r.map((x) => x / (r[0] + r[1])));
-    $("#mv-A").innerHTML = `Matriz A do MFCM (colunas = variável 1, variável 2)<br>grupo 1: ${f(A[0][0], 2)}  ${f(A[0][1], 2)}<br>grupo 2: ${f(A[1][0], 2)}  ${f(A[1][1], 2)}`;
+    $("#mv-A").innerHTML = `MFCM matrix A (columns = variable 1, variable 2)<br>group 1: ${f(A[0][0], 2)}  ${f(A[0][1], 2)}<br>group 2: ${f(A[1][0], 2)}  ${f(A[1][1], 2)}`;
     $("#mv-busy").textContent = "";
   }
   function schedule() {
     $("#mv-gapv").textContent = f(gap, 2); $("#mv-sdv").textContent = f(sd, 3); $("#mv-Lv").textContent = f(L, 1);
-    $("#mv-busy").textContent = "calculando...";
+    $("#mv-busy").textContent = "computing...";
     clearTimeout(pending); pending = setTimeout(() => { run(); render(); }, 120);
   }
   $("#mv-gap").addEventListener("input", (e) => { gap = +e.target.value; schedule(); });
@@ -1002,8 +1002,8 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
 
 // ================================================================ 9. Iris
 (function () {
-  const VN = ["comprimento da sépala", "largura da sépala", "comprimento da pétala", "largura da pétala"];
-  const VS = ["compr. sépala", "larg. sépala", "compr. pétala", "larg. pétala"];
+  const VN = ["sepal length", "sepal width", "petal length", "petal width"];
+  const VS = ["sepal len.", "sepal wid.", "petal len.", "petal wid."];
   const SP = ["setosa", "versicolor", "virginica"];
   const { X, y, Uv, Y_cm } = IRIS;
   const U = Uv.map((b) => b.map((r) => r.reduce((a, c) => a + c, 0))), lab = U.map(argmax);
@@ -1024,7 +1024,7 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
   function build() {
     const xs = X.map((x) => x[xv]), ys = X.map((x) => x[yv]);
     const x0 = Math.floor(Math.min(...xs) * 2) / 2 - 0.25, x1 = Math.ceil(Math.max(...xs) * 2) / 2 + 0.25, y0 = Math.floor(Math.min(...ys) * 2) / 2 - 0.25, y1 = Math.ceil(Math.max(...ys) * 2) / 2 + 0.25;
-    P = new Plot($("#ir-plot"), { x: [x0, x1], y: [y0, y1], w: 520, xlabel: VN[xv] + " (cm)", ylabel: VN[yv] + " (cm)", xstep: 0.5, ystep: 0.5, aria: "flores Iris" });
+    P = new Plot($("#ir-plot"), { x: [x0, x1], y: [y0, y1], w: 520, xlabel: VN[xv] + " (cm)", ylabel: VN[yv] + " (cm)", xstep: 0.5, ystep: 0.5, aria: "Iris flowers" });
     P.svg.addEventListener("click", (e) => { const [a, b] = P.toData(e); let best = -1, bd = Infinity; X.forEach((x, j) => { const d = ((x[xv] - a) * P.kx) ** 2 + ((x[yv] - b) * P.ky) ** 2; if (d < bd) { bd = d; best = j; } }); if (bd < 400) { fl = best + 1; $("#ir-f").value = fl; render(); } });
   }
   function render() {
@@ -1038,20 +1038,20 @@ function normal(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return 
     Y_cm.forEach((c, i) => P.cross([c[xv], c[yv]], cols[i], true, g, 7));
     const j = fl - 1, x = X[j];
     S("circle", { cx: P.sx(x[xv]), cy: P.sy(x[yv]), r: 11, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }, P.gTop);
-    label(P, [x[xv], x[yv]], "flor " + fl, P.gTop, 14, -10, "start");
-    $("#ir-legend").innerHTML = (cell ? `Intensidade: u<sub>${cell[0] + 1}j</sub> pela variável ${VS[cell[1]]} (clique de novo na célula para voltar).` : "Cor: grupo do MFCM (maior pertinência).") + ` Forma: círculo setosa, quadrado versicolor, triângulo virginica. X: protótipos.`;
+    label(P, [x[xv], x[yv]], "flower " + fl, P.gTop, 14, -10, "start");
+    $("#ir-legend").innerHTML = (cell ? `Intensity: u<sub>${cell[0] + 1}j</sub> through the variable ${VS[cell[1]]} (click the cell again to go back).` : "Color: MFCM group (largest membership).") + ` Shape: circle setosa, square versicolor, triangle virginica. X: prototypes.`;
     $("#ir-fv").textContent = `${fl} (${SP[y[j]]})`;
     const w = [0, 1, 2, 3].map((v) => Uv[j][0][v] + Uv[j][1][v] + Uv[j][2][v]), u = U[j], gi = lab[j];
     const order = [0, 1, 2, 3].sort((a, b) => w[b] - w[a]), main = order[0];
-    $("#ir-status").innerHTML = `Flor <b>${fl}</b>, <b>${SP[y[j]]}</b>: ${x.map((v) => v.toFixed(1)).join(", ")} cm. Pertinências: ` + u.map((v, i) => `${dot(cols[i])}<span class="num">${f(v, 3)}</span>`).join(" ") +
-      `<br>Vai para o <b>grupo ${gi + 1}</b>. A maior parte (<span class="num">${f(w[main] * 100, 0)}%</span>) passa por <b>${VN[main]}</b>, que vota <span class="num">${f(PI[j][main][gi], 2)}</span> no grupo ${gi + 1}.`;
+    $("#ir-status").innerHTML = `Flower <b>${fl}</b>, <b>${SP[y[j]]}</b>: ${x.map((v) => v.toFixed(1)).join(", ")} cm. Memberships: ` + u.map((v, i) => `${dot(cols[i])}<span class="num">${f(v, 3)}</span>`).join(" ") +
+      `<br>Goes to <b>group ${gi + 1}</b>. Most of it (<span class="num">${f(w[main] * 100, 0)}%</span>) flows through <b>${VN[main]}</b>, which votes <span class="num">${f(PI[j][main][gi], 2)}</span> for group ${gi + 1}.`;
     $("#ir-blocks").innerHTML = order.map((v) => `<div style="width:${w[v] * 100}%">${[0, 1, 2].map((i) => `<i style="height:${PI[j][v][i] * 100}%;background:${cols[i]}"></i>`).join("")}</div>`).join("");
     $("#ir-blabels").innerHTML = order.map((v) => `<span style="width:${w[v] * 100}%">${w[v] > 0.12 ? VS[v] : ""}</span>`).join("");
-    table($("#ir-table"), ["Variável", "valor (cm)", "peso w", "voto g1", "voto g2", "voto g3"], [0, 1, 2, 3].map((v) => [VS[v], f(x[v], 1), f(w[v], 3), f(PI[j][v][0], 2), f(PI[j][v][1], 2), f(PI[j][v][2], 2)]));
+    table($("#ir-table"), ["Variable", "value (cm)", "weight w", "vote g1", "vote g2", "vote g3"], [0, 1, 2, 3].map((v) => [VS[v], f(x[v], 1), f(w[v], 3), f(PI[j][v][0], 2), f(PI[j][v][1], 2), f(PI[j][v][2], 2)]));
     const heatCell = (val, vmax, i) => `background:color-mix(in srgb, ${cols[i]} ${Math.round(Math.min(1, val / vmax) * 70)}%, transparent)`;
     const mtab = (el, M, vmax, click) => {
       el.innerHTML = "<thead><tr><th></th>" + VS.map((n) => `<th>${n}</th>`).join("") + "</tr></thead><tbody>" +
-        M.map((r, i) => `<tr><td>${dot(cols[i])}grupo ${i + 1}</td>` + r.map((v, q) => `<td class="${click ? "cell" : ""}${cell && click && cell[0] === i && cell[1] === q ? " sel" : ""}" data-i="${i}" data-v="${q}" style="${heatCell(v, vmax, i)}">${f(v, 2)}</td>`).join("") + "</tr>").join("") + "</tbody>";
+        M.map((r, i) => `<tr><td>${dot(cols[i])}group ${i + 1}</td>` + r.map((v, q) => `<td class="${click ? "cell" : ""}${cell && click && cell[0] === i && cell[1] === q ? " sel" : ""}" data-i="${i}" data-v="${q}" style="${heatCell(v, vmax, i)}">${f(v, 2)}</td>`).join("") + "</tr>").join("") + "</tbody>";
     };
     mtab($("#ir-A"), A, 0.6, true); mtab($("#ir-V"), V, 1.0, false);
     $("#ir-A").querySelectorAll("td.cell").forEach((td) => td.addEventListener("click", () => { const c = [+td.dataset.i, +td.dataset.v]; cell = cell && cell[0] === c[0] && cell[1] === c[1] ? null : c; render(); }));

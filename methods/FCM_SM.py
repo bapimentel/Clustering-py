@@ -6,12 +6,12 @@ import numpy as np
 
 def FCM_SM(data, centers, parM=2, max_iter=100, tol=1e-5):
     """
-    FCM-SM: Fuzzy C-Means baseado em Standard Mahalanobis Distance.
-    Entradas:
+    FCM-SM: Fuzzy C-Means based on the Standard Mahalanobis Distance.
+    Inputs:
         data    : ndarray (n_samples, n_features)
-        centers : número de clusters (c) ou lista de índices
+        centers : number of clusters (c) or list of indices (one per cluster)
         parM    : fuzzifier m
-    Saídas:
+    Output:
         result = [J, labels, U, count, 0]
     """
 
@@ -25,27 +25,27 @@ def FCM_SM(data, centers, parM=2, max_iter=100, tol=1e-5):
 
     m = parM
 
-    # ===== Padronização das variáveis =====
+    # ===== Standardize the variables =====
     # z_jt = (x_jt - xbar_t) / s_t
     mean = np.mean(data, axis=0)
     std = np.std(data, axis=0, ddof=0)
     std[std < 1e-12] = 1.0
     Z = (data - mean) / std
 
-    # Inicialização da matriz de pertinências
+    # Initial membership matrix
     U = np.random.dirichlet(np.ones(c), size=n)
 
     for count in range(1, max_iter + 1):
         Ubefore = U.copy()
 
-        # ===== Passo 1: protótipos no espaço padronizado =====
+        # ===== Step 1: prototypes in the standardized space =====
         um = U ** m
         denom = um.sum(axis=0)[:, None]
         L = (um.T @ Z) / denom
 
-        # ===== Passo 2: matriz de correlação fuzzy comum =====
-        # Após a padronização, a matriz comum corresponde à
-        # matriz de correlação usada pelo FCM-SM.
+        # ===== Step 2: common fuzzy correlation matrix =====
+        # After standardization, the common matrix is the
+        # correlation matrix used by FCM-SM.
         R = np.zeros((p, p))
         total_weight = 0.0
 
@@ -58,7 +58,7 @@ def FCM_SM(data, centers, parM=2, max_iter=100, tol=1e-5):
         R = R / total_weight
         R += np.eye(p) * 1e-6
 
-        # ===== Passo 3: distâncias FCM-SM =====
+        # ===== Step 3: FCM-SM distances =====
         inv_R = np.linalg.inv(R)
         _, logdet_R = np.linalg.slogdet(R)
 
@@ -72,14 +72,14 @@ def FCM_SM(data, centers, parM=2, max_iter=100, tol=1e-5):
 
         dist = np.clip(dist, 1e-12, None)
 
-        # ===== Passo 4: atualizar pertinências =====
+        # ===== Step 4: update the memberships =====
         tmp = (dist[:, :, None] / dist[:, None, :]) ** (1.0 / (m - 1.0))
         U = 1.0 / tmp.sum(axis=2)
 
-        # ===== Critério objetivo =====
+        # ===== Objective function =====
         J = np.sum((U ** m) * dist)
 
-        # ===== Checar convergência =====
+        # ===== Convergence check =====
         if np.linalg.norm(U - Ubefore) < tol:
             break
 

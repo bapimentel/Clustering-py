@@ -1,3 +1,16 @@
+"""Consolidates the real-data results (results_real/<METHOD>/sweep_full_id*.csv) into one xlsx.
+
+For each of the 8 preprocessing conditions of the study and each metric (ARI, NMI
+and FR), prints and saves a table of values (dataset x method) and a table of
+ranks per dataset (1 = best) with the mean rank of every method. Only the
+datasets for which every method has all 8 conditions and the three metrics are
+kept, so the comparison is always made on the same datasets.
+
+Usage:
+    python analysis_real.py                    # reads results_real/ next to this file
+    python analysis_real.py --dir other_folder
+The workbook is saved as <folder>/results_analysis.xlsx, one table per sheet.
+"""
 import argparse
 import ast
 import re
@@ -12,14 +25,14 @@ try:
     from openpyxl.utils import get_column_letter
 except ImportError as exc:
     raise SystemExit(
-        "A biblioteca openpyxl e necessaria para gerar o arquivo XLSX. "
-        "Instale com: pip install openpyxl"
+        "The openpyxl library is needed to write the XLSX file. "
+        "Install it with: pip install openpyxl"
     ) from exc
 
 
-PASTA_SCRIPT = Path(__file__).resolve().parent
-DEFAULT_DIR = PASTA_SCRIPT / "results_real"
-OUTPUT_FILE = "analise_resultados.xlsx"
+SCRIPT_DIR = Path(__file__).resolve().parent
+DEFAULT_DIR = SCRIPT_DIR / "results_real"
+OUTPUT_FILE = "results_analysis.xlsx"
 FILE_PATTERN = "sweep_full_id*.csv"
 
 METRICS = {
@@ -79,6 +92,7 @@ def normalize_whiten(value):
         if float(value) == 0.0:
             return False
 
+    # Also accepts the Portuguese yes/no ("sim", "nao"/"não") of older files.
     text = str(value).strip().lower()
     if text in {"true", "1", "yes", "sim", "t"}:
         return True
@@ -224,7 +238,7 @@ def algorithm_directories(results_dir):
 
     if not directories:
         raise FileNotFoundError(
-            f"Nenhuma subpasta de algoritmo contendo '{FILE_PATTERN}' foi encontrada em {results_dir}"
+            f"No algorithm subfolder with '{FILE_PATTERN}' was found in {results_dir}"
         )
 
     return directories
@@ -253,7 +267,7 @@ def load_results(results_dir):
             total_files += 1
 
     if not frames:
-        raise FileNotFoundError(f"Nenhum arquivo de resultado foi carregado de {results_dir}")
+        raise FileNotFoundError(f"No result file was loaded from {results_dir}")
 
     df = pd.concat(frames, ignore_index=True, sort=False)
     algorithms = sorted(set(algorithms), key=str.lower)
@@ -267,13 +281,13 @@ def prepare_results(df):
     missing = required.difference(df.columns)
     if missing:
         raise ValueError(
-            f"Colunas obrigatorias ausentes: {sorted(missing)}. "
-            f"Colunas disponiveis: {list(df.columns)}"
+            f"Required columns are missing: {sorted(missing)}. "
+            f"Available columns: {list(df.columns)}"
         )
 
     missing_metrics = [metric for metric in METRICS if metric not in df.columns]
     if missing_metrics:
-        raise ValueError(f"Metricas obrigatorias ausentes: {missing_metrics}")
+        raise ValueError(f"Required metrics are missing: {missing_metrics}")
 
     out = df.copy()
     out["_dataset_key"] = out["id"].astype(str)
@@ -287,14 +301,14 @@ def prepare_results(df):
             .astype(str)
             .tolist()
         )
-        print("\nValores de 'condition' que nao puderam ser interpretados:")
+        print("\nValues of 'condition' that could not be parsed:")
         for value in invalid_values[:50]:
             print(f"  - {value}")
         if len(invalid_values) > 50:
-            print(f"  ... e mais {len(invalid_values) - 50} valor(es)")
+            print(f"  ... and {len(invalid_values) - 50} more value(s)")
         raise ValueError(
-            "Nao foi possivel interpretar todos os valores da coluna 'condition'. "
-            "Os valores problematicos foram impressos acima."
+            "Not every value of the 'condition' column could be parsed. "
+            "The problematic values were printed above."
         )
 
     out["_scaler"] = out["_condition"].map(lambda x: x[0])
@@ -306,10 +320,10 @@ def prepare_results(df):
 
     found_conditions = set(out["_condition"].dropna().tolist())
 
-    print("\nCondicoes consideradas:")
+    print("\nConditions considered:")
     for i, condition in enumerate(EXPECTED_CONDITIONS, start=1):
         scaler, variance, whiten = condition
-        status = "OK" if condition in found_conditions else "AUSENTE"
+        status = "OK" if condition in found_conditions else "MISSING"
         print(
             f"  {i}. scaler={scaler} | pca={variance} | whiten={whiten} [{status}]"
         )
@@ -408,16 +422,16 @@ def print_completeness_summary(aggregated, algorithms, eligible, dataset_labels)
     eligible_set = set(eligible)
     excluded = [key for key in all_keys if key not in eligible_set]
 
-    print("\n=== VERIFICACAO DE COMPLETUDE ===")
-    print(f"Algoritmos encontrados ({len(algorithms)}): {', '.join(algorithms)}")
-    print(f"Datasets encontrados: {len(all_keys)}")
-    print(f"Datasets mantidos: {len(eligible)}")
-    print(f"Datasets descartados: {len(excluded)}")
+    print("\n=== COMPLETENESS CHECK ===")
+    print(f"Algorithms found ({len(algorithms)}): {', '.join(algorithms)}")
+    print(f"Datasets found: {len(all_keys)}")
+    print(f"Datasets kept: {len(eligible)}")
+    print(f"Datasets discarded: {len(excluded)}")
 
     if excluded:
         print(
-            "\nDatasets descartados porque pelo menos um algoritmo nao possui "
-            "resultado completo nas 8 condicoes para ARI, NMI e FR:"
+            "\nDatasets discarded because at least one algorithm does not have "
+            "a complete result in the 8 conditions for ARI, NMI and FR:"
         )
         for key in excluded:
             print(f"  - {dataset_labels.get(key, key)}")
@@ -432,8 +446,8 @@ def pivot_metric(sub, metric, algorithms, dataset_order, dataset_labels):
         missing = pivot.isna().stack()
         missing = missing[missing]
         raise RuntimeError(
-            "Foi encontrada uma comparacao incompleta apos o filtro global. "
-            f"Celulas ausentes: {list(missing.index)[:10]}"
+            "An incomplete comparison was found after the global filter. "
+            f"Missing cells: {list(missing.index)[:10]}"
         )
 
     pivot.index = [dataset_labels[key] for key in pivot.index]
@@ -445,7 +459,7 @@ def pivot_metric(sub, metric, algorithms, dataset_order, dataset_labels):
 
 
 def format_value_terminal(x):
-    return f"{x:.4f}".replace(".", ",")
+    return f"{x:.4f}"
 
 
 
@@ -454,12 +468,12 @@ def format_rank_terminal(x):
         return "-"
     if float(x).is_integer():
         return f"{x:.0f}"
-    return f"{x:.2f}".replace(".", ",")
+    return f"{x:.2f}"
 
 
 
 def safe_sheet_name(condition_id, metric_label, table_type):
-    suffix = "VAL" if table_type == "VALORES" else "RANK"
+    suffix = "VAL" if table_type == "VALUES" else "RANK"
     return f"C{condition_id:02d}_{metric_label}_{suffix}"
 
 
@@ -485,12 +499,12 @@ def write_table_sheet(
     ws.sheet_view.showGridLines = False
     ws.freeze_panes = "B6"
 
-    ws["A1"] = f"Condicao {condition_id}/8"
+    ws["A1"] = f"Condition {condition_id}/8"
     ws["A2"] = f"scaler={scaler} | pca={variance} | whiten={whiten}"
     ws["A3"] = (
-        f"{metric_label} - Valores"
-        if table_type == "VALORES"
-        else f"{metric_label} - Ranking por dataset (1 = melhor)"
+        f"{metric_label} - Values"
+        if table_type == "VALUES"
+        else f"{metric_label} - Rank per dataset (1 = best)"
     )
 
     ws["A1"].font = Font(bold=True, size=14)
@@ -520,7 +534,7 @@ def write_table_sheet(
         width = max(12, min(22, len(str(ws.cell(header_row, col_idx).value)) + 3))
         ws.column_dimensions[get_column_letter(col_idx)].width = width
 
-    number_format = "0.0000" if table_type == "VALORES" else "0.00"
+    number_format = "0.0000" if table_type == "VALUES" else "0.00"
 
     for row in ws.iter_rows(
         min_row=first_data_row,
@@ -537,7 +551,7 @@ def write_table_sheet(
         ws.cell(row_idx, 1).alignment = Alignment(horizontal="left", vertical="center")
 
     if table_type == "RANKING" and last_row >= first_data_row:
-        if ws.cell(last_row, 1).value == "MEDIA_GLOBAL_RANKING":
+        if ws.cell(last_row, 1).value == "MEAN_RANK":
             for cell in ws[last_row]:
                 cell.font = Font(bold=True)
                 cell.fill = PatternFill("solid", fgColor="FFF2CC")
@@ -554,7 +568,7 @@ def analyze_print_and_save(
     dataset_order = sorted(eligible, key=dataset_sort_key)
     filtered = aggregated[aggregated["_dataset_key"].isin(eligible)].copy()
 
-    print("\n=== ANALISE POR CONDICAO ===")
+    print("\n=== ANALYSIS PER CONDITION ===")
 
     with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
         for condition_id, (scaler, variance, whiten) in enumerate(
@@ -569,7 +583,7 @@ def analyze_print_and_save(
 
             print("\n" + "=" * 100)
             print(
-                f"CONDICAO {condition_id}/8: "
+                f"CONDITION {condition_id}/8: "
                 f"scaler={scaler} | pca={variance} | whiten={whiten}"
             )
             print("=" * 100)
@@ -586,12 +600,12 @@ def analyze_print_and_save(
                 ranks = values.rank(axis=1, ascending=False, method="average")
                 mean_rank = ranks.mean(axis=0)
                 ranks_with_mean = ranks.copy()
-                ranks_with_mean.loc["MEDIA_GLOBAL_RANKING"] = mean_rank
+                ranks_with_mean.loc["MEAN_RANK"] = mean_rank
 
-                print(f"\n--- {metric_label}: VALORES ---")
+                print(f"\n--- {metric_label}: VALUES ---")
                 print(values.to_string(float_format=format_value_terminal))
 
-                print(f"\n--- {metric_label}: RANKING POR DATASET (1 = melhor) ---")
+                print(f"\n--- {metric_label}: RANK PER DATASET (1 = best) ---")
                 print(ranks_with_mean.to_string(float_format=format_rank_terminal))
 
                 write_table_sheet(
@@ -602,7 +616,7 @@ def analyze_print_and_save(
                     variance,
                     whiten,
                     metric_label,
-                    "VALORES",
+                    "VALUES",
                 )
 
                 write_table_sheet(
@@ -621,26 +635,26 @@ def analyze_print_and_save(
 def main():
     parser = argparse.ArgumentParser(
         description=(
-            "Analisa ARI, NMI e FR em results_real/<algoritmo>/, "
-            "considerando exatamente as 8 condicoes de preprocessing."
+            "Analyze ARI, NMI and FR in results_real/<algorithm>/, "
+            "using exactly the 8 preprocessing conditions."
         )
     )
     parser.add_argument(
         "--dir",
         default=str(DEFAULT_DIR),
-        help="pasta results_real (padrao: results_real ao lado deste script)",
+        help="results_real folder (default: results_real next to this script)",
     )
     args = parser.parse_args()
 
     results_dir = Path(args.dir).resolve()
     if not results_dir.exists():
-        raise SystemExit(f"Pasta nao encontrada: {results_dir}")
+        raise SystemExit(f"Folder not found: {results_dir}")
 
     df, algorithms, total_files = load_results(results_dir)
 
-    print(f"Pasta analisada: {results_dir}")
-    print(f"Arquivos carregados: {total_files}")
-    print("Condicoes lidas exclusivamente da coluna 'condition'.")
+    print(f"Folder analyzed: {results_dir}")
+    print(f"Files loaded: {total_files}")
+    print("Conditions read only from the 'condition' column.")
 
     df = prepare_results(df)
     aggregated = aggregate_repetitions(df)
@@ -656,8 +670,8 @@ def main():
 
     if not eligible:
         raise SystemExit(
-            "Nenhum dataset possui resultados completos para todos os algoritmos "
-            "nas 8 condicoes e nas tres metricas (ARI, NMI e FR)."
+            "No dataset has complete results for every algorithm "
+            "in the 8 conditions and the three metrics (ARI, NMI and FR)."
         )
 
     output_path = results_dir / OUTPUT_FILE
@@ -671,9 +685,9 @@ def main():
     )
 
     print("\n" + "=" * 100)
-    print(f"Arquivo XLSX salvo em: {output_path}")
-    print("Cada tabela foi salva em uma aba separada.")
-    print("Os valores permanecem numericos; no Google Sheets em pt-BR, os decimais sao exibidos com virgula.")
+    print(f"XLSX file saved to: {output_path}")
+    print("Each table was saved in its own sheet.")
+    print("The values are stored as numbers, so a spreadsheet shows them in its own number format.")
     print("=" * 100)
 
 

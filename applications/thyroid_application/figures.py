@@ -1,4 +1,4 @@
-"""Figuras no estilo aprovado para o artigo (constantes importadas de experiment.py)."""
+"""Figures in the style approved for the paper (constants imported from experiment_synthetic.py)."""
 import io
 import time
 
@@ -9,7 +9,7 @@ import numpy as np
 
 from core import FIG_DIR, LABELS, STATES
 
-from experiment import SCATTER_COLORS, SCATTER_MARKERS, SCATTER_PANEL, SCATTER_STYLE  # noqa: E402
+from experiment_synthetic import SCATTER_COLORS, SCATTER_MARKERS, SCATTER_PANEL, SCATTER_STYLE  # noqa: E402
 
 STATE_NAMES = list(STATES.values())
 
@@ -19,7 +19,7 @@ def _save(fig, name):
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=300, bbox_inches="tight")
     plt.close(fig)
-    for attempt in range(5):  # o arquivo anterior pode estar aberto num visualizador
+    for attempt in range(5):  # the previous file may be open in an image viewer
         try:
             (FIG_DIR / f"{name}.png").write_bytes(buf.getvalue())
             return

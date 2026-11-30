@@ -5,12 +5,12 @@ import numpy as np
 
 def FCM_Mahalanobis(data, centers, parM=2, max_iter=100, tol=1e-5):
     """
-    FCM-M: Fuzzy C-Means com distância de Mahalanobis adaptativa
-    Entradas:
+    FCM-M: Fuzzy C-Means with an adaptive Mahalanobis distance per cluster.
+    Inputs:
         data    : ndarray (n_samples, n_features)
-        centers : número de clusters (c)
+        centers : number of clusters (c) or list of indices (one per cluster)
         parM    : fuzzifier m
-    Saídas:
+    Output:
         result = [J, L, Ubefore, count, 0]
     """
     #np.random.seed(seed)
@@ -18,30 +18,30 @@ def FCM_Mahalanobis(data, centers, parM=2, max_iter=100, tol=1e-5):
     if isinstance(centers, int):
         c = centers
     else:
-        c = len(centers)   # caso centers seja lista de índices
+        c = len(centers)   # centers given as a list of indices
     m = parM
 
-    # Inicialização da matriz de pertinências
+    # Initial membership matrix
     U = np.random.dirichlet(np.ones(c), size=n)
 
     for count in range(1, max_iter + 1):
         Ubefore = U.copy()
 
-        # ===== Passo 1: protótipos =====
+        # ===== Step 1: prototypes =====
         um = U ** m
-        denom = um.sum(axis=0)[:, None]  # soma por cluster
-        L = (um.T @ data) / denom        # centróides (c, p)
+        denom = um.sum(axis=0)[:, None]  # sum per cluster
+        L = (um.T @ data) / denom        # centroids (c, p)
 
-        # ===== Passo 2: covariâncias =====
+        # ===== Step 2: covariances =====
         covs = []
         for k in range(c):
             diff = data - L[k]
             w = um[:, k][:, None]
             cov_k = (w * diff).T @ diff / w.sum()
-            cov_k += np.eye(p) * 1e-6  # regularização
+            cov_k += np.eye(p) * 1e-6  # regularization
             covs.append(cov_k)
 
-        # ===== Passo 3: distâncias FCM-M =====
+        # ===== Step 3: FCM-M distances =====
         dist = np.zeros((n, c))
         for k in range(c):
             inv_cov = np.linalg.inv(covs[k])
@@ -51,17 +51,17 @@ def FCM_Mahalanobis(data, centers, parM=2, max_iter=100, tol=1e-5):
 
         dist = np.clip(dist, 1e-12, None)
 
-        # ===== Passo 4: atualizar pertinências =====
+        # ===== Step 4: update the memberships =====
         tmp = (dist[:, :, None] / dist[:, None, :]) ** (1.0 / (m - 1.0))
         U = 1.0 / tmp.sum(axis=2)
 
-        # ===== Critério objetivo =====
+        # ===== Objective function =====
         J = np.sum((U ** m) * dist)
 
-        # ===== Checar convergência =====
+        # ===== Convergence check =====
         if np.linalg.norm(U - Ubefore) < tol:
             break
-        
+
     labels = np.argmax(U, axis=1)
 
     result = [J, labels, U, count, 0]

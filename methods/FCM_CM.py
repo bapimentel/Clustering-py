@@ -6,12 +6,12 @@ import numpy as np
 
 def FCM_CM(data, centers, parM=2, max_iter=100, tol=1e-5):
     """
-    FCM-CM: Fuzzy C-Means baseado em Common Mahalanobis Distance.
-    Entradas:
+    FCM-CM: Fuzzy C-Means based on the Common Mahalanobis Distance.
+    Inputs:
         data    : ndarray (n_samples, n_features)
-        centers : número de clusters (c) ou lista de índices
+        centers : number of clusters (c) or list of indices (one per cluster)
         parM    : fuzzifier m
-    Saídas:
+    Output:
         result = [J, labels, U, count, 0]
     """
 
@@ -25,19 +25,19 @@ def FCM_CM(data, centers, parM=2, max_iter=100, tol=1e-5):
 
     m = parM
 
-    # Inicialização da matriz de pertinências
+    # Initial membership matrix
     U = np.random.dirichlet(np.ones(c), size=n)
 
     for count in range(1, max_iter + 1):
         Ubefore = U.copy()
 
-        # ===== Passo 1: protótipos =====
+        # ===== Step 1: prototypes =====
         um = U ** m
         denom = um.sum(axis=0)[:, None]
         L = (um.T @ data) / denom
 
-        # ===== Passo 2: covariância fuzzy comum =====
-        # Uma única matriz Sigma é compartilhada por todos os clusters.
+        # ===== Step 2: common fuzzy covariance =====
+        # A single matrix Sigma is shared by all clusters.
         cov = np.zeros((p, p))
         total_weight = 0.0
 
@@ -50,7 +50,7 @@ def FCM_CM(data, centers, parM=2, max_iter=100, tol=1e-5):
         cov = cov / total_weight
         cov += np.eye(p) * 1e-6
 
-        # ===== Passo 3: distâncias FCM-CM =====
+        # ===== Step 3: FCM-CM distances =====
         inv_cov = np.linalg.inv(cov)
         _, logdet_cov = np.linalg.slogdet(cov)
 
@@ -64,14 +64,14 @@ def FCM_CM(data, centers, parM=2, max_iter=100, tol=1e-5):
 
         dist = np.clip(dist, 1e-12, None)
 
-        # ===== Passo 4: atualizar pertinências =====
+        # ===== Step 4: update the memberships =====
         tmp = (dist[:, :, None] / dist[:, None, :]) ** (1.0 / (m - 1.0))
         U = 1.0 / tmp.sum(axis=2)
 
-        # ===== Critério objetivo =====
+        # ===== Objective function =====
         J = np.sum((U ** m) * dist)
 
-        # ===== Checar convergência =====
+        # ===== Convergence check =====
         if np.linalg.norm(U - Ubefore) < tol:
             break
 

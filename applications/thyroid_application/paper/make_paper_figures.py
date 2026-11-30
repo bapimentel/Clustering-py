@@ -1,5 +1,5 @@
-"""Copia as figuras da aplicação para o artigo e gera a versão dos perfis sem k-means
-(painel (a): perfil do diagnóstico clínico; painel (b): perfil dos clusters do IMFCM)."""
+"""Copy the figures of the application to the paper and draw the version of the profiles without k-means
+(panel (a): profile of the clinical diagnosis; panel (b): profile of the IMFCM clusters)."""
 import io
 import shutil
 import sys

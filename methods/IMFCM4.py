@@ -1,10 +1,10 @@
 import numpy as np
 
-# IMFCM4: IMFCM2 com o prototipo que minimiza J (Proposicao 1 corrigida).
-# Diferencas para IMFCM2.py: update_prototypes recebe os pesos A e pondera cada
-# objeto por w_kij em vez de u_kij^m; o centroide global dos indices de
-# interpretacao (compute_overall_centroid) usa os mesmos pesos w_kij; e as
-# medidas T_ij, J_ij e B_ij atribuem cada quadrado a variavel em que ele e medido.
+# IMFCM4: IMFCM2 with the prototype that minimizes J (corrected Proposition 1).
+# Differences from IMFCM2.py: update_prototypes receives the weights A and weighs each
+# object by w_kij instead of u_kij^m; the overall centroid of the interpretation
+# indices (compute_overall_centroid) uses the same weights w_kij; and the measures
+# T_ij, J_ij and B_ij assign each square to the variable in which it is measured.
 
 
 def IMFCM4(data, centers, parM, parAlpha=1.0):
@@ -12,7 +12,7 @@ def IMFCM4(data, centers, parM, parAlpha=1.0):
     J = np.iinfo(np.int32).max
     count = 0
     P = initialize_prototypes(data, centers)
-    A = initialize_pesos(data, centers)
+    A = initialize_weights(data, centers)
     Ubefore = 0
     Jbefore = J + 1.0
 
@@ -45,36 +45,36 @@ def initialize_prototypes(data, centers):
     return P
 
 
-def initialize_pesos(data, centers):
+def initialize_weights(data, centers):
     nVar = data.shape[1]
     nProt = len(centers)
     return np.ones((nProt, nVar))
 
 
-def prototype_weights(memberships, pesos, parM):
-    # w_kij = u_kij^m + sum_s u_kis^m exp(1 - a_is/a_ij): coeficiente de
-    # (x_kj - y_ij)^2 em J. O quadrado aparece no termo da propria variavel j e
-    # no termo l = j da soma interna de todas as variaveis s do cluster i.
-    Um = np.stack(memberships) ** parM                       # (nVar, nObj, nProt)
-    E = np.exp(1.0 - pesos[:, :, None] / pesos[:, None, :])  # E[i, s, j] = exp(1 - a_is/a_ij)
-    return Um + np.einsum('ski,isj->jki', Um, E)             # (nVar, nObj, nProt)
+def prototype_weights(memberships, weights, parM):
+    # w_kij = u_kij^m + sum_s u_kis^m exp(1 - a_is/a_ij): coefficient of
+    # (x_kj - y_ij)^2 in J. The square appears in the term of variable j itself and
+    # in the term l = j of the inner sum over all variables s of cluster i.
+    Um = np.stack(memberships) ** parM                         # (nVar, nObj, nProt)
+    E = np.exp(1.0 - weights[:, :, None] / weights[:, None, :])  # E[i, s, j] = exp(1 - a_is/a_ij)
+    return Um + np.einsum('ski,isj->jki', Um, E)               # (nVar, nObj, nProt)
 
 
-def update_prototypes(data, memberships, pesos, parM):
+def update_prototypes(data, memberships, weights, parM):
     # y_ij = sum_k w_kij x_kj / sum_k w_kij
-    W = prototype_weights(memberships, pesos, parM)
+    W = prototype_weights(memberships, weights, parM)
     numerator = np.einsum('jki,kj->ij', W, data)
     denominator = W.sum(axis=1).T
     return numerator / denominator
 
 
-def update_distances(data, prototypes, pesos, parAlpha):
+def update_distances(data, prototypes, weights, parAlpha):
     nObj = data.shape[0]
     nProt = prototypes.shape[0]
     nVar = data.shape[1]
 
     D = np.zeros((nVar, nObj, nProt))
-    weight_factors = np.exp(1.0 - pesos[:, :, np.newaxis] / pesos[:, np.newaxis, :])
+    weight_factors = np.exp(1.0 - weights[:, :, np.newaxis] / weights[:, np.newaxis, :])
 
     for i in range(nVar):
         diff = data[:, i, np.newaxis] - prototypes[np.newaxis, :, i]
@@ -110,8 +110,8 @@ def update_criterion(memberships, distances, parM):
 def aggregate_matrix(memberships, M):
     Ustack = np.stack(memberships)  # (nVar, nObj, nProt)
     numerator = np.einsum('ki,ijk->jk', M, Ustack)  # (nObj, nProt)
-    soma0 = numerator.sum(axis=1, keepdims=True)
-    return numerator / soma0
+    row_sum = numerator.sum(axis=1, keepdims=True)
+    return numerator / row_sum
 
 
 def compute_aij(memberships):
@@ -128,24 +128,25 @@ def get_partition(memb):
 
 
 #######################################################################
-# INTERPRETATION - formulas fornecidas (sem usar as equacoes do PDF)
-# Igual a IMFCM2.py, exceto compute_overall_centroid e _interpretation_ssq.
+# INTERPRETATION - indices computed from the formulas provided
+# (not from the equations of the PDF).
+# Same as IMFCM2.py, except compute_overall_centroid and _interpretation_ssq.
 #######################################################################
 
 
 def compute_overall_centroid(u, x, m):
-    # z_j = sum_i sum_k w_kij x_kj / sum_i sum_k w_kij: em T, o coeficiente de
-    # (x_kj - z_j)^2 e sum_i w_kij, entao este z minimiza T.
+    # z_j = sum_i sum_k w_kij x_kj / sum_i sum_k w_kij: in T, the coefficient of
+    # (x_kj - z_j)^2 is sum_i w_kij, so this z minimizes T.
     x = np.asarray(x, dtype=float)
     U = np.asarray(u, dtype=float)
     p = x.shape[1]
     if U.ndim != 3 or U.shape[0] != p or U.shape[1] != x.shape[0]:
-        raise ValueError("As pertinencias devem ter formato (nVar, nObj, nProt).")
+        raise ValueError("The memberships must have shape (nVar, nObj, nProt).")
 
     W = prototype_weights(U, compute_aij(U), m)
     masses = W.sum(axis=(1, 2))
     if np.any(masses <= 0):
-        raise ValueError("O centroide nao esta definido para uma variavel sem massa.")
+        raise ValueError("The centroid is not defined for a variable without mass.")
 
     return np.einsum('jki,kj->j', W, x) / masses
 
@@ -156,33 +157,33 @@ def _interpretation_ssq(u, x, y, m):
     U = np.asarray(u, dtype=float)
 
     if x.ndim != 2 or y.ndim != 2 or U.ndim != 3:
-        raise ValueError("x, y e as pertinencias devem ser arrays com 2, 2 e 3 dimensoes.")
+        raise ValueError("x, y and the memberships must be arrays with 2, 2 and 3 dimensions.")
 
     n, p = x.shape
     c = y.shape[0]
     if y.shape != (c, p) or U.shape != (p, n, c):
-        raise ValueError(f"Dimensoes incompativeis: x={x.shape}, y={y.shape}, U={U.shape}.")
+        raise ValueError(f"Incompatible shapes: x={x.shape}, y={y.shape}, U={U.shape}.")
     if m <= 1:
-        raise ValueError("O parametro de fuzzificacao m deve ser maior que 1.")
+        raise ValueError("The fuzzifier m must be greater than 1.")
     if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)):
-        raise ValueError("Os dados e prototipos precisam ser finitos.")
+        raise ValueError("The data and the prototypes must be finite.")
     if not np.all(np.isfinite(U)) or np.any(U < 0):
-        raise ValueError("As pertinencias precisam ser finitas e nao negativas.")
+        raise ValueError("The memberships must be finite and non-negative.")
 
     A = np.asarray(compute_aij(u), dtype=float)
     if A.shape != (c, p) or not np.all(np.isfinite(A)) or np.any(A <= 0):
-        raise ValueError("Os pesos a_ij devem ser finitos e estritamente positivos.")
+        raise ValueError("The weights a_ij must be finite and strictly positive.")
 
     z = compute_overall_centroid(u, x, m)
 
-    # Cada quadrado e atribuido a variavel j em que ele e medido, com o peso
-    # w_kij do prototipo (coeficiente de (x_kj - y_ij)^2 em J):
+    # Each square is assigned to the variable j in which it is measured, with the
+    # prototype weight w_kij (coefficient of (x_kj - y_ij)^2 in J):
     #   T_ij = sum_k w_kij (x_kj - z_j)^2
     #   J_ij = sum_k w_kij (x_kj - y_ij)^2
     #   B_ij = (y_ij - z_j)^2 sum_k w_kij
-    # T, J, B e T_i, J_i, B_i coincidem com a soma por bloco de pertinencia (os
-    # termos so mudam de agrupamento). Com o prototipo de update_prototypes,
-    # T_ij = J_ij + B_ij vale em cada (i, j).
+    # T, J, B and T_i, J_i, B_i are the same as the sums per membership block (the
+    # terms are only grouped differently). With the prototype of update_prototypes,
+    # T_ij = J_ij + B_ij holds for every (i, j).
     W = prototype_weights(U, A, m)                   # (p,n,c): W[j,k,i] = w_kij
     T_ij = np.einsum('jki,kj->ij', W, (x - z[None, :]) ** 2)
     J_ij = np.einsum('jki,kij->ij', W, (x[:, None, :] - y[None, :, :]) ** 2)
@@ -227,7 +228,7 @@ def validate_interpretation_indices(u, x, y, m, atol=1e-9):
     T, J, B = T_ij.sum(), J_ij.sum(), B_ij.sum()
 
     if min(T, J, B) <= 0:
-        raise ValueError("Os indices relativos exigem T, J e B positivos.")
+        raise ValueError("The relative indices require positive T, J and B.")
 
     identities = {
         'sum_T_rel': result['T_rel'].sum(),
@@ -238,25 +239,25 @@ def validate_interpretation_indices(u, x, y, m, atol=1e-9):
     }
     for name, value in identities.items():
         if not np.isclose(value, 1.0, atol=atol, rtol=atol):
-            raise AssertionError(f"{name} = {value} (esperado 1).")
+            raise AssertionError(f"{name} = {value} (expected 1).")
 
     if not np.allclose(result['CTR_ij'].sum(axis=1), 1.0, atol=atol, rtol=atol):
-        raise AssertionError("As linhas de CTR_ij devem somar 1.")
+        raise AssertionError("The rows of CTR_ij must sum to 1.")
     if not np.allclose(result['CE_ij'].sum(axis=1), result['B_rel'], atol=atol, rtol=atol):
-        raise AssertionError("Soma das linhas de CE_ij difere de B_rel.")
+        raise AssertionError("The row sums of CE_ij differ from B_rel.")
     if not np.allclose(result['COR_ij'].sum(axis=0), result['COR_j'], atol=atol, rtol=atol):
-        raise AssertionError("Soma de COR_ij por variavel difere de COR_j.")
+        raise AssertionError("The sum of COR_ij over clusters differs from COR_j.")
 
-    # Com o prototipo de update_prototypes, T_ij = J_ij + B_ij vale em cada (i, j),
-    # para qualquer centroide z, desde que y seja calculado com as mesmas
-    # pertinencias e pesos usados aqui.
-    # Registra-se o residuo: NAO se corrige os valores artificialmente.
+    # With the prototype of update_prototypes, T_ij = J_ij + B_ij holds for every (i, j),
+    # for any centroid z, as long as y is computed with the same memberships and
+    # weights used here.
+    # The residual is reported; the values are NOT corrected artificially.
     return {
-        'normalizacoes': identities,
+        'normalizations': identities,
         'T': float(T),
         'J': float(J),
         'B': float(B),
-        'T_menos_J_menos_B': float(T - (J + B)),
-        'erro_relativo_decomposicao': float(abs(T - J - B) / max(abs(T), 1e-15)),
-        'residuo_maximo_por_cluster_variavel': float(np.max(np.abs(T_ij - J_ij - B_ij))),
+        'T_minus_J_minus_B': float(T - (J + B)),
+        'relative_decomposition_error': float(abs(T - J - B) / max(abs(T), 1e-15)),
+        'max_residual_per_cluster_variable': float(np.max(np.abs(T_ij - J_ij - B_ij))),
     }

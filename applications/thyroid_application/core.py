@@ -1,8 +1,8 @@
 """
-Aplicação: estados funcionais da tireoide (Coomans et al., 1983; UCI 'new-thyroid') com IMFCM.
+Application: functional states of the thyroid (Coomans et al., 1983; UCI 'new-thyroid') with IMFCM.
 
-Dados, padronização, ajuste dos métodos, regra da 3ª derivada com critério de admissibilidade,
-interpretação (a_ij, CTR, COR) e medidas de coerência com a fisiologia descrita na literatura.
+Data, standardization, fitting of the methods, third-derivative rule with an admissibility criterion,
+interpretation (a_ij, CTR, COR) and measures of coherence with the physiology described in the literature.
 """
 import subprocess
 import sys
@@ -17,7 +17,7 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, silhouette_score
 
 APP_DIR = Path(__file__).resolve().parent
-REPO_DIR = APP_DIR.parent.parent  # applications/<app>/ -> raiz do repositório
+REPO_DIR = APP_DIR.parent.parent  # applications/<app>/ -> repository root
 RAW_DIR = APP_DIR / "data" / "raw"
 RESULTS_DIR = APP_DIR / "results"
 TAB_DIR = RESULTS_DIR / "tables"
@@ -38,21 +38,21 @@ URL = "https://archive.ics.uci.edu/ml/machine-learning-databases/thyroid-disease
 FEATURES = ["T3resin", "T4", "T3", "TSH", "dTSH"]
 LABELS = {"T3resin": "Binding test (T3-resin)", "T4": "Total T4", "T3": "Total T3", "TSH": "Basal TSH",
           "dTSH": "TSH response to TRH"}
-LOGGED = ["T3", "TSH", "dTSH"]  # assimetria forte; o TSH é analisado em log (NACB)
+LOGGED = ["T3", "TSH", "dTSH"]  # strong skewness; TSH is analyzed on the log scale (NACB)
 STATES = {1: "Euthyroid", 2: "Hyperthyroid", 3: "Hypothyroid"}
 M_GRID = [1.1, 1.3, 1.5, 1.7, 2.0, 2.2, 2.5, 2.7, 3.0, 3.2, 3.5, 3.7, 4.0, 4.3, 4.5, 4.7, 5.0]
 SEED, N_REP, N_REP_RESAMPLE, K = 42, 100, 20, 3
 
-# Assinatura esperada pela fisiologia (sinal do desvio em relação à média): hipertireoidismo com T4 e T3
-# altos, TSH suprimido e resposta ao TRH abolida; hipotireoidismo primário com T4 e T3 baixos, TSH alto e
-# resposta ao TRH exagerada. O teste de ligação (T3resin) fica fora (0): neste conjunto ele tem direção
-# inversa à da captação por resina clássica, e defini-la pelos próprios dados seria circular.
+# Signature expected from the physiology (sign of the deviation from the mean): hyperthyroidism with high
+# T4 and T3, suppressed TSH and no response to TRH; primary hypothyroidism with low T4 and T3, high TSH and
+# an exaggerated response to TRH. The binding test (T3resin) is left out (0): in this dataset its direction
+# is the opposite of the classical resin uptake, and defining it from the data themselves would be circular.
 EXPECTED = pd.DataFrame({
     "T3resin": [0, 0, 0], "T4": [0, +1, -1], "T3": [0, +1, -1], "TSH": [0, -1, +1], "dTSH": [0, -1, +1],
 }, index=["Euthyroid", "Hyperthyroid", "Hypothyroid"])
 
 
-# --------------------------------------------------------------------------- dados
+# --------------------------------------------------------------------------- data
 def download():
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     for name in ("new-thyroid.data", "new-thyroid.names"):
@@ -67,7 +67,7 @@ def load(log=True):
     raw = df.copy()
     if log:
         for c in LOGGED:
-            # o ΔTSH tem valores negativos; desloca para o mínimo + 0,1 antes do log
+            # the TSH response (dTSH) has negative values; shift it to the minimum + 0.1 before the log
             df[c] = np.log(df[c] - df[c].min() + 0.1)
     return df, raw
 
@@ -76,7 +76,7 @@ def standardize(df, features=FEATURES):
     return ((df[features] - df[features].mean()) / df[features].std()).to_numpy(float)
 
 
-# --------------------------------------------------------------------------- métodos
+# --------------------------------------------------------------------------- methods
 def pam(X, k, max_iter=100):
     D = np.sqrt(((X[:, None, :] - X[None, :, :]) ** 2).sum(axis=2))
     med = [int(np.argmin(D.sum(axis=1)))]
@@ -103,10 +103,10 @@ def pam(X, k, max_iter=100):
 
 
 def imfcm_fit_once(X, centers, m):
-    """Mesmo laço de methods.IMFCM2.IMFCM2, devolvendo também protótipos e pesos."""
+    """Same loop as methods.IMFCM2.IMFCM2, also returning the prototypes and the weights."""
     f = imfcm2_mod
     J = np.iinfo(np.int32).max
-    P, A = f.initialize_prototypes(X, centers), f.initialize_pesos(X, centers)
+    P, A = f.initialize_prototypes(X, centers), f.initialize_weights(X, centers)
     U, Jbefore, count = None, J + 1.0, 0
     while abs(Jbefore - J) > 0.0001 and count < 100:
         count += 1
@@ -158,7 +158,7 @@ def fit_kmeans(X, k=K, n_rep=N_REP, seed=SEED):
     return dict(labels=km.labels_, centers=km.cluster_centers_)
 
 
-# --------------------------------------------------------------------------- escolha de k e m
+# --------------------------------------------------------------------------- choice of k and m
 def select_k(X, ks=range(2, 7), n_resamples=100, frac=0.8, seed=SEED):
     rng = np.random.default_rng(seed)
     n, rows = len(X), []
@@ -186,7 +186,7 @@ def first_peak(v, grid):
 
 
 def select_m(X, k=K, n_boot=30, n_rep=N_REP_RESAMPLE, seed=SEED, grid=M_GRID):
-    """Regra do artigo: primeiro pico da 3ª derivada de J médio sobre reamostragens bootstrap."""
+    """Rule of the paper: first peak of the third derivative of the mean J over bootstrap resamples."""
     rng = np.random.default_rng(seed)
     boots = [rng.choice(len(X), size=len(X), replace=True) for _ in range(n_boot)]
     J = np.array([[fit_imfcm(X[i], m, k, n_rep, seed + b)["J"] for b, i in enumerate(boots)] for m in grid])
@@ -210,9 +210,9 @@ def distinct_prototypes(P, tol=0.25):
 
 def admissibility(X, k=K, grid=M_GRID, n_rep=N_REP_RESAMPLE, seed=SEED):
     """
-    Critério de admissibilidade estendido, calculado só com a saída do IMFCM:
-    k protótipos distintos, nenhum cluster vazio, mediana da maior pertinência entre 1,5/k e 0,9
-    (nem uniforme nem rígida) e pesos não concentrados (max a_ij < 0,5).
+    Extended admissibility criterion, computed only from the output of IMFCM:
+    k distinct prototypes, no empty cluster, median of the largest membership between 1.5/k and 0.9
+    (neither uniform nor crisp) and weights that are not concentrated (max a_ij < 0.5).
     """
     rows = []
     for m in grid:
@@ -226,9 +226,9 @@ def admissibility(X, k=K, grid=M_GRID, n_rep=N_REP_RESAMPLE, seed=SEED):
     return pd.DataFrame(rows)
 
 
-# --------------------------------------------------------------------------- rotulagem e concordância
+# --------------------------------------------------------------------------- labeling and agreement
 def match_states(labels, states, k=K):
-    """Associa cada cluster a um estado pela atribuição húngara sobre a tabela de contingência."""
+    """Match each cluster to a state with the Hungarian assignment on the contingency table."""
     names = list(STATES.values())
     C = np.array([[np.sum((labels == c) & (states == s)) for s in names] for c in range(k)])
     r, c = linear_sum_assignment(-C)
@@ -241,25 +241,25 @@ def agreement(labels, states, memb=None):
     out = {"ARI": adjusted_rand_score(states, labels), "NMI": normalized_mutual_info_score(states, labels),
            "Accuracy (matched)": float(np.mean(pred == states))}
     if memb is not None:
-        out["FR"] = float(FR_Index(memb, pd.factorize(states)[0]))  # FR_Index exige rótulos numéricos
+        out["FR"] = float(FR_Index(memb, pd.factorize(states)[0]))  # FR_Index needs numeric labels
     return out, mapping, pred
 
 
 def ordered(mat, mapping):
-    """Linhas reordenadas como Euthyroid, Hyperthyroid, Hypothyroid."""
+    """Rows reordered as Euthyroid, Hyperthyroid, Hypothyroid."""
     inv = {v: k for k, v in mapping.items()}
     return np.vstack([mat[inv[s]] for s in STATES.values()])
 
 
-# --------------------------------------------------------------------------- coerência com a literatura
+# --------------------------------------------------------------------------- coherence with the literature
 def signature_agreement(profile, expected=EXPECTED):
-    """Fração de células (estado x exame) em que o sinal do perfil coincide com o esperado (ignora os 0)."""
+    """Fraction of cells (state x test) in which the sign of the profile matches the expected one (ignores the 0s)."""
     mask = expected.to_numpy() != 0
     return float((np.sign(profile.to_numpy())[mask] == expected.to_numpy()[mask]).mean())
 
 
 def class_statistics(Xdf, states):
-    """Na verdade clínica: |d de Cohen| do estado contra os demais e 1/DP (homogeneidade) dentro do estado."""
+    """On the clinical ground truth: |Cohen's d| of each state against the others and 1/SD (homogeneity) within the state."""
     d, homog = {}, {}
     for s in STATES.values():
         a, b = Xdf[states == s], Xdf[states != s]
@@ -270,13 +270,13 @@ def class_statistics(Xdf, states):
 
 
 def rank_agreement(A, B):
-    """Spearman por linha e no conjunto (todas as células)."""
+    """Spearman correlation per row and over the whole table (all cells)."""
     rows = {i: spearmanr(A.loc[i], B.loc[i]).statistic for i in A.index}
     rows["All cells"] = spearmanr(A.to_numpy().ravel(), B.to_numpy().ravel()).statistic
     return pd.Series(rows)
 
 
-# --------------------------------------------------------------------------- sobreposição e estabilidade
+# --------------------------------------------------------------------------- overlap and stability
 def overlap_metrics(memb):
     s = np.sort(memb, axis=1)[:, ::-1]
     p = np.clip(memb, 1e-12, 1)
@@ -287,7 +287,7 @@ def overlap_metrics(memb):
 
 
 def bootstrap(X, ref, method, m=None, k=K, n_boot=200, seed=SEED):
-    """Jaccard por cluster (clusterboot) e, para o IMFCM, a distribuição bootstrap de a_ij e CTR."""
+    """Jaccard per cluster (clusterboot) and, for IMFCM, the bootstrap distribution of a_ij and CTR."""
     rng = np.random.default_rng(seed)
     n = len(X)
     jac, aris, A_b, CTR_b = np.zeros((n_boot, k)), np.zeros(n_boot), [], []
@@ -300,7 +300,7 @@ def bootstrap(X, ref, method, m=None, k=K, n_boot=200, seed=SEED):
         else:
             r = fit_imfcm(X[idx], m, k, N_REP_RESAMPLE, seed + b)
             lb = r["labels"]
-            # alinha os clusters da reamostragem aos de referência
+            # align the clusters of the resample with the reference ones
             C = np.array([[np.sum((ref[idx] == a) & (lb == c)) for c in range(k)] for a in range(k)])
             _, perm = linear_sum_assignment(-C)
             ind = imfcm2_mod.compute_interpretation_indices(r["U_list"], X[idx], r["P"], m)

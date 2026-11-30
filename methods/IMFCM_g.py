@@ -1,12 +1,15 @@
+# GPU version of IMFCM written with CuPy (needs an NVIDIA GPU and the cupy package).
+# Note: it stops after at most 10 iterations, while methods/IMFCM.py uses 100.
+
 import cupy as cp
 
 def IMFCM_g(data, centers, parM, parAlpha=1.0):
-    data = cp.asarray(data) 
+    data = cp.asarray(data)
     maxIteration = 10
     J = cp.iinfo(cp.int32).max
     count = 0
     P = initialize_prototypes(data, centers)
-    A = initialize_pesos(data, centers)
+    A = initialize_weights(data, centers)
     Ubefore = 0
     Jbefore = J + 1.0
     
@@ -37,7 +40,7 @@ def initialize_prototypes(data, centers):
         P[k, :] = data[centers[k], :]
     return P
 
-def initialize_pesos(data, centers):
+def initialize_weights(data, centers):
     nVar = data.shape[1]
     nProt = len(centers)
     A = cp.ones((nProt, nVar))
@@ -55,14 +58,14 @@ def update_prototypes(data, memberships, parM):
         P[:, i] = numerator / denominator
     return P
 
-def update_distances(data, prototypes, pesos, parAlpha):
+def update_distances(data, prototypes, weights, parAlpha):
     nObj = data.shape[0]
     nProt = prototypes.shape[0]
     nVar = data.shape[1]
 
     D = cp.zeros((nVar, nObj, nProt))
 
-    weight_factors = cp.exp(1.0 - pesos[:, :, cp.newaxis] / pesos[:, cp.newaxis, :])
+    weight_factors = cp.exp(1.0 - weights[:, :, cp.newaxis] / weights[:, cp.newaxis, :])
 
     for i in range(nVar):
         diff = data[:, i, cp.newaxis] - prototypes[cp.newaxis, :, i]
@@ -89,8 +92,8 @@ def update_membership(distances, parM):
             dd_reshaped = distances_stacked[:, i, :][None, :, :]
             ratio = (d_reshaped + 1e-7) / (dd_reshaped + 1e-7)
             ratio_pow = ratio ** exponent
-            soma = cp.sum(ratio_pow, axis=(1,2))
-            Uvar[i, :] = soma ** (-1.0)
+            total = cp.sum(ratio_pow, axis=(1,2))
+            Uvar[i, :] = total ** (-1.0)
         U.append(Uvar)
     return U
 
@@ -106,23 +109,23 @@ def aggregate_matrix(memberships, M):
     nProt = memberships[0].shape[1]
     nVar = len(memberships)
     memb = cp.zeros((nObj, nProt))
-    
+
     for j in range(nObj):
-        soma0 = 0
+        row_sum = 0
         for k in range(nProt):
-            soma = 0
+            total = 0
             for i in range(nVar):
-                soma += M[k, i] * memberships[i][j, k]
-                soma0 += M[k, i] * memberships[i][j, k]
-            memb[j, k] = soma
+                total += M[k, i] * memberships[i][j, k]
+                row_sum += M[k, i] * memberships[i][j, k]
+            memb[j, k] = total
         for k in range(nProt):
-            memb[j, k] /= soma0
+            memb[j, k] /= row_sum
     return memb
 
 def compute_aij(memberships):
     memberships = cp.stack(memberships)
-    soma = cp.sum(memberships, axis=(0,1))
-    M = cp.sum(memberships, axis=1) / soma
+    total = cp.sum(memberships, axis=(0,1))
+    M = cp.sum(memberships, axis=1) / total
     return M.T
 
 def get_partition(memb):

@@ -2,98 +2,103 @@
 
 [![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Guia](https://img.shields.io/badge/guia-clustering%20passo%20a%20passo-2a78d6.svg)](#guia-clustering-passo-a-passo)
-[![Ferramentas interativas](https://img.shields.io/badge/ferramentas-interativas-1baf7a.svg)](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD)
+[![Guide](https://img.shields.io/badge/guide-clustering%20step%20by%20step-2a78d6.svg)](#guide-clustering-step-by-step)
+[![Interactive tools](https://img.shields.io/badge/tools-interactive-1baf7a.svg)](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD)
 
 <table>
 <tr>
 <td width="42%" align="center">
-<a href="https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm"><img src="guide/figures/anim_fcm_toy.gif" alt="FCM iteração a iteração" width="100%"></a>
+<a href="https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm"><img src="guide/figures/anim_fcm_toy.gif" alt="FCM iteration by iteration" width="100%"></a>
 </td>
 <td>
-<h3>📘 Quer aprender clustering do zero?</h3>
-<p>Este repositório traz um <b>guia passo a passo, em português</b>, que começa na pergunta "por que agrupar dados?" e chega ao K-means, ao Fuzzy C-Means (FCM), ao Gustafson-Kessel (GK) e ao Multivariate Fuzzy C-Means (MFCM). Cada fórmula vem com um exemplo que dá para fazer com lápis e papel, e <b>nove ferramentas interativas</b> deixam você arrastar pontos, mexer no fuzzificador e ver cada iteração acontecer no navegador.</p>
-<p><b><a href="#guia-clustering-passo-a-passo">▶ Começar o guia</a></b> &nbsp;·&nbsp; <b><a href="https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD">Abrir as ferramentas interativas</a></b></p>
-<p><sub>As ferramentas abrem no claude.ai. Se o link pedir acesso, baixe <a href="docs/index.html">docs/index.html</a> e abra o arquivo no navegador: a mesma página funciona sem internet.</sub></p>
+<h3>📘 Want to learn clustering from scratch?</h3>
+<p>This repository includes a <b>step-by-step guide</b> that starts with the question "why group data?" and goes all the way to K-means, Fuzzy C-Means (FCM), Gustafson-Kessel (GK) and Multivariate Fuzzy C-Means (MFCM). Every formula comes with an example you can work out with pencil and paper, and <b>nine interactive tools</b> let you drag points, change the fuzzifier and watch each iteration happen in the browser.</p>
+<p><b><a href="#guide-clustering-step-by-step">▶ Start the guide</a></b> &nbsp;·&nbsp; <b><a href="https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD">Open the interactive tools</a></b></p>
+<p><sub>The tools open on claude.ai. If the link asks for access, download <a href="docs/index.html">docs/index.html</a> and open the file in your browser: the same page works offline.</sub></p>
 </td>
 </tr>
 </table>
 
-**Clustering-py** é um framework modular em Python para executar, avaliar e analisar algoritmos de agrupamento, com foco em métodos de agrupamento fuzzy. O projeto permite ajustar parâmetros, registrar métricas e montar experimentos reproduzíveis com conjuntos de dados sintéticos e reais.
+**Clustering-py** is a modular Python framework to run, evaluate and analyze clustering algorithms, with a focus on fuzzy clustering methods. It lets you tune parameters, record metrics and build reproducible experiments with synthetic and real datasets.
 
 ---
 
-## 📌 Sumário
+## 📌 Contents
 
-**Parte I: o framework**
+**Part I: the framework**
 
-- [Visão geral](#-visão-geral)
-- [Estrutura do projeto](#-estrutura-do-projeto)
-- [Instalação](#️-instalação)
-- [Uso](#-uso)
-- [Experimentos](#-experimentos)
-- [Métodos implementados](#-métodos-de-agrupamento-implementados)
-- [Conjuntos de dados](#-carregador-de-dados-datasetspy)
-- [Resultados](#-resultados)
-- [Análise estatística e visualização](#-análise-estatística-e-visualização)
-- [Como citar](#-como-citar)
-- [Como contribuir](#-como-contribuir)
-- [Licença](#-licença)
+- [Overview](#-overview)
+- [Project structure](#-project-structure)
+- [Installation](#️-installation)
+- [Usage](#-usage)
+- [Experiments](#-experiments)
+- [Implemented methods](#-implemented-clustering-methods)
+- [Datasets](#-datasets)
+- [Results](#-results)
+- [Statistical analysis and plots](#-statistical-analysis-and-plots)
+- [How to cite](#-how-to-cite)
+- [How to contribute](#-how-to-contribute)
+- [License](#-license)
 
-**Parte II: [guia de clustering passo a passo](#guia-clustering-passo-a-passo)**
+**Part II: [clustering guide, step by step](#guide-clustering-step-by-step)**
 
-- [Como ler este guia](#como-ler-este-guia)
-- [1. Por que agrupar dados?](#1-por-que-agrupar-dados)
-- [2. O processo de agrupamento em seis etapas](#2-o-processo-de-agrupamento-em-seis-etapas)
-- [3. Agrupamento rígido: K-means](#3-agrupamento-rígido-k-means)
-- [4. A ponte entre o rígido e o fuzzy](#4-a-ponte-entre-o-rígido-e-o-fuzzy)
+- [How to read this guide](#how-to-read-this-guide)
+- [1. Why group data?](#1-why-group-data)
+- [2. The clustering process in six steps](#2-the-clustering-process-in-six-steps)
+- [3. Hard clustering: K-means](#3-hard-clustering-k-means)
+- [4. The bridge from hard to fuzzy](#4-the-bridge-from-hard-to-fuzzy)
 - [5. Fuzzy C-Means (FCM)](#5-fuzzy-c-means-fcm)
 - [6. Gustafson-Kessel (GK)](#6-gustafson-kessel-gk)
 - [7. Multivariate Fuzzy C-Means (MFCM)](#7-multivariate-fuzzy-c-means-mfcm)
-- [8. Comparando as pertinências de FCM, GK e MFCM](#8-comparando-as-pertinências-de-fcm-gk-e-mfcm)
-- [9. Dados reais](#9-dados-reais)
-- [10. Das fórmulas ao código](#10-das-fórmulas-ao-código)
-- [Tabela-resumo](#tabela-resumo)
-- [Referências do guia](#referências-do-guia)
+- [8. Comparing the memberships of FCM, GK and MFCM](#8-comparing-the-memberships-of-fcm-gk-and-mfcm)
+- [9. Real data](#9-real-data)
+- [10. From formulas to code](#10-from-formulas-to-code)
+- [Summary table](#summary-table)
+- [Guide references](#guide-references)
 
 ---
 
-# Parte I: o framework
+# Part I: the framework
 
-## 🧠 Visão geral
+## 🧠 Overview
 
-O `Clustering-py` oferece um ambiente experimental flexível para tarefas de agrupamento. Com ele é possível:
+`Clustering-py` provides a flexible experimental environment for clustering tasks. With it you can:
 
-- aplicar diferentes métodos de agrupamento fuzzy (por exemplo, IMFCM e variantes do FCM);
-- ajustar parâmetros dos algoritmos, como o fuzzificador $m$;
-- fazer simulações de Monte Carlo para obter resultados estatísticos robustos;
-- registrar e analisar métricas de qualidade do agrupamento;
-- comparar métodos em vários conjuntos de dados.
+- apply different fuzzy clustering methods (for example, IMFCM and variants of FCM);
+- tune the parameters of the algorithms, such as the fuzzifier $m$;
+- run Monte Carlo simulations to obtain robust statistical results;
+- record and analyze clustering quality metrics;
+- compare methods on several datasets.
 
 ---
 
-## 📁 Estrutura do projeto
+## 📁 Project structure
 
 ```
-├── applications/     # Aplicações a dados reais (câncer de mama, ECG, tireoide)
-├── datasets/         # Arquivos dos conjuntos de dados reais e sintéticos
-├── docs/             # Ferramentas interativas do guia (página web única, docs/index.html)
-├── guide/            # Figuras, animações, código e números do guia
-├── IMFCM/            # Subprojeto do método IMFCM (tem README próprio)
-├── methods/          # Implementações dos algoritmos de agrupamento
-├── results/          # Resultados dos experimentos com dados sintéticos
-├── results_real/     # Resultados dos experimentos com dados reais
-├── datasets.py       # Carregador dos conjuntos de dados (selectDataset)
-├── experiment.py     # Pipeline experimental principal
-├── experiment*_parallel.py, experiment2.py   # Variantes paralelas e de lote do pipeline
-├── metrics.py        # Índice de Rand fuzzy (FR_Index); ARI, NMI e Silhouette vêm do scikit-learn
-├── stistics.py       # Análise estatística, testes de hipótese e gráficos
-└── requirements.txt  # Dependências
+├── applications/     # Applications to real data (breast cancer, ECG, thyroid)
+├── datasets/         # Files of the real and synthetic datasets
+├── docs/             # Interactive tools of the guide (a single web page, docs/index.html)
+├── guide/            # Figures, animations, code and numbers of the guide
+├── IMFCM/            # Subproject of the IMFCM method (has its own README)
+├── methods/          # Implementations of the clustering algorithms
+├── results/          # Results of the experiments with synthetic data
+├── results_real/     # Results of the experiments with real data
+├── datasets_synthetic.py   # Synthetic datasets (and a few older real ones) by id: selectDataset
+├── datasets_real.py        # 49 real UCI datasets and their preprocessing
+├── experiment_synthetic.py # Experiments with synthetic data (Monte Carlo)
+├── experiment_synthetic_parallel.py, experiment_synthetic_parM_parallel.py   # Parallel versions
+├── experiment_real.py      # Experiments with real data
+├── experiment_real_parallel.py, experiment_real_datasets_parallel.py         # Parallel versions
+├── analysis_synthetic.py   # Statistical analysis, hypothesis tests and plots (results/)
+├── analysis_real.py        # Consolidates results_real/ into a spreadsheet
+├── methods/registry.py     # Single list of methods, used by every script
+├── metrics.py        # Fuzzy Rand index (FR_Index); ARI, NMI and Silhouette come from scikit-learn
+└── requirements.txt  # Dependencies
 ```
 
 ---
 
-## ⚙️ Instalação
+## ⚙️ Installation
 
 ```bash
 git clone https://github.com/bapimentel/Clustering-py.git
@@ -103,32 +108,32 @@ pip install -r requirements.txt
 
 ---
 
-## 🚀 Uso
+## 🚀 Usage
 
-Há duas formas de rodar os experimentos.
+There are two ways to run the experiments.
 
-### 1. Com o fuzzificador fixo no valor padrão (m = 2.0)
+### 1. With the fuzzifier fixed at the default value (m = 2.0)
 
-Use a função `experiment()` para comparações padrão:
+Use the `experiment()` function for standard comparisons:
 
 ```python
-from experiment import experiment
+from experiment_synthetic import experiment
 
-mc = 100         # simulações de Monte Carlo
-nRep = 100       # repetições por configuração
-indexData = 38   # identificador do conjunto de dados
+mc = 100         # Monte Carlo simulations
+nRep = 100       # repetitions per configuration
+indexData = 38   # dataset identifier
 methods = ['IMFCM']
 
 for m in methods:
-    experiment(indexData, mc, nRep, m)
+    experiment(indexData, mc, nRep, m, save_results=True)
 ```
 
-### 2. Variando o fuzzificador
+### 2. Varying the fuzzifier
 
-Use `experiment_parM()` para testar vários valores de m:
+Use `experiment_parM()` to test several values of m:
 
 ```python
-from experiment import experiment_parM
+from experiment_synthetic import experiment_parM
 
 mc = 100
 nRep = 100
@@ -140,368 +145,372 @@ for m in methods:
     experiment_parM(indexData, mc, nRep, m, m_values)
 ```
 
-As duas formas salvam os resultados na pasta `results/`, onde podem ser analisados com `stistics.py`.
+Both ways save the results in the `results/` folder, where they can be analyzed with `analysis_synthetic.py`.
 
 ```python
-from experiment import experiment_parM
+from experiment_synthetic import experiment_parM
 experiment_parM(indexData=32, mc=100, nRep=100, method='IMFCM', list_m=[1.1, 1.3, 1.5, 2, 3, 5])
 ```
 
+Figures are always saved to files under `results/` and never opened in a window, so a run never stops waiting for you to close a plot.
+
 ---
 
-## 🧪 Experimentos
+## 🧪 Experiments
 
-As funções `experiment()` e `execute()` definem como os métodos de agrupamento são testados de forma reproduzível, com simulações de Monte Carlo e inicializações aleatórias dos centros dos grupos.
+The `experiment()` and `execute()` functions define how the clustering methods are tested in a reproducible way, with Monte Carlo simulations and random initializations of the cluster centers.
 
-### 🧬 Como funcionam os experimentos
+### 🧬 How the experiments work
 
-Cada experimento executa vários agrupamentos independentes e registra métricas de avaliação para medir o desempenho do algoritmo.
+Each experiment runs several independent clusterings and records evaluation metrics to measure the performance of the algorithm.
 
-### 🔁 Função `experiment(indexData, mc, nRep, method)`
+### 🔁 Function `experiment(indexData, mc, nRep, method)`
 
-- **`indexData`**: identificador do conjunto de dados.
-- **`mc`**: número de simulações de Monte Carlo (laço externo).
-- **`nRep`**: número de repetições por simulação (laço interno).
-- **`method`**: método de agrupamento avaliado (por exemplo, `IMFCM`, `FCM_D`).
+- **`indexData`**: dataset identifier.
+- **`mc`**: number of Monte Carlo simulations (outer loop).
+- **`nRep`**: number of repetitions per simulation (inner loop).
+- **`method`**: clustering method evaluated (for example, `IMFCM`, `FCM_D`).
 
-Em cada repetição de Monte Carlo:
+In each Monte Carlo repetition:
 
-1. um **conjunto de dados sintético** é selecionado;
-2. são criadas **`nRep` inicializações aleatórias** dos centros dos grupos;
-3. o algoritmo é chamado várias vezes com esses centros, por meio da função `execute()`;
-4. o melhor resultado (com o menor valor da função objetivo $J$) é escolhido;
-5. as métricas de avaliação são calculadas:
+1. a **synthetic dataset** is selected;
+2. **`nRep` random initializations** of the cluster centers are created;
+3. the algorithm is called several times with these centers, through the `execute()` function;
+4. the best result (the one with the lowest value of the objective function $J$) is chosen;
+5. the evaluation metrics are computed:
     - ARI (Adjusted Rand Index);
     - NMI (Normalized Mutual Information);
     - Silhouette;
-    - índice de Davies-Bouldin;
-    - índice FR (índice de Rand fuzzy);
-6. o processo se repete `mc` vezes, e o script calcula **média e desvio padrão** de todas as rodadas.
+    - Davies-Bouldin index;
+    - FR index (fuzzy Rand index);
+6. the process is repeated `mc` times, and the script computes the **mean and standard deviation** over all rounds.
 
-### ⚙️ Função `execute(nRep, dataset, centersAll, exec_time, method, parM=2)`
+### ⚙️ Function `execute(nRep, dataset, centersAll, exec_time, method, parM=2)`
 
-Esta função cuida das **repetições dentro de uma rodada de Monte Carlo**:
+This function handles the **repetitions inside one Monte Carlo round** (it lives in `methods/registry.py`):
 
-- executa o método escolhido `nRep` vezes, cada uma com uma inicialização aleatória diferente;
-- entre todas as repetições, escolhe a configuração com o **menor valor da função objetivo $J$**;
-- devolve os melhores rótulos, a matriz de pertinência, o tempo de execução e outros metadados.
+- runs the chosen method `nRep` times, each with a different random initialization;
+- among all repetitions, keeps the configuration with the **lowest value of the objective function $J$**;
+- returns the best labels, the membership matrix, the execution time and other metadata.
 
-### 🎯 Métricas registradas em cada rodada
+### 🎯 Metrics recorded in each round
 
 - `ARI`, `NMI`, `FR`;
-- Silhouette e índice de Davies-Bouldin;
-- valor da função objetivo $J$;
-- valor do fuzzificador $m$ usado (importante sobretudo em `experiment_parM()`).
+- Silhouette and Davies-Bouldin index;
+- value of the objective function $J$;
+- value of the fuzzifier $m$ used (important mainly in `experiment_parM()`).
 
-### 📝 Saída
+### 📝 Output
 
-Ao final de cada experimento:
+At the end of each experiment:
 
-- as métricas de todas as simulações de Monte Carlo são **agregadas**;
-- o script imprime **média e desvio padrão** de cada métrica;
-- opcionalmente, as métricas podem ser salvas ou analisadas com `stistics.py`.
+- the metrics of all Monte Carlo simulations are **aggregated**;
+- the script prints the **mean and standard deviation** of each metric;
+- optionally, the metrics can be saved or analyzed with `analysis_synthetic.py`.
 
-💡 Você pode rodar o experimento com o valor padrão `m=2.0` ou testar vários valores de `m` com `experiment_parM()`. Veja exemplos em [Uso](#-uso).
+💡 You can run the experiment with the default value `m=2.0` or test several values of `m` with `experiment_parM()`. See examples in [Usage](#-usage).
 
 ---
 
-## 🧠 Métodos de agrupamento implementados
+## 🧠 Implemented clustering methods
 
-| Método | Descrição |
+| Method | Description |
 |------------------|--------------------------------------------------------------------------------------------------------------------------|
-| `KMeans` | Algoritmo K-means padrão (referência de agrupamento rígido). MacQueen, J. (1967). *Some methods for classification and analysis of multivariate observations*. Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability, 1, 281–297. [[Link]](https://projecteuclid.org/euclid.bsmsp/1200512992) |
-| `GK` | Algoritmo de Gustafson e Kessel. Gustafson, D. E., & Kessel, W. C. (1979). *Fuzzy clustering with a fuzzy covariance matrix*. IEEE Conference on Decision and Control. [[Link]](https://ieeexplore.ieee.org/abstract/document/4046215) |
-| `FCM` | Algoritmo Fuzzy C-Means. Bezdek, J. C., Ehrlich, R., & Full, W. (1984). *FCM: The fuzzy c-means clustering algorithm*. Computers & Geosciences, 10(2–3), 191–203. [[Link]](https://doi.org/10.1016/0098-3004(84)90020-7) |
-| `FCM_D` | FCM com distância ponderada por grupo e por variável. de Carvalho, F. A. T., Tenório, C. P., & Cavalcanti Júnior, N. L. (2006). *Partitional fuzzy clustering methods based on adaptive quadratic distances*. *Fuzzy Sets and Systems*, 157(21), 2833–2857. [[Link]](https://doi.org/10.1016/j.fss.2006.06.004) |
-| `FCM_S` | FCM com distância ponderada por variável. de Carvalho, F. A. T., Tenório, C. P., & Cavalcanti Júnior, N. L. (2006). *Partitional fuzzy clustering methods based on adaptive quadratic distances*. *Fuzzy Sets and Systems*, 157(21), 2833–2857. [[Link]](https://doi.org/10.1016/j.fss.2006.06.004) |
+| `KMeans` | Standard K-means algorithm (hard clustering reference). MacQueen, J. (1967). *Some methods for classification and analysis of multivariate observations*. Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability, 1, 281–297. [[Link]](https://projecteuclid.org/euclid.bsmsp/1200512992) |
+| `GK` | Gustafson and Kessel algorithm. Gustafson, D. E., & Kessel, W. C. (1979). *Fuzzy clustering with a fuzzy covariance matrix*. IEEE Conference on Decision and Control. [[Link]](https://ieeexplore.ieee.org/abstract/document/4046215) |
+| `FCM` | Fuzzy C-Means algorithm. Bezdek, J. C., Ehrlich, R., & Full, W. (1984). *FCM: The fuzzy c-means clustering algorithm*. Computers & Geosciences, 10(2–3), 191–203. [[Link]](https://doi.org/10.1016/0098-3004(84)90020-7) |
+| `FCM_D` | FCM with a distance weighted per cluster and per variable. de Carvalho, F. A. T., Tenório, C. P., & Cavalcanti Júnior, N. L. (2006). *Partitional fuzzy clustering methods based on adaptive quadratic distances*. *Fuzzy Sets and Systems*, 157(21), 2833–2857. [[Link]](https://doi.org/10.1016/j.fss.2006.06.004) |
+| `FCM_S` | FCM with a distance weighted per variable. de Carvalho, F. A. T., Tenório, C. P., & Cavalcanti Júnior, N. L. (2006). *Partitional fuzzy clustering methods based on adaptive quadratic distances*. *Fuzzy Sets and Systems*, 157(21), 2833–2857. [[Link]](https://doi.org/10.1016/j.fss.2006.06.004) |
 | `MFCM` | Multivariate Fuzzy C-Means. Pimentel, B. A., & de Souza, R. M. C. R. (2013). *A multivariate fuzzy c-means method*. *Applied Soft Computing*, 13(4), 1592–1607. [[Link]](https://doi.org/10.1016/j.asoc.2012.12.024) |
-| `FCM_WD` | FCM com distância e pertinência ponderadas. Pimentel, B. A., de Amorim Silva, R., & Costa, J. C. S. (2022). *Fuzzy C-means clustering algorithms with weighted membership and distance*. *International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems*, 30(4), 567–594. [[Link]](https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143) |
-| `FCM_MFCM` | Algoritmo híbrido com FCM e MFCM. Pimentel, B. A., & Costa, J. C. S. (2022). *A hybrid algorithm for fuzzy clustering based on global and local membership degree*. In *2022 International Joint Conference on Neural Networks (IJCNN)* (pp. 1–8). IEEE. [[Link]](https://ieeexplore.ieee.org/document/9892394) |
-| `IMFCM` | MFCM integrado. Em preparação. |
+| `FCM_WD` | FCM with weighted membership and distance. Pimentel, B. A., de Amorim Silva, R., & Costa, J. C. S. (2022). *Fuzzy C-means clustering algorithms with weighted membership and distance*. *International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems*, 30(4), 567–594. [[Link]](https://www.worldscientific.com/doi/abs/10.1142/S0218488522500143) |
+| `FCM_MFCM` | Hybrid algorithm with FCM and MFCM. Pimentel, B. A., & Costa, J. C. S. (2022). *A hybrid algorithm for fuzzy clustering based on global and local membership degree*. In *2022 International Joint Conference on Neural Networks (IJCNN)* (pp. 1–8). IEEE. [[Link]](https://ieeexplore.ieee.org/document/9892394) |
+| `IMFCM` | Integrated MFCM. In preparation. |
+
+The complete list of the methods accepted by the scripts is in `methods/registry.py`.
 
 ---
 
-## 📂 Carregador de dados (`datasets.py`)
+## 📂 Datasets
 
-O módulo `datasets.py` seleciona e carrega os conjuntos de dados reais e sintéticos usados nos experimentos.
+The `datasets_synthetic.py` module selects and loads the real and synthetic datasets used in the synthetic experiments. The experiments with real data use `datasets_real.py`.
 
-### 🔍 Função `selectDataset(id)`
+### 🔍 Function `selectDataset(id)`
 
-Carrega um conjunto de dados a partir de um identificador numérico e devolve uma lista com:
+Loads a dataset from a numeric identifier and returns a list with:
 
-- `X`: os dados sem rótulos, como array do NumPy;
-- `y`: os rótulos de referência (classes verdadeiras);
-- `nClusters`: o número esperado de grupos;
-- `name`: o nome ou a descrição do conjunto;
-- *(opcional)* `params`: nos conjuntos sintéticos, os parâmetros usados para gerar os dados.
+- `X`: the data without labels, as a NumPy array;
+- `y`: the reference labels (true classes);
+- `nClusters`: the expected number of clusters;
+- `name`: the name or description of the dataset;
+- *(optional)* `params`: for synthetic datasets, the parameters used to generate the data.
 
-### 📚 Categorias de dados
+### 📚 Data categories
 
-- **Dados reais** (IDs 4 a 22; nem todos os números estão em uso): obtidos da UCI, do OpenML ou de repositórios específicos. Exemplos: Iris (16), Wine (14), Sonar (11), Heart (4) e outros.
-- **Dados sintéticos** (IDs 23 a 46): gerados por programa, com estrutura conhecida, como:
-    - misturas gaussianas (2D e 3D);
-    - distribuições Beta, Arcoseno e Gumbel;
-    - arranjos exponenciais, esféricos e elípticos;
-    - sobreposição entre classes e variância controladas.
+- **Real data** (IDs 4 to 22; not every number is in use): obtained from UCI, OpenML or specific repositories. Examples: Iris (16), Wine (14), Sonar (11), Heart (4) and others.
+- **Synthetic data** (IDs 23 to 46): generated by a program, with a known structure, such as:
+    - Gaussian mixtures (2D and 3D);
+    - Beta, arcsine and Gumbel distributions;
+    - exponential, spherical and elliptical arrangements;
+    - controlled overlap between classes and controlled variance.
 
-### 🛠️ Normalização
+### 🛠️ Normalization
 
-- `normalize()`: aplica a normalização z-score em cada coluna;
-- `normalize2()`: aplica a normalização min-max em cada coluna.
+- `normalize()`: applies z-score normalization to each column;
+- `normalize2()`: applies min-max normalization to each column.
 
-> Essas funções não são aplicadas por padrão, mas podem ser ativadas descomentando as linhas correspondentes dentro de `selectDataset()`.
+> These functions are not applied by default, but they can be enabled by uncommenting the corresponding lines inside `selectDataset()`.
 
-### 🧪 Exemplo
+### 🧪 Example
 
 ```python
-from datasets import selectDataset
+from datasets_synthetic import selectDataset
 
 X, y, n_clusters, name = selectDataset(14)[:4]
-print(f"Carregado {name} com {n_clusters} grupos e formato {X.shape}")
+print(f"Loaded {name} with {n_clusters} clusters and shape {X.shape}")
 ```
 
-Com essa organização é fácil incluir novos conjuntos de dados ou simular distribuições para testar os algoritmos de forma controlada.
+With this organization it is easy to add new datasets or to simulate distributions to test the algorithms in a controlled way.
 
 ---
 
-## 📈 Resultados
+## 📈 Results
 
-A pasta `results/` guarda as saídas de cada experimento, organizadas pelo identificador do conjunto de dados e pelo tipo de experimento.
+The `results/` folder keeps the outputs of each experiment, organized by dataset identifier and by type of experiment.
 
-### 📂 Estrutura da pasta
+### 📂 Folder structure
 
 ```
 results/
-├── 31/              # Experimento padrão do conjunto 31
-├── 31_m/            # Experimento com variação de m no conjunto 31
+├── 31/              # Standard experiment on dataset 31
+├── 31_m/            # Experiment varying m on dataset 31
 ├── 32/
 ├── 32_m/
 ├── ...
-├── PSO2/            # Resultados com o método IMFCM_PSO2
-├── Normalizado/     # Dados normalizados ou resultados pré-processados
-├── 27.png           # Visualização de um conjunto sintético
+├── PSO2/            # Results of the IMFCM_PSO2 method
+├── Normalizado/     # Normalized data or preprocessed results
+├── 27.png           # Plot of a synthetic dataset
 ├── 28.png
 ...
 ```
 
 ---
 
-## 📊 Análise estatística e visualização
+## 📊 Statistical analysis and plots
 
-### 📊 Como usar o `stistics.py`
+### 📊 How to use `analysis_synthetic.py`
 
-O script `stistics.py` analisa e visualiza os resultados produzidos pelos experimentos. Com ele você calcula estatísticas, faz testes de hipótese, gera gráficos e imprime tabelas em LaTeX para publicação.
+The `analysis_synthetic.py` script analyzes and plots the results produced by the experiments. With it you compute statistics, run hypothesis tests, draw plots and print LaTeX tables ready for publication.
 
-#### Exemplo de uso
+#### Example
 
 ```python
-from stistics import *
+from analysis_synthetic import *
 
-# Conjunto de dados e algoritmos
+# Dataset and algorithms
 dataset = '32'
 methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
-metricas_desejadas = {"ARI", "NMI", "FR"}
+desired_metrics = {"ARI", "NMI", "FR"}
 
-# Coleta as métricas dos arquivos de resultado
-resultados = coletar_txt(dataset, methods, metricas_desejadas)
+# Collect the metrics from the result files
+results = collect_txt(dataset, methods, desired_metrics)
 
-# Média e desvio padrão
-estatisticas = coletar_estatisticas_resultados(resultados)
+# Mean and standard deviation
+statistics = collect_statistics(results)
 
-# Teste de Wilcoxon comparando o IMFCM com os outros métodos
-p_valores_imfcm = teste_wilcoxon(resultados, metodo='IMFCM')
+# Wilcoxon test comparing IMFCM with the other methods
+p_values_imfcm = wilcoxon_test(results, method='IMFCM')
 
-# (Opcional) Compara também o IMFCM_PSO2
-p_valores_imfcm_pso = teste_wilcoxon(resultados, metodo='IMFCM_PSO2')
+# (Optional) Also compare IMFCM_PSO2: add it to `methods` once results/<dataset>/IMFCM_PSO2.txt exists
+# p_values_imfcm_pso = wilcoxon_test(results, method='IMFCM_PSO2')
 
-# Gráfico da função objetivo J e de suas derivadas
+# Plot of the objective function J and its derivatives
 plot_analysis_J_all(dataset)
 
-# ARI, NMI e FR para diferentes valores de m
+# ARI, NMI and FR for different values of m
 plot_metrics(dataset)
 
-# Teste de Nemenyi (diferença crítica)
-plot_nemenyi_test(resultados)
+# Nemenyi test (critical difference)
+plot_nemenyi_test(results, dataset)
 
-# Tabelas em LaTeX com média e desvio padrão
-print_latex_tables_estatisticas(estatisticas, methods, dataset, resultados)
+# LaTeX tables with mean and standard deviation
+print_latex_tables_statistics(statistics, methods, dataset, results)
 ```
 
-Os gráficos e resumos são salvos na pasta `results/` ou exibidos durante a execução. Você pode trocar o conjunto de dados e as métricas conforme a necessidade.
+The plots are saved in the `results/` folder, without opening windows, and the summaries are printed in the terminal. You can change the dataset and the metrics as needed.
 
-O `stistics.py` oferece uma avaliação estatística completa dos resultados guardados em `results/`:
+`analysis_synthetic.py` offers a complete statistical evaluation of the results stored in `results/`:
 
-- **agregação** dos arquivos `.txt` por método e métrica;
-- **estatísticas descritivas** (média e desvio padrão);
-- **teste de postos sinalizados de Wilcoxon** para comparações par a par;
-- **gráficos de sensibilidade** de ARI, NMI e FR ao fuzzificador $m$;
-- **visualização da função objetivo $J(m)$** e de suas derivadas;
-- **testes de Nemenyi e gráficos de diferença crítica** com o `autorank`;
-- **gerador de tabelas em LaTeX** para relatórios estatísticos prontos para publicação.
-
----
-
-## 📚 Como citar
-
-Pimentel, B. A. (2025). *Clustering-py: A Python toolkit for clustering* [Computer software]. GitHub. Disponível em: [https://github.com/bapimentel/Clustering-py](https://github.com/bapimentel/Clustering-py) (acesso em 13 de setembro de 2025).
+- **aggregation** of the `.txt` files by method and metric;
+- **descriptive statistics** (mean and standard deviation);
+- **Wilcoxon signed-rank test** for pairwise comparisons;
+- **sensitivity plots** of ARI, NMI and FR to the fuzzifier $m$;
+- **plots of the objective function $J(m)$** and its derivatives;
+- **Nemenyi tests and critical difference plots** with `autorank`;
+- **LaTeX table generator** for statistical reports ready for publication.
 
 ---
 
-## 🤝 Como contribuir
+## 📚 How to cite
 
-Faça um fork, crie um branch, faça o commit e abra um pull request!
-
----
-
-## 📄 Licença
-
-Este projeto é distribuído sob a licença MIT.
+Pimentel, B. A. (2025). *Clustering-py: A Python toolkit for clustering* [Computer software]. GitHub. Available at: [https://github.com/bapimentel/Clustering-py](https://github.com/bapimentel/Clustering-py) (accessed September 13, 2025).
 
 ---
 
-# Guia: clustering passo a passo
+## 🤝 How to contribute
 
-Este guia explica agrupamento (clustering) desde o começo, para leitores de qualquer formação. Ele parte da pergunta "por que agrupar dados?", faz o K-means à mão e depois transforma o K-means, uma pequena mudança por vez, em três métodos fuzzy: Fuzzy C-Means (FCM), Gustafson-Kessel (GK) e Multivariate Fuzzy C-Means (MFCM). Cada fórmula vem com um exemplo pequeno que você confere com lápis e papel.
+Fork the repository, create a branch, commit and open a pull request!
 
-Basta a aritmética da escola: somar, multiplicar, dividir e elevar ao quadrado. A estrutura segue a aula *Ciência de Dados: Aprendizado Não-supervisionado* (B. Pimentel).
+---
+
+## 📄 License
+
+This project is distributed under the MIT license.
+
+---
+
+# Guide: clustering step by step
+
+This guide explains clustering from the beginning, for readers of any background. It starts from the question "why group data?", works through K-means by hand and then turns K-means, one small change at a time, into three fuzzy methods: Fuzzy C-Means (FCM), Gustafson-Kessel (GK) and Multivariate Fuzzy C-Means (MFCM). Every formula comes with a small example you can check with pencil and paper.
+
+School arithmetic is enough: adding, multiplying, dividing and squaring. The structure follows the lecture *Data Science: Unsupervised Learning* (B. Pimentel).
 
 > [!TIP]
-> **Aprenda mexendo.** O guia tem [nove ferramentas interativas](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD) que rodam no navegador, sem instalar nada. Nelas você arrasta clientes, muda o fuzzificador, avança as iterações e vê as pertinências mudarem na hora. Cada parte do texto aponta a ferramenta correspondente num quadro como este. A página fica no claude.ai. Se o link pedir acesso, baixe o arquivo [`docs/index.html`](docs/index.html) do repositório e abra-o no navegador: é a mesma página e funciona sem internet.
+> **Learn by playing.** The guide has [nine interactive tools](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD) that run in the browser, with nothing to install. In them you drag customers, change the fuzzifier, step through the iterations and watch the memberships change right away. Each part of the text points to the matching tool in a box like this one. The page is hosted on claude.ai. If the link asks for access, download the file [`docs/index.html`](docs/index.html) from the repository and open it in your browser: it is the same page and it works offline.
 
-| | Ferramenta | O que você faz | Parte |
+| | Tool | What you do | Part |
 | --- | --- | --- | --- |
-| 1 | [Distância e normalização](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#distancia) | troca a escala das variáveis e vê quem fica mais perto de quem | 2 |
-| 2 | [K-means passo a passo](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans) | escolhe o início, avança alocação e atualização, arrasta clientes | 3 |
-| 3 | [Do rígido ao fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy) | arrasta um cliente novo e muda o fuzzificador $m$ | 4 |
-| 4 | [FCM iteração a iteração](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm) | acompanha as pizzas de pertinência e o critério $J$ até parar | 5 |
-| 5 | [GK: a distância que se adapta](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk) | estica e gira um grupo e compara a distância do GK com a euclidiana | 6 |
-| 6 | [MFCM: peso e voto](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm) | move um cliente e vê por qual variável passa a pertinência | 7 |
-| 7 | [Índice de Rand fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fr) | ajusta pertinências e acompanha o FR par a par | 8 |
-| 8 | [Onde o MFCM vence](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence) | muda as faixas de dados e roda FCM, GK e MFCM ao vivo | 8 |
-| 9 | [MFCM nas flores Iris](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris) | clica numa flor ou numa célula da matriz A | 9 |
+| 1 | [Distance and normalization](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#distancia) | change the scale of the variables and see who ends up closer to whom | 2 |
+| 2 | [K-means step by step](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans) | choose the start, step through assignment and update, drag customers | 3 |
+| 3 | [From hard to fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy) | drag a new customer and change the fuzzifier $m$ | 4 |
+| 4 | [FCM iteration by iteration](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm) | follow the membership pies and the criterion $J$ until it stops | 5 |
+| 5 | [GK: the distance that adapts](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk) | stretch and rotate a group and compare the GK distance with the Euclidean one | 6 |
+| 6 | [MFCM: weight and vote](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm) | move a customer and see through which variable the membership flows | 7 |
+| 7 | [Fuzzy Rand index](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fr) | adjust memberships and follow FR pair by pair | 8 |
+| 8 | [Where MFCM wins](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence) | change the data strips and run FCM, GK and MFCM live | 8 |
+| 9 | [MFCM on the Iris flowers](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris) | click a flower or a cell of the matrix A | 9 |
 
 ---
 
-## Como ler este guia
+## How to read this guide
 
-As partes 1 e 2 explicam por que agrupar e como é um projeto de agrupamento. A parte 3 ensina o K-means, em que cada objeto pertence a exatamente um grupo. A parte 4 é a ponte: muda o K-means aos poucos até que cada objeto possa pertencer a vários grupos com um grau. As partes 5, 6 e 7 apresentam os três métodos fuzzy. A parte 8 compara as pertinências deles nos mesmos dados, inclusive nos casos em que cada método é a melhor escolha, e a parte 9 os aplica a dados reais. A parte 10 liga cada símbolo do texto às variáveis do código em `methods/`.
+Parts 1 and 2 explain why we group data and what a clustering project looks like. Part 3 teaches K-means, in which each object belongs to exactly one group. Part 4 is the bridge: it changes K-means little by little until each object can belong to several groups with a degree. Parts 5, 6 and 7 present the three fuzzy methods. Part 8 compares their memberships on the same data, including the cases in which each method is the best choice, and part 9 applies them to real data. Part 10 links each symbol of the text to the variables of the code in `methods/`.
 
-Da parte 3 à parte 8 usamos os mesmos sete clientes, chamados de A a G, para comparar os métodos com números idênticos.
+From part 3 to part 8 we use the same seven customers, called A to G, to compare the methods with identical numbers.
 
-Os símbolos seguem a aula. A última coluna mostra cada um no exemplo dos clientes. Os números usam ponto decimal, como no Python.
+The symbols follow the lecture. The last column shows each one in the customer example. Numbers use a decimal point, as in Python.
 
-| Símbolo | Significado | No exemplo |
+| Symbol | Meaning | In the example |
 | --- | --- | --- |
-| $n$ | número de objetos | 7 clientes |
-| $p$ | número de variáveis, indexadas por $v$ | 2: visitas ($v=1$) e gasto ($v=2$) |
-| $k$ | número de grupos, indexados por $i$ (artigos de FCM escrevem $c$) | 2 |
-| $\mathbf{x}_j=(x_{j1},\dots,x_{jp})$ | objeto $j$ | $\mathbf{x}_A=(1,2)$ |
-| $\mathbf{y}_i=(y_{i1},\dots,y_{ip})$ | protótipo, ou centroide, do grupo $i$ | $\mathbf{y}_1=(2,2)$ |
-| $d_{ij}=d(\mathbf{x}_j,\mathbf{y}_i)$ | distância ao quadrado entre o objeto $j$ e o protótipo $i$ | $d(\mathbf{x}_C,\mathbf{y}_1)=2$ |
-| $u_{ij}$ | grau de pertinência do objeto $j$ ao grupo $i$ | $u_{1C}=0.923$ (FCM) |
-| $u_{ijv}$ | pertinência do objeto $j$ ao grupo $i$ pela variável $v$ (MFCM) | $u_{2D1}=1.000$ |
-| $m$ | fuzzificador, um número maior que 1 | 2 |
-| $J$ | função objetivo (o critério) | |
-| $t$, $\varepsilon$, $T$ | contador de iterações, tolerância de parada, número máximo de iterações | $\varepsilon=0.0001$, $T=100$ |
+| $n$ | number of objects | 7 customers |
+| $p$ | number of variables, indexed by $v$ | 2: visits ($v=1$) and spending ($v=2$) |
+| $k$ | number of groups, indexed by $i$ (FCM papers write $c$) | 2 |
+| $\mathbf{x}_j=(x_{j1},\dots,x_{jp})$ | object $j$ | $\mathbf{x}_A=(1,2)$ |
+| $\mathbf{y}_i=(y_{i1},\dots,y_{ip})$ | prototype, or centroid, of group $i$ | $\mathbf{y}_1=(2,2)$ |
+| $d_{ij}=d(\mathbf{x}_j,\mathbf{y}_i)$ | squared distance between object $j$ and prototype $i$ | $d(\mathbf{x}_C,\mathbf{y}_1)=2$ |
+| $u_{ij}$ | membership degree of object $j$ in group $i$ | $u_{1C}=0.923$ (FCM) |
+| $u_{ijv}$ | membership of object $j$ in group $i$ through variable $v$ (MFCM) | $u_{2D1}=1.000$ |
+| $m$ | fuzzifier, a number greater than 1 | 2 |
+| $J$ | objective function (the criterion) | |
+| $t$, $\varepsilon$, $T$ | iteration counter, stopping tolerance, maximum number of iterations | $\varepsilon=0.0001$, $T=100$ |
 
-Todos os números e figuras do guia são produzidos por `guide/code/make_figures.py` e `guide/code/make_animations.py`. O primeiro script também grava cada tabela intermediária em `guide/numbers.md`, para que você possa conferir qualquer valor.
+All numbers and figures of the guide are produced by `guide/code/make_figures.py` and `guide/code/make_animations.py`. The first script also writes every intermediate table to `guide/numbers.md`, so you can check any value.
 
 ---
 
-## 1. Por que agrupar dados?
+## 1. Why group data?
 
-### 1.1 Os dados escondem padrões
+### 1.1 Data hide patterns
 
-Lojas registram compras, hospitais registram exames, sensores registram leituras a cada segundo. Uma tabela com milhares de linhas é difícil de ler, e o que a torna útil são os padrões dentro dela: clientes que compram de forma parecida, pacientes com perfis parecidos, flores que parecem ser da mesma espécie. Quando enxergamos um padrão, podemos agir sobre ele. Uma loja pode criar uma oferta para cada tipo de cliente, e um médico pode comparar um paciente novo com casos parecidos do passado.
+Stores record purchases, hospitals record tests, sensors record readings every second. A table with thousands of rows is hard to read, and what makes it useful are the patterns inside it: customers who buy in similar ways, patients with similar profiles, flowers that seem to belong to the same species. Once we see a pattern, we can act on it. A store can create an offer for each type of customer, and a doctor can compare a new patient with similar past cases.
 
-### 1.2 Quando as respostas vêm junto
+### 1.2 When the answers come with the data
 
-O aprendizado de máquina tem duas grandes famílias (Figura 1). No **aprendizado supervisionado**, cada exemplo vem com a resposta que queremos prever, chamada de rótulo ou classe. A aula usa um banco que conhece a renda e o gasto de clientes antigos e sabe se cada um pagou o empréstimo:
+Machine learning has two large families (Figure 1). In **supervised learning**, each example comes with the answer we want to predict, called a label or class. The lecture uses a bank that knows the income and the spending of past customers and knows whether each one repaid the loan:
 
-| Renda | Gasto | Classe |
+| Income | Spending | Class |
 | --- | --- | --- |
-| 2000 | 1500 | bom pagador |
-| 3000 | 3200 | inadimplente |
-| 8000 | 6000 | bom pagador |
+| 2000 | 1500 | good payer |
+| 3000 | 3200 | defaulter |
+| 8000 | 6000 | good payer |
 
-Renda e gasto são as variáveis descritivas, e a classe é o alvo. A partir de muitas linhas assim, um algoritmo aprende uma regra, por exemplo "clientes que gastam quase tudo o que ganham tendem a não pagar", e a aplica a clientes novos.
+Income and spending are the descriptive variables, and the class is the target. From many rows like these, an algorithm learns a rule, for example "customers who spend almost everything they earn tend not to pay", and applies it to new customers.
 
-![Famílias do aprendizado de máquina](guide/figures/fig01_learning_types.png)
+![Families of machine learning](guide/figures/fig01_learning_types.png)
 
-*Figura 1. O aprendizado supervisionado prevê um rótulo que viu nos exemplos. O não supervisionado trabalha sem rótulos, e o agrupamento é sua tarefa principal.*
+*Figure 1. Supervised learning predicts a label it saw in the examples. Unsupervised learning works without labels, and clustering is its main task.*
 
-### 1.3 Muitas vezes os rótulos não existem
+### 1.3 Labels often do not exist
 
-Em muitos problemas reais ninguém anotou os rótulos. A aula lista os motivos mais comuns. Às vezes o rótulo simplesmente não existe em nenhum registro: nenhum banco de dados tem uma coluna chamada "tipo de cliente". Às vezes ele é caro de calcular, porque cada rótulo exige uma simulação longa ou um teste de laboratório. Às vezes custa dinheiro, porque um especialista precisa olhar cada caso, e às vezes levaria tempo demais, como em milhões de imagens. E muitas vezes não sabemos de antemão quais grupos existem. Descobri-los é o objetivo.
+In many real problems nobody annotated the labels. The lecture lists the most common reasons. Sometimes the label simply does not exist in any record: no database has a column called "type of customer". Sometimes it is expensive to compute, because each label requires a long simulation or a laboratory test. Sometimes it costs money, because an expert has to look at each case, and sometimes it would take too long, as with millions of images. And often we do not know in advance which groups exist. Finding them is the goal.
 
-### 1.4 Aprendizado não supervisionado
+### 1.4 Unsupervised learning
 
-O aprendizado não supervisionado extrai informação de dados sem rótulos. Ele procura semelhanças e diferenças entre os objetos e forma grupos que descrevem os dados. A Figura 2 mostra os mesmos clientes duas vezes. À esquerda os rótulos são conhecidos e uma reta os separa. À direita os rótulos sumiram, e procuramos clientes que se parecem.
+Unsupervised learning extracts information from data without labels. It looks for similarities and differences between the objects and forms groups that describe the data. Figure 2 shows the same customers twice. On the left the labels are known and a straight line separates them. On the right the labels are gone, and we look for customers who are alike.
 
-![Supervisionado e não supervisionado](guide/figures/fig02_supervised_vs_unsupervised.png)
+![Supervised and unsupervised](guide/figures/fig02_supervised_vs_unsupervised.png)
 
-*Figura 2. À esquerda: com rótulos, aprendemos uma regra que os prevê. À direita: sem rótulos, agrupamos clientes próximos. Os dois eixos usam a mesma escala.*
+*Figure 2. Left: with labels, we learn a rule that predicts them. Right: without labels, we group nearby customers. Both axes use the same scale.*
 
-A aula define agrupamento como o processo de formar grupos (clusters) a partir de um conjunto de objetos, de modo que objetos do mesmo grupo sejam parecidos e objetos de grupos diferentes sejam diferentes.
+The lecture defines clustering as the process of forming groups (clusters) from a set of objects, so that objects in the same group are similar and objects in different groups are different.
 
-### 1.5 Existe mais de uma resposta certa
+### 1.5 There is more than one right answer
 
-Observe as oito formas da Figura 3. Você pode agrupá-las pela cor, pela forma ou pelo tamanho, e cada agrupamento está certo. A aula faz o mesmo argumento com um grupo de pessoas, que pode ser dividido por gênero, por "escola ou família" ou por idade. O agrupamento que queremos depende do nosso objetivo, e expressamos o objetivo pelas variáveis que escolhemos e pelo critério que otimizamos.
+Look at the eight shapes of Figure 3. You can group them by color, by shape or by size, and each grouping is right. The lecture makes the same point with a group of people, who can be divided by gender, by "school or family" or by age. The grouping we want depends on our goal, and we express the goal through the variables we choose and the criterion we optimize.
 
-![Os mesmos objetos, três agrupamentos](guide/figures/fig03_many_groupings.png)
+![The same objects, three groupings](guide/figures/fig03_many_groupings.png)
 
-*Figura 3. Um conjunto de objetos, três agrupamentos válidos.*
+*Figure 3. One set of objects, three valid groupings.*
 
-### 1.6 Quem pertence a qual grupo?
+### 1.6 Who belongs to which group?
 
-Depois que os grupos existem, cada objeto precisa ser relacionado a eles, e há duas formas de responder. No agrupamento **rígido** (hard), cada objeto pertence a exatamente um grupo: a resposta é sim ou não. No agrupamento **fuzzy**, cada objeto pertence a todos os grupos com um grau entre 0 e 1, e seus graus somam 1. Uma resposta fuzzy soa como "o cliente D está 53% no grupo 1 e 47% no grupo 2". O MFCM acrescenta mais uma informação: por qual variável o objeto pertence.
+Once the groups exist, each object has to be related to them, and there are two ways to answer. In **hard** clustering, each object belongs to exactly one group: the answer is yes or no. In **fuzzy** clustering, each object belongs to every group with a degree between 0 and 1, and its degrees add up to 1. A fuzzy answer sounds like "customer D is 53% in group 1 and 47% in group 2". MFCM adds one more piece of information: through which variable the object belongs.
 
-Começamos pelo agrupamento rígido, que é mais simples, e construímos os métodos fuzzy em cima dele.
+We start with hard clustering, which is simpler, and build the fuzzy methods on top of it.
 
 ---
 
-## 2. O processo de agrupamento em seis etapas
+## 2. The clustering process in six steps
 
-A aula organiza um projeto de agrupamento em seis etapas (Figura 4). Este guia passa a maior parte do tempo nas etapas 2, 3 e 4. As etapas 5 e 6 voltam nas partes 8 e 9.
+The lecture organizes a clustering project in six steps (Figure 4). This guide spends most of its time on steps 2, 3 and 4. Steps 5 and 6 come back in parts 8 and 9.
 
-![Seis etapas](guide/figures/fig04_clustering_process.png)
+![Six steps](guide/figures/fig04_clustering_process.png)
 
-*Figura 4. As seis etapas. Quando o resultado parece errado, voltamos a uma etapa anterior.*
+*Figure 4. The six steps. When the result looks wrong, we go back to an earlier step.*
 
-### 2.1 Etapa 1: escolher as variáveis
+### 2.1 Step 1: choose the variables
 
-As variáveis devem carregar o máximo de informação sobre os objetos, devem combinar com o objetivo da análise, e as irrelevantes devem ficar de fora. A Figura 5 usa os dados Iris, 150 flores de três espécies medidas em centímetros. Com as medidas da sépala, as espécies se sobrepõem. Com as medidas da pétala, elas se separam, e um agrupamento das pétalas tem um trabalho bem mais fácil.
+The variables should carry as much information about the objects as possible, they should match the goal of the analysis, and irrelevant ones should be left out. Figure 5 uses the Iris data, 150 flowers of three species measured in centimeters. With the sepal measurements, the species overlap. With the petal measurements, they separate, and a clustering of the petals has a much easier job.
 
-![Seleção de variáveis na Iris](guide/figures/fig05_feature_selection_iris.png)
+![Variable selection on Iris](guide/figures/fig05_feature_selection_iris.png)
 
-*Figura 5. Os dois painéis estão em escala (um centímetro tem o mesmo comprimento nos dois eixos). As espécies aparecem só para ilustrar; o agrupamento não as usa.*
+*Figure 5. Both panels are to scale (one centimeter has the same length on both axes). The species are shown only for illustration; the clustering does not use them.*
 
-### 2.2 Etapa 2: medir a distância entre dois objetos
+### 2.2 Step 2: measure the distance between two objects
 
-Uma medida de proximidade diz o quanto dois objetos são parecidos. A mais comum é a distância euclidiana, o comprimento do segmento de reta entre dois pontos:
+A proximity measure says how similar two objects are. The most common one is the Euclidean distance, the length of the straight segment between two points:
 
 ```math
 d_E(\mathbf{x}_a,\mathbf{x}_b)=\sqrt{\sum_{v=1}^{p}\left(x_{av}-x_{bv}\right)^2}
 ```
 
-O K-means e os métodos fuzzy dispensam a raiz quadrada. A distância ao quadrado mantém a mesma ordem (o que está mais perto continua mais perto) e simplifica a álgebra:
+K-means and the fuzzy methods skip the square root. The squared distance keeps the same order (whatever is closer stays closer) and simplifies the algebra:
 
 ```math
 d(\mathbf{x}_j,\mathbf{y}_i)=\sum_{v=1}^{p}\left(x_{jv}-y_{iv}\right)^2 \qquad \text{(K1)}
 ```
 
-Para $\mathbf{x}_A=(1,2)$ e $\mathbf{x}_D=(4,4)$, a distância ao quadrado é $(1-4)^2+(2-4)^2=9+4=13$, e a distância euclidiana é $\sqrt{13}=3.61$.
+For $\mathbf{x}_A=(1,2)$ and $\mathbf{x}_D=(4,4)$, the squared distance is $(1-4)^2+(2-4)^2=9+4=13$, and the Euclidean distance is $\sqrt{13}=3.61$.
 
-**Por que normalizar.** Uma distância soma as diferenças de todas as variáveis, então uma variável medida com números grandes pode abafar as outras. O exemplo da aula tem quatro pessoas descritas por número de filhos e renda:
+**Why normalize.** A distance adds the differences of all variables, so a variable measured with large numbers can drown out the others. The lecture example has four people described by number of children and income:
 
-| Pessoa | Filhos | Renda |
+| Person | Children | Income |
 | --- | --- | --- |
 | A | 2 | 1500 |
 | B | 3 | 2200 |
 | C | 8 | 2000 |
 | D | 7 | 3000 |
 
-Com os valores brutos,
+With the raw values,
 
 ```math
 d_E(A,B)=\sqrt{(3-2)^2+(2200-1500)^2}=\sqrt{1+490000}=700.00
@@ -511,125 +520,125 @@ d_E(A,B)=\sqrt{(3-2)^2+(2200-1500)^2}=\sqrt{1+490000}=700.00
 d_E(A,C)=\sqrt{(8-2)^2+(2000-1500)^2}=\sqrt{36+250000}=500.04
 ```
 
-e A parece mais perto de C, embora C tenha seis filhos a mais que A. O painel esquerdo da Figura 6 mostra o motivo: em escala, um filho vale o mesmo que uma unidade de renda, e o eixo dos filhos quase desaparece.
+and A looks closer to C, even though C has six more children than A. The left panel of Figure 6 shows why: to scale, one child is worth the same as one unit of income, and the axis of children almost disappears.
 
-A normalização min-max leva cada variável para o intervalo de 0 a 1:
+Min-max normalization brings each variable into the interval from 0 to 1:
 
 ```math
 x'_{jv}=\frac{x_{jv}-\min_v}{\max_v-\min_v}
 ```
 
-Os filhos vão de 2 a 8, então A vira 0, B vira $1/6=0.1667$, C vira 1 e D vira $5/6=0.8333$. A renda vai de 1500 a 3000, então A vira 0, B 0.4667, C 0.3333 e D 1. Agora
+Children go from 2 to 8, so A becomes 0, B becomes $1/6=0.1667$, C becomes 1 and D becomes $5/6=0.8333$. Income goes from 1500 to 3000, so A becomes 0, B 0.4667, C 0.3333 and D 1. Now
 
 ```math
 d_E(A,B)=\sqrt{0.1667^2+0.4667^2}=\sqrt{0.2456}=0.50,\qquad d_E(A,C)=\sqrt{1^2+0.3333^2}=\sqrt{1.1111}=1.05
 ```
 
-e B é o mais próximo de A, o que concorda com o bom senso.
+and B is the closest to A, which agrees with common sense.
 
-![Normalização](guide/figures/fig06_normalization.png)
+![Normalization](guide/figures/fig06_normalization.png)
 
-*Figura 6. Os dois painéis estão em escala, que é como a distância enxerga os dados. À esquerda: valores brutos, em que a renda decide sozinha. À direita: valores normalizados, em que as duas variáveis contam.*
+*Figure 6. Both panels are to scale, which is how the distance sees the data. Left: raw values, in which income decides alone. Right: normalized values, in which both variables count.*
 
-Outra escolha comum é o z-score, $x'_{jv}=(x_{jv}-\bar{x}_v)/s_v$: subtrai-se a média da variável e divide-se pelo seu desvio padrão. Usamos o z-score nos dados reais da parte 9. Os sete clientes não precisam de nenhuma das duas, porque suas duas variáveis já vão de 1 a 7.
+Another common choice is the z-score, $x'_{jv}=(x_{jv}-\bar{x}_v)/s_v$: subtract the mean of the variable and divide by its standard deviation. We use the z-score on the real data of part 9. The seven customers need neither, because their two variables already go from 1 to 7.
 
 > [!TIP]
-> **Experimente** na [ferramenta 1, distância e normalização](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#distancia). Alterne entre valores brutos, min-max e z-score, clique numa pessoa para medir a partir dela e edite a tabela. Tente pôr a renda de B em 1600 e veja a ordem mudar.
+> **Try it** in [tool 1, distance and normalization](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#distancia). Switch between raw values, min-max and z-score, click a person to measure from them and edit the table. Try setting B's income to 1600 and watch the order change.
 
-### 2.3 Etapa 3: decidir o que é um bom grupo
+### 2.3 Step 3: decide what a good group is
 
-O critério é a ideia que o especialista tem de um bom grupo, escrita como uma função $J$ chamada função critério ou função objetivo. Ela também define o protótipo, o ponto que representa cada grupo. "Um bom grupo é compacto em volta do seu protótipo" vira "faça a distância total entre os objetos e os protótipos dos seus grupos a menor possível", que é o critério do K-means.
+The criterion is the expert's idea of a good group, written as a function $J$ called the criterion function or objective function. It also defines the prototype, the point that represents each group. "A good group is compact around its prototype" becomes "make the total distance between the objects and the prototypes of their groups as small as possible", which is the criterion of K-means.
 
-Critérios diferentes dão grupos diferentes nos mesmos dados. Na Figura 7, um critério que espera grupos com a mesma variabilidade, redondos e de tamanho parecido, corta os dados em esquerda e direita. Um critério que deixa cada grupo ter sua própria variabilidade encontra as duas fileiras. O K-means e o FCM se comportam como o primeiro; o GK, como o segundo.
+Different criteria give different groups on the same data. In Figure 7, a criterion that expects groups with the same variability, round and of similar size, cuts the data into left and right. A criterion that lets each group have its own variability finds the two rows. K-means and FCM behave like the first; GK, like the second.
 
-![Critério e variabilidade](guide/figures/fig07_criterion_variability.png)
+![Criterion and variability](guide/figures/fig07_criterion_variability.png)
 
-*Figura 7. Os mesmos doze pontos sob dois critérios (adaptado da aula).*
+*Figure 7. The same twelve points under two criteria (adapted from the lecture).*
 
-### 2.4 Etapa 4: escolher o algoritmo
+### 2.4 Step 4: choose the algorithm
 
-O algoritmo procura os grupos que otimizam o critério. A Figura 8 mostra a família particional. Os métodos rígidos põem cada objeto em um grupo. Os métodos suaves deixam um objeto dividir-se entre grupos, como probabilidades (EM e misturas gaussianas), como tipicidades (C-means possibilístico) ou como graus de pertinência (os métodos fuzzy).
+The algorithm looks for the groups that optimize the criterion. Figure 8 shows the partitional family. Hard methods put each object in one group. Soft methods let an object be split among groups, as probabilities (EM and Gaussian mixtures), as typicalities (possibilistic C-means) or as membership degrees (the fuzzy methods).
 
-![Famílias de algoritmos](guide/figures/fig08_algorithm_families.png)
+![Families of algorithms](guide/figures/fig08_algorithm_families.png)
 
-*Figura 8. Este guia trata do K-means e de três métodos fuzzy.*
+*Figure 8. This guide covers K-means and three fuzzy methods.*
 
-### 2.5 Etapa 5: validar o resultado
+### 2.5 Step 5: validate the result
 
-A aula pede grupos não vazios, protótipos que representem seus grupos, um número sensato de grupos e medidas internas de qualidade, calculadas só com os dados (a silhueta e o índice de Davies-Bouldin são dois exemplos). Quando as classes verdadeiras são conhecidas, como em dados de referência, os grupos também podem ser comparados com elas. Usamos duas dessas medidas, ambas calculadas pelo Clustering-py: o Adjusted Rand Index (ARI), que compara grupos rígidos com as classes, e o índice de Rand fuzzy (FR), que compara graus de pertinência com as classes. A seção 8.1 explica as duas, com um exemplo à mão.
+The lecture asks for non-empty groups, prototypes that represent their groups, a sensible number of groups and internal quality measures, computed only from the data (the silhouette and the Davies-Bouldin index are two examples). When the true classes are known, as in benchmark data, the groups can also be compared with them. We use two of these measures, both computed by Clustering-py: the Adjusted Rand Index (ARI), which compares hard groups with the classes, and the fuzzy Rand index (FR), which compares membership degrees with the classes. Section 8.1 explains both, with an example by hand.
 
-### 2.6 Etapa 6: interpretar
+### 2.6 Step 6: interpret
 
-O analista lê tabelas e gráficos, usa sua experiência e confere as conclusões com outras evidências. Os graus de pertinência ajudam aqui porque mostram quais objetos são ambíguos, e as pertinências por variável do MFCM mostram quais variáveis mantêm cada grupo unido (partes 7 e 9).
+The analyst reads tables and plots, uses their experience and checks the conclusions against other evidence. Membership degrees help here because they show which objects are ambiguous, and the per-variable memberships of MFCM show which variables hold each group together (parts 7 and 9).
 
 ---
 
-## 3. Agrupamento rígido: K-means
+## 3. Hard clustering: K-means
 
-O K-means é o método rígido mais conhecido. Ele se apoia numa ideia só: cada objeto vai para o protótipo mais próximo.
+K-means is the best-known hard method. It rests on a single idea: each object goes to the nearest prototype.
 
-### 3.1 Notação
+### 3.1 Notation
 
-Como na aula, $\Omega=\lbrace 1,\dots,n\rbrace$ é o conjunto de objetos, $P=\lbrace C_1,\dots,C_k\rbrace$ é uma partição em $k$ grupos, $\mathbf{x}_j$ é um objeto descrito por $p$ variáveis, $\mathbf{y}_i$ é o protótipo do grupo $C_i$ e $d(\mathbf{x}_j,\mathbf{y}_i)$ é a distância ao quadrado (K1).
+As in the lecture, $\Omega=\lbrace 1,\dots,n\rbrace$ is the set of objects, $P=\lbrace C_1,\dots,C_k\rbrace$ is a partition into $k$ groups, $\mathbf{x}_j$ is an object described by $p$ variables, $\mathbf{y}_i$ is the prototype of group $C_i$ and $d(\mathbf{x}_j,\mathbf{y}_i)$ is the squared distance (K1).
 
-### 3.2 O critério
+### 3.2 The criterion
 
-O K-means procura a partição e os protótipos com a menor soma das distâncias ao quadrado entre cada objeto e o seu protótipo:
+K-means looks for the partition and the prototypes with the smallest sum of squared distances between each object and its prototype:
 
 ```math
 J=\sum_{i=1}^{k}\sum_{j\in C_i} d(\mathbf{x}_j,\mathbf{y}_i) \qquad \text{(K4)}
 ```
 
-Um $J$ pequeno significa grupos compactos.
+A small $J$ means compact groups.
 
-### 3.3 Dois passos: alocar e depois atualizar
+### 3.3 Two steps: assign, then update
 
-Primeiro, cada objeto entra no grupo do protótipo mais próximo:
+First, each object joins the group of the nearest prototype:
 
 ```math
 i^{\ast}=\underset{i=1,\dots,k}{\arg\min}\; d(\mathbf{x}_j,\mathbf{y}_i) \qquad \text{(K2)}
 ```
 
-Depois, cada protótipo vai para o centroide, a média, do seu grupo:
+Then each prototype moves to the centroid, the mean, of its group:
 
 ```math
 \mathbf{y}_i=\frac{1}{\lvert C_i\rvert}\sum_{j\in C_i}\mathbf{x}_j \qquad \text{(K3)}
 ```
 
-Para calcular um centroide à mão, tire a média de cada variável separadamente. Para o grupo $\lbrace A,B,C\rbrace$ com $A=(1,2)$, $B=(2,1)$ e $C=(3,3)$:
+To compute a centroid by hand, take the mean of each variable separately. For the group $\lbrace A,B,C\rbrace$ with $A=(1,2)$, $B=(2,1)$ and $C=(3,3)$:
 
 ```math
 \mathbf{y}=\left(\frac{1+2+3}{3},\;\frac{2+1+3}{3}\right)=(2,\,2)
 ```
 
-Por que a média? De todos os pontos, a média é o que tem a menor soma de distâncias ao quadrado até os membros do grupo. Você confere com os números 1, 2 e 6, cuja média é 3. A soma das distâncias ao quadrado até 3 é $4+1+9=14$; até 2 é $1+0+16=17$, e até 4 é $9+4+4=17$.
+Why the mean? Of all points, the mean is the one with the smallest sum of squared distances to the members of the group. You can check it with the numbers 1, 2 and 6, whose mean is 3. The sum of squared distances to 3 is $4+1+9=14$; to 2 it is $1+0+16=17$, and to 4 it is $9+4+4=17$.
 
 <details>
-<summary>A prova em uma linha</summary>
+<summary>The proof in one line</summary>
 
-A soma $S(y)=\sum_{j}(x_j-y)^2$ é uma parábola em $y$. Sua derivada, $S'(y)=-2\sum_j(x_j-y)$, é zero quando $\sum_j x_j = n\,y$, ou seja, quando $y$ é a média. Com várias variáveis, o mesmo argumento vale para cada variável separadamente.
+The sum $S(y)=\sum_{j}(x_j-y)^2$ is a parabola in $y$. Its derivative, $S'(y)=-2\sum_j(x_j-y)$, is zero when $\sum_j x_j = n\,y$, that is, when $y$ is the mean. With several variables, the same argument holds for each variable separately.
 
 </details>
 
-### 3.4 O algoritmo e quando ele para
+### 3.4 The algorithm and when it stops
 
-A aula escreve o algoritmo assim:
+The lecture writes the algorithm like this:
 
-1. Escolha $k$ e o número máximo de iterações $T$. Sorteie $k$ objetos como primeiros protótipos. Faça $t\leftarrow 0$.
-2. Enquanto o critério de parada não for atingido:
-    1. ponha cada objeto no grupo do protótipo mais próximo (K2);
-    2. recalcule os protótipos (K3);
-    3. calcule $J(t+1)$ (K4) e faça $t\leftarrow t+1$.
+1. Choose $k$ and the maximum number of iterations $T$. Draw $k$ objects at random as the first prototypes. Set $t\leftarrow 0$.
+2. While the stopping criterion is not met:
+    1. put each object in the group of the nearest prototype (K2);
+    2. recompute the prototypes (K3);
+    3. compute $J(t+1)$ (K4) and set $t\leftarrow t+1$.
 
-A regra de parada usual é "nenhum objeto mudou de grupo", porque então os protótipos e $J$ também param de mudar. Duas outras regras são comuns: parar quando $J$ diminui menos que uma pequena tolerância $\varepsilon$, ou parar depois de $T$ iterações, como limite de segurança. O `methods/KMeans.py` para quando os protótipos não se movem mais, o que equivale à primeira regra.
+The usual stopping rule is "no object changed group", because then the prototypes and $J$ also stop changing. Two other rules are common: stop when $J$ decreases by less than a small tolerance $\varepsilon$, or stop after $T$ iterations, as a safety limit. `methods/KMeans.py` stops when the prototypes no longer move, which is equivalent to the first rule.
 
-O laço sempre termina. O passo de alocação não pode aumentar $J$, já que cada objeto vai para um protótipo mais próximo ou fica onde está. O passo de atualização também não, já que a média é o melhor protótipo possível. $J$ nunca sobe, não pode ficar abaixo de zero, e o número de partições possíveis é finito.
+The loop always ends. The assignment step cannot increase $J$, since each object goes to a closer prototype or stays where it is. Neither can the update step, since the mean is the best possible prototype. $J$ never goes up, it cannot go below zero, and the number of possible partitions is finite.
 
-### 3.5 Um exemplo completo à mão
+### 3.5 A complete example by hand
 
-Sete clientes são descritos por visitas por mês e gasto em centenas. As duas variáveis vão de 1 a 7, então não é preciso normalizar.
+Seven customers are described by visits per month and spending in hundreds. Both variables go from 1 to 7, so there is no need to normalize.
 
-| Cliente | Visitas por mês ($x_{j1}$) | Gasto, centenas ($x_{j2}$) |
+| Customer | Visits per month ($x_{j1}$) | Spending, hundreds ($x_{j2}$) |
 | --- | --- | --- |
 | A | 1 | 2 |
 | B | 2 | 1 |
@@ -639,11 +648,11 @@ Sete clientes são descritos por visitas por mês e gasto em centenas. As duas v
 | F | 7 | 5 |
 | G | 7 | 6 |
 
-Procuramos $k=2$ grupos e começamos, de propósito, com uma escolha ruim: os clientes A e C, ambos no canto de baixo, então $\mathbf{y}_1=(1,2)$ e $\mathbf{y}_2=(3,3)$. Antes de continuar, tente adivinhar onde os dois protótipos vão terminar.
+We look for $k=2$ groups and start, on purpose, with a bad choice: customers A and C, both in the lower corner, so $\mathbf{y}_1=(1,2)$ and $\mathbf{y}_2=(3,3)$. Before going on, try to guess where the two prototypes will end up.
 
-**Iteração 1.** Calculamos as distâncias ao quadrado até $(1,2)$ e $(3,3)$. Para D elas são $(4-1)^2+(4-2)^2=13$ e $(4-3)^2+(4-3)^2=2$, então D vai para o grupo 2.
+**Iteration 1.** We compute the squared distances to $(1,2)$ and $(3,3)$. For D they are $(4-1)^2+(4-2)^2=13$ and $(4-3)^2+(4-3)^2=2$, so D goes to group 2.
 
-| Cliente | $d(\mathbf{x}_j,\mathbf{y}_1)$ | $d(\mathbf{x}_j,\mathbf{y}_2)$ | grupo |
+| Customer | $d(\mathbf{x}_j,\mathbf{y}_1)$ | $d(\mathbf{x}_j,\mathbf{y}_2)$ | group |
 | --- | --- | --- | --- |
 | A | 0 | 5 | 1 |
 | B | 2 | 5 | 1 |
@@ -653,162 +662,162 @@ Procuramos $k=2$ grupos e começamos, de propósito, com uma escolha ruim: os cl
 | F | 45 | 20 | 2 |
 | G | 52 | 25 | 2 |
 
-Os novos protótipos são as médias dos dois grupos:
+The new prototypes are the means of the two groups:
 
 ```math
 \mathbf{y}_1=\left(\tfrac{1+2}{2},\tfrac{2+1}{2}\right)=(1.5,\,1.5),\qquad
 \mathbf{y}_2=\left(\tfrac{3+4+6+7+7}{5},\tfrac{3+4+5+5+6}{5}\right)=(5.4,\,4.6)
 ```
 
-Com esses protótipos, A e B contribuem com $0.5+0.5$ para $J$, e C, D, E, F e G contribuem com $8.32+2.32+0.52+2.72+4.52$, então $J(1)=19.40$.
+With these prototypes, A and B contribute $0.5+0.5$ to $J$, and C, D, E, F and G contribute $8.32+2.32+0.52+2.72+4.52$, so $J(1)=19.40$.
 
-**Iteração 2.** Agora C está mais perto do primeiro protótipo ($4.50$ contra $8.32$), então muda de grupo.
+**Iteration 2.** Now C is closer to the first prototype ($4.50$ against $8.32$), so it changes group.
 
-| Cliente | $d(\mathbf{x}_j,\mathbf{y}_1)$ | $d(\mathbf{x}_j,\mathbf{y}_2)$ | grupo |
+| Customer | $d(\mathbf{x}_j,\mathbf{y}_1)$ | $d(\mathbf{x}_j,\mathbf{y}_2)$ | group |
 | --- | --- | --- | --- |
 | A | 0.50 | 26.12 | 1 |
 | B | 0.50 | 24.52 | 1 |
-| C | 4.50 | 8.32 | 1 (mudou) |
+| C | 4.50 | 8.32 | 1 (changed) |
 | D | 12.50 | 2.32 | 2 |
 | E | 32.50 | 0.52 | 2 |
 | F | 42.50 | 2.72 | 2 |
 | G | 50.50 | 4.52 | 2 |
 
-Os protótipos passam a ser $(2,2)$, a média de A, B e C, e $(6,5)$, a média de D, E, F e G. Então $J(2)=(1+1+2)+(5+0+1+2)=12.00$.
+The prototypes become $(2,2)$, the mean of A, B and C, and $(6,5)$, the mean of D, E, F and G. So $J(2)=(1+1+2)+(5+0+1+2)=12.00$.
 
-**Iteração 3.** As distâncias até $(2,2)$ e $(6,5)$ são 1 e 34 para A, 1 e 32 para B, 2 e 13 para C, 8 e 5 para D, 25 e 0 para E, 34 e 1 para F, 41 e 2 para G. Ninguém muda de grupo, então os protótipos e $J=12.00$ ficam iguais, e o algoritmo para.
+**Iteration 3.** The distances to $(2,2)$ and $(6,5)$ are 1 and 34 for A, 1 and 32 for B, 2 and 13 for C, 8 and 5 for D, 25 and 0 for E, 34 and 1 for F, 41 and 2 for G. Nobody changes group, so the prototypes and $J=12.00$ stay the same, and the algorithm stops.
 
-![K-means à mão, animado](guide/figures/anim_kmeans_toy.gif)
+![K-means by hand, animated](guide/figures/anim_kmeans_toy.gif)
 
-*Figura 9. As mesmas três iterações em animação: alocar e depois mover os protótipos para as médias.*
+*Figure 9. The same three iterations as an animation: assign, then move the prototypes to the means.*
 
-![K-means à mão](guide/figures/fig09_kmeans_toy_iterations.png)
+![K-means by hand](guide/figures/fig09_kmeans_toy_iterations.png)
 
-*Figura 10. As três iterações lado a lado. Os X vazados são os protótipos usados na alocação, os X cheios são os atualizados, e a linha cinza é a fronteira entre os dois protótipos.*
+*Figure 10. The three iterations side by side. The hollow X marks are the prototypes used in the assignment, the filled X marks are the updated ones, and the gray line is the boundary between the two prototypes.*
 
 > [!TIP]
-> **Experimente** na [ferramenta 2, K-means passo a passo](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans). Escolha os dois clientes iniciais, avance alocação e atualização com o botão e acompanhe a tabela de distâncias. Arraste um cliente e veja a partição inteira se refazer.
+> **Try it** in [tool 2, K-means step by step](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans). Choose the two starting customers, step through assignment and update with the button and follow the table of distances. Drag a customer and watch the whole partition rebuild itself.
 
-### 3.6 Um exemplo maior e três cuidados práticos
+### 3.6 A larger example and three practical precautions
 
-A Figura 11 repete o procedimento em 90 pontos, como nos slides da aula. O início é ruim de novo, com dois protótipos na mesma nuvem. Depois de algumas rodadas, cada protótipo se instala na sua nuvem: $J$ passa por 471.1, 423.0, 416.6, 369.1, 120.6 e 109.3, e a sétima iteração não muda nada.
+Figure 11 repeats the procedure on 90 points, as in the lecture slides. The start is bad again, with two prototypes in the same cloud. After a few rounds, each prototype settles in its own cloud: $J$ goes through 471.1, 423.0, 416.6, 369.1, 120.6 and 109.3, and the seventh iteration changes nothing.
 
-![K-means passo a passo](guide/figures/fig10_kmeans_blobs_steps.png)
+![K-means step by step](guide/figures/fig10_kmeans_blobs_steps.png)
 
-*Figura 11. Alocar, atualizar, repetir. Cada painel mostra a alocação feita com os protótipos vazados e os protótipos atualizados, cheios.*
+*Figure 11. Assign, update, repeat. Each panel shows the assignment made with the hollow prototypes and the updated, filled prototypes.*
 
-O ponto de partida importa. O K-means só desce, então pode parar num mínimo local. Na Figura 12, outro início termina com $J=420.4$ em vez de 109.3: um protótipo cobre duas nuvens enquanto outro vigia um único ponto afastado. O remédio usual é rodar muitos inícios aleatórios e ficar com o de menor $J$, que é o que os experimentos do Clustering-py fazem.
+The starting point matters. K-means only goes downhill, so it can stop in a local minimum. In Figure 12, another start ends with $J=420.4$ instead of 109.3: one prototype covers two clouds while another one watches over a single distant point. The usual remedy is to run many random starts and keep the one with the lowest $J$, which is what the Clustering-py experiments do.
 
-![Mínimos locais](guide/figures/fig11_kmeans_local_minima.png)
+![Local minima](guide/figures/fig11_kmeans_local_minima.png)
 
-*Figura 12. Mesmos dados, dois inícios, dois resultados diferentes.*
+*Figure 12. Same data, two starts, two different results.*
 
-O número de grupos precisa ser escolhido. $J$ sempre diminui quando $k$ cresce (com um grupo por objeto ele é zero), então o menor $J$ não indica $k$. Em vez disso, procuramos o "cotovelo", onde um grupo a mais deixa de compensar. Na Figura 13 o melhor $J$ é 903.8, 429.4, 109.3, 92.8 e 79.5 para $k$ de 1 a 5, e a dobra em $k=3$ corresponde às três nuvens.
+The number of groups has to be chosen. $J$ always decreases as $k$ grows (with one group per object it is zero), so the smallest $J$ does not indicate $k$. Instead, we look for the "elbow", where one more group stops paying off. In Figure 13 the best $J$ is 903.8, 429.4, 109.3, 92.8 and 79.5 for $k$ from 1 to 5, and the bend at $k=3$ matches the three clouds.
 
-![Cotovelo](guide/figures/fig12_kmeans_elbow.png)
+![Elbow](guide/figures/fig12_kmeans_elbow.png)
 
-*Figura 13. O cotovelo em três grupos.*
+*Figure 13. The elbow at three groups.*
 
-Por fim, normalize as variáveis antes, como mostrou a seção 2.2.
+Finally, normalize the variables first, as section 2.2 showed.
 
-### 3.7 Onde o agrupamento rígido falha
+### 3.7 Where hard clustering fails
 
-Olhe de novo os grupos finais dos sete clientes (Figura 14). C e D estão a apenas $\sqrt{2}=1.41$ de distância, mas o K-means põe C no grupo 1 e D no grupo 2, cada um com certeza total. As distâncias ao quadrado de D até os dois protótipos são 8 e 5, não muito diferentes, mas o K-means trata D exatamente como E, um cliente que está em cima do protótipo. A resposta esconde o quanto um cliente é típico e o quanto ele está perto do outro grupo.
+Look again at the final groups of the seven customers (Figure 14). C and D are only $\sqrt{2}=1.41$ apart, but K-means puts C in group 1 and D in group 2, each with full certainty. The squared distances from D to the two prototypes are 8 and 5, not very different, yet K-means treats D exactly like E, a customer sitting on the prototype. The answer hides how typical a customer is and how close it is to the other group.
 
-Um passo pequeno de D através da fronteira trocaria seu rótulo de "grupo 2" para "grupo 1". Dados reais estão cheios desses casos de fronteira: espécies que se sobrepõem, pacientes entre dois diagnósticos, clientes entre dois segmentos. Precisamos de um grau.
+A small step of D across the boundary would switch its label from "group 2" to "group 1". Real data are full of these boundary cases: overlapping species, patients between two diagnoses, customers between two segments. We need a degree.
 
-![O problema da fronteira rígida](guide/figures/fig13_hard_boundary_problem.png)
+![The problem of the hard boundary](guide/figures/fig13_hard_boundary_problem.png)
 
-*Figura 14. À esquerda: os vizinhos C e D terminam em grupos diferentes. À direita: quando um objeto anda pela reta entre os protótipos, sua pertinência rígida salta de 1 para 0, enquanto uma pertinência fuzzy (parte 4) muda aos poucos.*
+*Figure 14. Left: the neighbors C and D end up in different groups. Right: when an object walks along the line between the prototypes, its hard membership jumps from 1 to 0, while a fuzzy membership (part 4) changes gradually.*
 
-![Um ponto andando entre dois grupos](guide/figures/anim_moving_point.gif)
+![A point walking between two groups](guide/figures/anim_moving_point.gif)
 
-*Figura 15. Um ponto viaja de um protótipo ao outro. O K-means troca de grupo na fronteira; a pertinência fuzzy desliza.*
+*Figure 15. A point travels from one prototype to the other. K-means switches group at the boundary; the fuzzy membership slides.*
 
 ---
 
-## 4. A ponte entre o rígido e o fuzzy
+## 4. The bridge from hard to fuzzy
 
-Agora transformamos o K-means em agrupamento fuzzy em seis passos pequenos, uma mudança por vez.
+We now turn K-means into fuzzy clustering in six small steps, one change at a time.
 
-### 4.1 Escrever o K-means com uma tabela de pertinências
+### 4.1 Writing K-means with a membership table
 
-Registre os grupos finais do K-means da seção 3.5 numa tabela: $u_{ij}=1$ se o cliente $j$ está no grupo $i$, e 0 caso contrário.
+Record the final K-means groups of section 3.5 in a table: $u_{ij}=1$ if customer $j$ is in group $i$, and 0 otherwise.
 
-| Cliente | A | B | C | D | E | F | G |
+| Customer | A | B | C | D | E | F | G |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| $u_{1j}$ (grupo 1) | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
-| $u_{2j}$ (grupo 2) | 0 | 0 | 0 | 1 | 1 | 1 | 1 |
+| $u_{1j}$ (group 1) | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
+| $u_{2j}$ (group 2) | 0 | 0 | 0 | 1 | 1 | 1 | 1 |
 
-Cada entrada é 0 ou 1, e cada coluna soma 1, já que cada cliente está em exatamente um grupo. Com essa tabela escrevemos o critério e o centroide do K-means sem os conjuntos $C_i$:
+Each entry is 0 or 1, and each column adds up to 1, since each customer is in exactly one group. With this table we write the criterion and the centroid of K-means without the sets $C_i$:
 
 ```math
 J=\sum_{i=1}^{k}\sum_{j=1}^{n} u_{ij}\, d(\mathbf{x}_j,\mathbf{y}_i),\qquad
 \mathbf{y}_i=\frac{\sum_{j=1}^{n} u_{ij}\,\mathbf{x}_j}{\sum_{j=1}^{n} u_{ij}}
 ```
 
-Os zeros desligam os clientes do outro grupo. Para o grupo 1:
+The zeros switch off the customers of the other group. For group 1:
 
 ```math
 \mathbf{y}_1=\frac{1\cdot\mathbf{x}_A+1\cdot\mathbf{x}_B+1\cdot\mathbf{x}_C+0\cdot\mathbf{x}_D+0\cdot\mathbf{x}_E+0\cdot\mathbf{x}_F+0\cdot\mathbf{x}_G}{1+1+1+0+0+0+0}=\frac{(1,2)+(2,1)+(3,3)}{3}=(2,\,2)
 ```
 
-que é o centroide que já tínhamos.
+which is the centroid we already had.
 
-### 4.2 Permitir graus
+### 4.2 Allowing degrees
 
-Agora deixe $u_{ij}$ assumir qualquer valor entre 0 e 1, e mantenha a regra de que as pertinências de cada cliente somam 1. O cliente continua com "100% de pertinência", mas pode dividi-la, por exemplo 0.4 no grupo 1 e 0.6 no grupo 2.
+Now let $u_{ij}$ take any value between 0 and 1, and keep the rule that the memberships of each customer add up to 1. The customer still has "100% membership", but it can split it, for example 0.4 in group 1 and 0.6 in group 2.
 
-### 4.3 Por que precisamos de um expoente $m$
+### 4.3 Why we need an exponent $m$
 
-Se mantivermos $J$ exatamente como está, as melhores pertinências continuam sendo 0 ou 1. Tome um objeto e dois protótipos, com distâncias ao quadrado $d_1=1$ e $d_2=4$, e chame de $u_1$ a pertinência ao grupo 1, de modo que $u_2=1-u_1$.
+If we keep $J$ exactly as it is, the best memberships are still 0 or 1. Take one object and two prototypes, with squared distances $d_1=1$ and $d_2=4$, and call $u_1$ the membership in group 1, so that $u_2=1-u_1$.
 
 | $u_1$ | 0 | 0.2 | 0.4 | 0.6 | 0.8 | 1 |
 | --- | --- | --- | --- | --- | --- | --- |
-| $J=u_1\cdot 1+u_2\cdot 4$ | 4.000 | 3.400 | 2.800 | 2.200 | 1.600 | 1.000 (menor) |
-| $J=u_1^2\cdot 1+u_2^2\cdot 4$ | 4.000 | 2.600 | 1.600 | 1.000 | 0.800 (menor) | 1.000 |
+| $J=u_1\cdot 1+u_2\cdot 4$ | 4.000 | 3.400 | 2.800 | 2.200 | 1.600 | 1.000 (smallest) |
+| $J=u_1^2\cdot 1+u_2^2\cdot 4$ | 4.000 | 2.600 | 1.600 | 1.000 | 0.800 (smallest) | 1.000 |
 
-Na primeira linha, cada pedaço de pertinência levado para o protótipo mais próximo baixa $J$ na mesma quantidade, então o mais barato é levar tudo: $u_1=1$, uma resposta rígida de novo. Na segunda linha as pertinências estão ao quadrado. Pertinências grandes ficam caras e as pequenas ficam quase de graça (0.2 ao quadrado é só 0.04), então o mais barato é dividir: $u_1=0.8$ com $J=0.8$, que ganha do 1.0 da resposta rígida.
+In the first row, each piece of membership moved to the nearest prototype lowers $J$ by the same amount, so the cheapest option is to move all of it: $u_1=1$, a hard answer again. In the second row the memberships are squared. Large memberships become expensive and small ones become almost free (0.2 squared is only 0.04), so the cheapest option is to split: $u_1=0.8$ with $J=0.8$, which beats the 1.0 of the hard answer.
 
-O agrupamento fuzzy, portanto, minimiza
+Fuzzy clustering therefore minimizes
 
 ```math
 J_m=\sum_{i=1}^{k}\sum_{j=1}^{n} u_{ij}^{\,m}\, d(\mathbf{x}_j,\mathbf{y}_i)
-\quad\text{com}\quad \sum_{i=1}^{k}u_{ij}=1,\;\; 0\le u_{ij}\le 1 \qquad \text{(F1)}
+\quad\text{with}\quad \sum_{i=1}^{k}u_{ij}=1,\;\; 0\le u_{ij}\le 1 \qquad \text{(F1)}
 ```
 
-em que $m>1$ é chamado de fuzzificador.
+where $m>1$ is called the fuzzifier.
 
-![Por que m](guide/figures/fig14_why_m.png)
+![Why m](guide/figures/fig14_why_m.png)
 
-*Figura 16. O custo do objeto para cada valor da sua pertinência ao grupo 1. O ponto em cada curva marca a pertinência mais barata.*
+*Figure 16. The cost of the object for each value of its membership in group 1. The dot on each curve marks the cheapest membership.*
 
-### 4.4 A fórmula da pertinência
+### 4.4 The membership formula
 
-Minimizar (F1) nas pertinências, com a regra de que elas somam 1, dá
+Minimizing (F1) over the memberships, with the rule that they add up to 1, gives
 
 ```math
 u_{ij}=\left[\sum_{l=1}^{k}\left(\frac{d(\mathbf{x}_j,\mathbf{y}_i)}{d(\mathbf{x}_j,\mathbf{y}_l)}\right)^{\frac{1}{m-1}}\right]^{-1} \qquad \text{(F2)}
 ```
 
-Em palavras: quanto mais perto o objeto $j$ está do protótipo $i$, comparado aos outros protótipos, maior é $u_{ij}$. As pertinências são relativas, porque comparam distâncias entre si.
+In words: the closer object $j$ is to prototype $i$, compared with the other prototypes, the larger $u_{ij}$ is. Memberships are relative, because they compare distances with each other.
 
-Com $m=2$ o expoente é 1, e a fórmula vira uma divisão proporcional ao inverso das distâncias:
+With $m=2$ the exponent is 1, and the formula becomes a split proportional to the inverse of the distances:
 
 ```math
 u_{ij}=\frac{1/d(\mathbf{x}_j,\mathbf{y}_i)}{\sum_{l=1}^{k} 1/d(\mathbf{x}_j,\mathbf{y}_l)},
-\qquad\text{e com dois grupos}\qquad
+\qquad\text{and with two groups}\qquad
 u_{1j}=\frac{d(\mathbf{x}_j,\mathbf{y}_2)}{d(\mathbf{x}_j,\mathbf{y}_1)+d(\mathbf{x}_j,\mathbf{y}_2)}
 ```
 
-Com dois grupos, a pertinência ao grupo 1 é a distância até o outro grupo dividida pela soma das duas distâncias. Duas conferências: o objeto acima recebe $u_1=4/(1+4)=0.8$, o mínimo da tabela; o cliente D, com distâncias 8 e 5 aos protótipos finais do K-means, recebe $u_{1D}=5/13=0.385$ e $u_{2D}=8/13=0.615$, ou seja, está "uns 60/40 no grupo 2" em vez de "100% no grupo 2".
+With two groups, the membership in group 1 is the distance to the other group divided by the sum of the two distances. Two checks: the object above gets $u_1=4/(1+4)=0.8$, the minimum of the table; customer D, with distances 8 and 5 to the final K-means prototypes, gets $u_{1D}=5/13=0.385$ and $u_{2D}=8/13=0.615$, that is, it is "about 60/40 in group 2" instead of "100% in group 2".
 
-Se um objeto está exatamente em cima de um protótipo ($d=0$), ele pertence a esse grupo com grau 1 e aos outros com grau 0. O código evita a divisão por zero somando um número minúsculo às distâncias (parte 10).
+If an object sits exactly on a prototype ($d=0$), it belongs to that group with degree 1 and to the others with degree 0. The code avoids the division by zero by adding a tiny number to the distances (part 10).
 
 <details>
-<summary>De onde vêm (F2) e (F3)</summary>
+<summary>Where (F2) and (F3) come from</summary>
 
-Para um objeto $j$, acrescente a restrição com um multiplicador de Lagrange $\lambda_j$:
+For one object $j$, add the constraint with a Lagrange multiplier $\lambda_j$:
 
 ```math
 L=\sum_{i} u_{ij}^{m} d_{ij}-\lambda_j\left(\sum_i u_{ij}-1\right),\qquad
@@ -816,92 +825,92 @@ L=\sum_{i} u_{ij}^{m} d_{ij}-\lambda_j\left(\sum_i u_{ij}-1\right),\qquad
 \;\Rightarrow\; u_{ij}=\left(\frac{\lambda_j}{m\,d_{ij}}\right)^{\frac{1}{m-1}}
 ```
 
-A regra $\sum_l u_{lj}=1$ dá $(\lambda_j/m)^{1/(m-1)}=1/\sum_l d_{lj}^{-1/(m-1)}$, e a divisão dá (F2). Para os protótipos, igualar $\partial J_m/\partial \mathbf{y}_i=-2\sum_j u_{ij}^m(\mathbf{x}_j-\mathbf{y}_i)$ a zero dá (F3).
+The rule $\sum_l u_{lj}=1$ gives $(\lambda_j/m)^{1/(m-1)}=1/\sum_l d_{lj}^{-1/(m-1)}$, and the division gives (F2). For the prototypes, setting $\partial J_m/\partial \mathbf{y}_i=-2\sum_j u_{ij}^m(\mathbf{x}_j-\mathbf{y}_i)$ to zero gives (F3).
 
 </details>
 
-### 4.5 O centroide vira uma média ponderada
+### 4.5 The centroid becomes a weighted mean
 
-Igualar a zero a derivada de (F1) em relação a $\mathbf{y}_i$ dá
+Setting to zero the derivative of (F1) with respect to $\mathbf{y}_i$ gives
 
 ```math
 \mathbf{y}_i=\frac{\sum_{j=1}^{n} u_{ij}^{\,m}\,\mathbf{x}_j}{\sum_{j=1}^{n} u_{ij}^{\,m}} \qquad \text{(F3)}
 ```
 
-Todo objeto puxa todo protótipo, com peso $u_{ij}^m$, e a média do K-means é o caso especial em que os pesos são 0 ou 1. Com $m=2$, um objeto com pertinência 0.9 puxa com peso 0.81, enquanto um objeto ambíguo com pertinência 0.5 puxa com peso 0.25. Objetos ambíguos movem menos os protótipos.
+Every object pulls every prototype, with weight $u_{ij}^m$, and the K-means mean is the special case in which the weights are 0 or 1. With $m=2$, an object with membership 0.9 pulls with weight 0.81, while an ambiguous object with membership 0.5 pulls with weight 0.25. Ambiguous objects move the prototypes less.
 
-### 4.6 O que $m$ faz
+### 4.6 What $m$ does
 
-| $m$ | 1 | 1.5 | 2 | 3 | 5 | muito grande |
+| $m$ | 1 | 1.5 | 2 | 3 | 5 | very large |
 | --- | --- | --- | --- | --- | --- | --- |
-| melhor $u_1$ do objeto ($d_1=1$, $d_2=4$) | 1.00 | 0.94 | 0.80 | 0.67 | 0.59 | 0.50 |
+| best $u_1$ of the object ($d_1=1$, $d_2=4$) | 1.00 | 0.94 | 0.80 | 0.67 | 0.59 | 0.50 |
 
-Quando $m$ se aproxima de 1, as pertinências viram 0 ou 1, como no K-means. Quando $m$ cresce, todo objeto se aproxima de $1/k$ em todos os grupos. $m=2$ é o valor padrão usual e o usado neste guia (`parM=2` no código).
+When $m$ approaches 1, the memberships become 0 or 1, as in K-means. When $m$ grows, every object approaches $1/k$ in every group. $m=2$ is the usual default and the one used in this guide (`parM=2` in the code).
 
-![Efeito de m](guide/figures/fig15_m_effect.png)
+![Effect of m](guide/figures/fig15_m_effect.png)
 
-*Figura 17. Pertinência ao grupo 1 de um objeto que anda por uma reta que passa pelos dois protótipos, para vários valores de $m$.*
+*Figure 17. Membership in group 1 of an object that walks along a line through the two prototypes, for several values of $m$.*
 
-![m variando](guide/figures/anim_m_effect.gif)
+![m changing](guide/figures/anim_m_effect.gif)
 
-*Figura 18. O mapa de pertinência de dois grupos enquanto $m$ vai de 1.1 a 5 e volta. Perto de $m=1$ o mapa tem quase só duas cores chapadas; com $m$ grande ele desbota para o cinza (0.5).*
+*Figure 18. The membership map of two groups while $m$ goes from 1.1 to 5 and back. Near $m=1$ the map has almost only two flat colors; with a large $m$ it fades to gray (0.5).*
 
 > [!TIP]
-> **Experimente** na [ferramenta 3, do rígido ao fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy). Arraste o cliente novo (o losango) e os protótipos, mude $m$ e compare a barra do K-means com a do fuzzy. A ferramenta mostra $d_1$, $d_2$ e a conta de $u_1$ com os números do momento.
+> **Try it** in [tool 3, from hard to fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy). Drag the new customer (the diamond) and the prototypes, change $m$ and compare the K-means bar with the fuzzy one. The tool shows $d_1$, $d_2$ and the computation of $u_1$ with the current numbers.
 
-### 4.7 K-means e FCM lado a lado
+### 4.7 K-means and FCM side by side
 
 | | K-means | Fuzzy C-Means |
 | --- | --- | --- |
-| pertinência | 0 ou 1 | entre 0 e 1 |
-| regra | um grupo por objeto | as pertinências de cada objeto somam 1 |
-| critério | $\sum_i\sum_j u_{ij}\,d_{ij}$ (K4) | $\sum_i\sum_j u_{ij}^m\,d_{ij}$ (F1) |
-| atualização das pertinências | protótipo mais próximo (K2) | distâncias relativas (F2) |
-| atualização dos protótipos | média dos membros (K3) | média ponderada com pesos $u_{ij}^m$ (F3) |
-| para quando | nenhum objeto muda de grupo | $\lvert J(t)-J(t-1)\rvert<\varepsilon$ ou $t=T$ |
-| resposta para D | grupo 2 | 0.53 no grupo 1, 0.47 no grupo 2 |
+| membership | 0 or 1 | between 0 and 1 |
+| rule | one group per object | the memberships of each object add up to 1 |
+| criterion | $\sum_i\sum_j u_{ij}\,d_{ij}$ (K4) | $\sum_i\sum_j u_{ij}^m\,d_{ij}$ (F1) |
+| membership update | nearest prototype (K2) | relative distances (F2) |
+| prototype update | mean of the members (K3) | weighted mean with weights $u_{ij}^m$ (F3) |
+| stops when | no object changes group | $\lvert J(t)-J(t-1)\rvert<\varepsilon$ or $t=T$ |
+| answer for D | group 2 | 0.53 in group 1, 0.47 in group 2 |
 
 ---
 
 ## 5. Fuzzy C-Means (FCM)
 
-O FCM (Dunn, 1973; Bezdek, 1981) é exatamente o que a ponte produziu. O "C" faz o papel do "K" do K-means: o número de grupos.
+FCM (Dunn, 1973; Bezdek, 1981) is exactly what the bridge produced. The "C" plays the role of the "K" in K-means: the number of groups.
 
-### 5.1 O algoritmo
+### 5.1 The algorithm
 
-1. Escolha $k$, $m>1$, a tolerância $\varepsilon$ e o limite $T$. Sorteie $k$ objetos como primeiros protótipos.
-2. Repita, para $t=1,2,\dots$:
-    1. calcule as distâncias ao quadrado $d_{ij}$ (K1);
-    2. atualize as pertinências $u_{ij}$ (F2);
-    3. atualize os protótipos $\mathbf{y}_i$ (F3);
-    4. calcule $J(t)$ (F1);
-3. até que
+1. Choose $k$, $m>1$, the tolerance $\varepsilon$ and the limit $T$. Draw $k$ objects at random as the first prototypes.
+2. Repeat, for $t=1,2,\dots$:
+    1. compute the squared distances $d_{ij}$ (K1);
+    2. update the memberships $u_{ij}$ (F2);
+    3. update the prototypes $\mathbf{y}_i$ (F3);
+    4. compute $J(t)$ (F1);
+3. until
 
 ```math
-\lvert J(t)-J(t-1)\rvert<\varepsilon\quad\text{ou}\quad t=T \qquad \text{(F4)}
+\lvert J(t)-J(t-1)\rvert<\varepsilon\quad\text{or}\quad t=T \qquad \text{(F4)}
 ```
 
-O `methods/FCM.py` usa $\varepsilon=0.0001$ e $T=100$, e recebe $m$ no argumento `parM`. Outra regra de parada comum observa as pertinências e para quando nenhuma muda mais que $\varepsilon$.
+`methods/FCM.py` uses $\varepsilon=0.0001$ and $T=100$, and receives $m$ in the argument `parM`. Another common stopping rule watches the memberships and stops when none changes by more than $\varepsilon$.
 
-### 5.2 Iteração 1 à mão
+### 5.2 Iteration 1 by hand
 
-Usamos os mesmos clientes, o mesmo início do K-means ($\mathbf{y}_1=A=(1,2)$ e $\mathbf{y}_2=C=(3,3)$) e $m=2$.
+We use the same customers, the same start as K-means ($\mathbf{y}_1=A=(1,2)$ and $\mathbf{y}_2=C=(3,3)$) and $m=2$.
 
-As distâncias são as da iteração 1 do K-means. Para as pertinências usamos o atalho de dois grupos, $u_{1j}=d_{2j}/(d_{1j}+d_{2j})$. Para B isso dá $u_{1B}=5/(2+5)=0.714$ e $u_{2B}=0.286$. A está em cima de $\mathbf{y}_1$ e C em cima de $\mathbf{y}_2$, então suas pertinências são 1 e 0.
+The distances are those of K-means iteration 1. For the memberships we use the two-group shortcut, $u_{1j}=d_{2j}/(d_{1j}+d_{2j})$. For B this gives $u_{1B}=5/(2+5)=0.714$ and $u_{2B}=0.286$. A sits on $\mathbf{y}_1$ and C on $\mathbf{y}_2$, so their memberships are 1 and 0.
 
-| Cliente | $d_{1j}$ | $d_{2j}$ | $u_{1j}$ | $u_{2j}$ | peso $u_{1j}^2$ | peso $u_{2j}^2$ |
+| Customer | $d_{1j}$ | $d_{2j}$ | $u_{1j}$ | $u_{2j}$ | weight $u_{1j}^2$ | weight $u_{2j}^2$ |
 | --- | --- | --- | --- | --- | --- | --- |
-| A | 0 | 5 | 1 (em $\mathbf{y}_1$) | 0 | 1.0000 | 0.0000 |
+| A | 0 | 5 | 1 (at $\mathbf{y}_1$) | 0 | 1.0000 | 0.0000 |
 | B | 2 | 5 | 5/7 = 0.714 | 0.286 | 0.5102 | 0.0816 |
-| C | 5 | 0 | 0 (em $\mathbf{y}_2$) | 1 | 0.0000 | 1.0000 |
+| C | 5 | 0 | 0 (at $\mathbf{y}_2$) | 1 | 0.0000 | 1.0000 |
 | D | 13 | 2 | 2/15 = 0.133 | 0.867 | 0.0178 | 0.7511 |
 | E | 34 | 13 | 13/47 = 0.277 | 0.723 | 0.0765 | 0.5233 |
 | F | 45 | 20 | 20/65 = 0.308 | 0.692 | 0.0947 | 0.4793 |
 | G | 52 | 25 | 25/77 = 0.325 | 0.675 | 0.1054 | 0.4561 |
 
-E, F e G recebem cerca de 0.3 no grupo 1 mesmo estando longe dos dois protótipos. É o caráter relativo das pertinências: para E, o protótipo 2 está mais perto (13 contra 34), mas não muito mais perto.
+E, F and G get about 0.3 in group 1 even though they are far from both prototypes. This is the relative nature of the memberships: for E, prototype 2 is closer (13 against 34), but not much closer.
 
-Os protótipos são médias ponderadas com pesos $u_{ij}^2$. Para o grupo 1:
+The prototypes are weighted means with weights $u_{ij}^2$. For group 1:
 
 ```math
 y_{11}=\frac{1\cdot 1+0.5102\cdot 2+0\cdot 3+0.0178\cdot 4+0.0765\cdot 6+0.0947\cdot 7+0.1054\cdot 7}{1+0.5102+0+0.0178+0.0765+0.0947+0.1054}=\frac{3.9512}{1.8046}=2.190
@@ -911,15 +920,15 @@ y_{11}=\frac{1\cdot 1+0.5102\cdot 2+0\cdot 3+0.0178\cdot 4+0.0765\cdot 6+0.0947\
 y_{12}=\frac{1\cdot 2+0.5102\cdot 1+0\cdot 3+0.0178\cdot 4+0.0765\cdot 5+0.0947\cdot 5+0.1054\cdot 6}{1.8046}=\frac{4.0697}{1.8046}=2.255
 ```
 
-Para o grupo 2 os pesos estão na última coluna (somam 3.2914), o que dá $\mathbf{y}_2=(15.8551/3.2914,\;13.8355/3.2914)=(4.817,\,4.204)$.
+For group 2 the weights are in the last column (they add up to 3.2914), which gives $\mathbf{y}_2=(15.8551/3.2914,\;13.8355/3.2914)=(4.817,\,4.204)$.
 
-O critério é $J(1)=\sum_j\left(u_{1j}^2\,d_{1j}+u_{2j}^2\,d_{2j}\right)=43.30$. Com dois grupos e $m=2$, a parcela de cada cliente simplifica para $d_{1j}d_{2j}/(d_{1j}+d_{2j})$, que é mais rápida à mão: B dá $2\cdot5/7=1.43$, D dá $26/15=1.73$, E $442/47=9.40$, F $900/65=13.85$, G $1300/77=16.88$, e A e C dão 0.
+The criterion is $J(1)=\sum_j\left(u_{1j}^2\,d_{1j}+u_{2j}^2\,d_{2j}\right)=43.30$. With two groups and $m=2$, the share of each customer simplifies to $d_{1j}d_{2j}/(d_{1j}+d_{2j})$, which is faster by hand: B gives $2\cdot5/7=1.43$, D gives $26/15=1.73$, E $442/47=9.40$, F $900/65=13.85$, G $1300/77=16.88$, and A and C give 0.
 
-![FCM, iteração 1](guide/figures/fig16_fcm_toy_iteration1.png)
+![FCM, iteration 1](guide/figures/fig16_fcm_toy_iteration1.png)
 
-*Figura 19. Cada cliente aparece como uma pizza das suas duas pertinências. Todo cliente puxa os dois protótipos, na proporção da sua pertinência ao quadrado.*
+*Figure 19. Each customer appears as a pie of its two memberships. Every customer pulls both prototypes, in proportion to its squared membership.*
 
-### 5.3 Iterar até a regra de parada
+### 5.3 Iterating until the stopping rule
 
 | $t$ | $\mathbf{y}_1$ | $\mathbf{y}_2$ | $J(t)$ | $\lvert J(t)-J(t-1)\rvert$ |
 | --- | --- | --- | --- | --- |
@@ -934,161 +943,161 @@ O critério é $J(1)=\sum_j\left(u_{1j}^2\,d_{1j}+u_{2j}^2\,d_{2j}\right)=43.30$
 | 9 | (2.159, 2.160) | (6.464, 5.226) | 8.9915 | 0.00015 |
 | 10 | (2.159, 2.160) | (6.465, 5.227) | 8.9915 | 0.00003 |
 
-Em $t=10$ a variação de $J$ fica abaixo de $\varepsilon=0.0001$, e o FCM para.
+At $t=10$ the change in $J$ falls below $\varepsilon=0.0001$, and FCM stops.
 
-![FCM animado](guide/figures/anim_fcm_toy.gif)
+![FCM animated](guide/figures/anim_fcm_toy.gif)
 
-*Figura 20. O FCM nos sete clientes, iteração por iteração. Observe a pizza de D: ela termina quase metade azul e metade laranja.*
+*Figure 20. FCM on the seven customers, iteration by iteration. Watch the pie of D: it ends almost half blue and half orange.*
 
-![Convergência do FCM](guide/figures/fig17_fcm_toy_convergence.png)
+![FCM convergence](guide/figures/fig17_fcm_toy_convergence.png)
 
-*Figura 21. À esquerda: os protótipos viajam de A e C até suas posições finais. No meio: $J$ nunca aumenta. À direita: a regra de parada (F4), em escala logarítmica.*
+*Figure 21. Left: the prototypes travel from A and C to their final positions. Middle: $J$ never increases. Right: the stopping rule (F4), on a logarithmic scale.*
 
-As pertinências finais são:
+The final memberships are:
 
-| Cliente | A | B | C | D | E | F | G |
+| Customer | A | B | C | D | E | F | G |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | $u_{1j}$ | 0.967 | 0.965 | 0.923 | 0.528 | 0.012 | 0.011 | 0.023 |
 | $u_{2j}$ | 0.033 | 0.035 | 0.077 | 0.472 | 0.988 | 0.989 | 0.977 |
 
-![K-means e FCM](guide/figures/fig18_kmeans_vs_fcm_memberships.png)
+![K-means and FCM](guide/figures/fig18_kmeans_vs_fcm_memberships.png)
 
-*Figura 22. Os mesmos clientes, duas respostas. Para o FCM, A, B, E e F são casos claros, C é bem claro e D está indeciso.*
+*Figure 22. The same customers, two answers. For FCM, A, B, E and F are clear cases, C is fairly clear and D is undecided.*
 
-Os protótipos do FCM, $(2.159, 2.160)$ e $(6.465, 5.227)$, não são os do K-means, $(2,2)$ e $(6,5)$. O motivo é D: agora ele puxa os dois protótipos, com pesos $0.528^2=0.28$ e $0.472^2=0.22$, em vez de puxar só o segundo com peso 1.
+The FCM prototypes, $(2.159, 2.160)$ and $(6.465, 5.227)$, are not those of K-means, $(2,2)$ and $(6,5)$. The reason is D: it now pulls both prototypes, with weights $0.528^2=0.28$ and $0.472^2=0.22$, instead of pulling only the second one with weight 1.
 
 > [!TIP]
-> **Experimente** na [ferramenta 4, FCM iteração a iteração](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm). Avance $t$ e confira a tabela da iteração 1 com a do texto. Depois aumente $m$ e veja as pizzas ficarem mais divididas, ou arraste um cliente e acompanhe o caminho novo dos protótipos.
+> **Try it** in [tool 4, FCM iteration by iteration](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm). Step through $t$ and check the table of iteration 1 against the one in the text. Then increase $m$ and watch the pies become more divided, or drag a customer and follow the new path of the prototypes.
 
-### 5.4 Lendo um resultado fuzzy
+### 5.4 Reading a fuzzy result
 
-Quando é preciso uma resposta rígida, cada objeto vai para o grupo da sua maior pertinência (D vai para o grupo 1 por pouco). Uma maior pertinência próxima de $1/k$ sinaliza um objeto ambíguo; uma regra simples é chamar de incerto o objeto cuja maior pertinência fica abaixo de 0.6.
+When a hard answer is needed, each object goes to the group of its largest membership (D goes to group 1 by a small margin). A largest membership close to $1/k$ signals an ambiguous object; a simple rule is to call an object uncertain when its largest membership is below 0.6.
 
-A Figura 23 aplica o FCM às pétalas da Iris com $k=3$. Os grupos concordam com as espécies quase tanto quanto os do K-means (ARI 0.85 para o FCM e 0.89 para o K-means). Além disso, o FCM aponta 7 flores com maior pertinência abaixo de 0.6. Seis delas estão na fronteira entre versicolor e virginica, e uma versicolor (pétalas de 3.0 cm por 1.1 cm) fica entre setosa e versicolor, com pertinências 0.33, 0.55 e 0.12. Essa lista de flores duvidosas é o que o FCM acrescenta aqui.
+Figure 23 applies FCM to the Iris petals with $k=3$. The groups agree with the species almost as well as those of K-means (ARI 0.85 for FCM and 0.89 for K-means). In addition, FCM flags 7 flowers with largest membership below 0.6. Six of them lie on the border between versicolor and virginica, and one versicolor (petals of 3.0 cm by 1.1 cm) lies between setosa and versicolor, with memberships 0.33, 0.55 and 0.12. This list of doubtful flowers is what FCM adds here.
 
-![FCM na Iris](guide/figures/fig19_fcm_iris.png)
+![FCM on Iris](guide/figures/fig19_fcm_iris.png)
 
-*Figura 23. À esquerda: grupos do FCM. À direita: certeza, a maior pertinência de cada flor; as flores circuladas são incertas. Em escala.*
+*Figure 23. Left: FCM groups. Right: certainty, the largest membership of each flower; the circled flowers are uncertain. To scale.*
 
-### 5.5 Onde o FCM tem dificuldade
+### 5.5 Where FCM struggles
 
-A distância euclidiana ao quadrado trata todas as direções da mesma forma, então o FCM prefere grupos redondos e de tamanho parecido. Em dois grupos longos e paralelos (Figura 26, à esquerda) ele corta em esquerda e direita, como o critério de "mesma variabilidade" da Figura 7. O GK foi criado para esse caso.
+The squared Euclidean distance treats every direction the same way, so FCM prefers round groups of similar size. On two long parallel groups (Figure 26, left) it cuts into left and right, like the "same variability" criterion of Figure 7. GK was created for this case.
 
 ---
 
 ## 6. Gustafson-Kessel (GK)
 
-### 6.1 Cada grupo aprende sua própria forma
+### 6.1 Each group learns its own shape
 
-O GK (Gustafson e Kessel, 1979) dá a cada grupo uma matriz de covariância, que descreve a forma e a orientação do grupo, e a partir dela uma distância própria. Ao longo do eixo comprido de um grupo as distâncias contam menos; atravessando o grupo, contam mais. Para impedir que um grupo trapaceie encolhendo todas as suas distâncias, o "volume" da distância de cada grupo é fixo.
+GK (Gustafson and Kessel, 1979) gives each group a covariance matrix, which describes the shape and the orientation of the group, and from it a distance of its own. Along the long axis of a group, distances count less; across the group, they count more. To keep a group from cheating by shrinking all its distances, the "volume" of the distance of each group is fixed.
 
-### 6.2 Fórmulas
+### 6.2 Formulas
 
-O GK mantém o critério (F1), as pertinências (F2) e os protótipos (F3) do FCM, e troca a distância por uma adaptativa, calculada em três passos:
+GK keeps the criterion (F1), the memberships (F2) and the prototypes (F3) of FCM, and replaces the distance with an adaptive one, computed in three steps:
 
 ```math
-\mathbf{F}_i=\frac{\sum_{j=1}^{n}u_{ij}^{\,m}\,(\mathbf{x}_j-\mathbf{y}_i)(\mathbf{x}_j-\mathbf{y}_i)^{\top}}{\sum_{j=1}^{n}u_{ij}^{\,m}} \qquad \text{(G1, covariância fuzzy)}
+\mathbf{F}_i=\frac{\sum_{j=1}^{n}u_{ij}^{\,m}\,(\mathbf{x}_j-\mathbf{y}_i)(\mathbf{x}_j-\mathbf{y}_i)^{\top}}{\sum_{j=1}^{n}u_{ij}^{\,m}} \qquad \text{(G1, fuzzy covariance)}
 ```
 
 ```math
-\mathbf{N}_i=\left[\rho_i\det(\mathbf{F}_i)\right]^{1/p}\,\mathbf{F}_i^{-1} \qquad \text{(G2, matriz da norma, com } \det\mathbf{N}_i=\rho_i=1\text{)}
+\mathbf{N}_i=\left[\rho_i\det(\mathbf{F}_i)\right]^{1/p}\,\mathbf{F}_i^{-1} \qquad \text{(G2, norm matrix, with } \det\mathbf{N}_i=\rho_i=1\text{)}
 ```
 
 ```math
-d_{\mathbf{N}_i}(\mathbf{x}_j,\mathbf{y}_i)=(\mathbf{x}_j-\mathbf{y}_i)^{\top}\mathbf{N}_i\,(\mathbf{x}_j-\mathbf{y}_i) \qquad \text{(G3, distância adaptativa)}
+d_{\mathbf{N}_i}(\mathbf{x}_j,\mathbf{y}_i)=(\mathbf{x}_j-\mathbf{y}_i)^{\top}\mathbf{N}_i\,(\mathbf{x}_j-\mathbf{y}_i) \qquad \text{(G3, adaptive distance)}
 ```
 
-Os artigos sobre o GK escrevem a matriz da norma como $\mathbf{A}_i$; aqui a chamamos de $\mathbf{N}_i$ porque $A$ vai nomear outra matriz na parte 7. Quando $\mathbf{N}_i$ é a identidade, (G3) é a distância euclidiana ao quadrado e o GK é o FCM. O algoritmo é o do FCM com um passo a mais: depois de atualizar os protótipos, $\mathbf{F}_i$ e $\mathbf{N}_i$ são recalculadas para a iteração seguinte.
+Papers on GK write the norm matrix as $\mathbf{A}_i$; here we call it $\mathbf{N}_i$ because $A$ will name another matrix in part 7. When $\mathbf{N}_i$ is the identity, (G3) is the squared Euclidean distance and GK is FCM. The algorithm is that of FCM with one extra step: after the prototypes are updated, $\mathbf{F}_i$ and $\mathbf{N}_i$ are recomputed for the next iteration.
 
-### 6.3 O GK à mão
+### 6.3 GK by hand
 
-Suponha que o GK já tenha encontrado dois grupos de quatro pontos. Para encurtar as contas, os membros têm pertinência 1. No algoritmo de verdade esses pesos são $u_{ij}^m$, como no FCM.
+Suppose GK has already found two groups of four points. To shorten the arithmetic, the members have membership 1. In the real algorithm these weights are $u_{ij}^m$, as in FCM.
 
-O grupo 1 é largo: $(0,2)$, $(4,2)$, $(2,3)$ e $(2,1)$. O grupo 2 é redondo: $(7,2)$, $(9,2)$, $(8,3)$ e $(8,1)$.
+Group 1 is wide: $(0,2)$, $(4,2)$, $(2,3)$ and $(2,1)$. Group 2 is round: $(7,2)$, $(9,2)$, $(8,3)$ and $(8,1)$.
 
-Os protótipos (F3) são as médias, $\mathbf{y}_1=(2,2)$ e $\mathbf{y}_2=(8,2)$.
+The prototypes (F3) are the means, $\mathbf{y}_1=(2,2)$ and $\mathbf{y}_2=(8,2)$.
 
-Para as covariâncias (G1), tome os desvios do grupo 1 em relação a $(2,2)$, que são $(-2,0)$, $(2,0)$, $(0,1)$ e $(0,-1)$, e tire a média dos quadrados e dos produtos cruzados:
+For the covariances (G1), take the deviations of group 1 from $(2,2)$, which are $(-2,0)$, $(2,0)$, $(0,1)$ and $(0,-1)$, and average the squares and the cross products:
 
 ```math
 \mathbf{F}_1=\frac{1}{4}\begin{bmatrix}4+4+0+0 & 0\\ 0 & 0+0+1+1\end{bmatrix}=\begin{bmatrix}2 & 0\\ 0 & 0.5\end{bmatrix},\qquad
 \mathbf{F}_2=\frac{1}{4}\begin{bmatrix}2 & 0\\ 0 & 2\end{bmatrix}=\begin{bmatrix}0.5 & 0\\ 0 & 0.5\end{bmatrix}
 ```
 
-As matrizes da norma (G2), com $p=2$:
+The norm matrices (G2), with $p=2$:
 
 ```math
 \det\mathbf{F}_1=2\cdot0.5=1\;\Rightarrow\;\mathbf{N}_1=1^{1/2}\begin{bmatrix}1/2 & 0\\ 0 & 2\end{bmatrix}=\begin{bmatrix}0.5 & 0\\ 0 & 2\end{bmatrix},\qquad
 \det\mathbf{F}_2=0.25\;\Rightarrow\;\mathbf{N}_2=0.25^{1/2}\begin{bmatrix}2 & 0\\ 0 & 2\end{bmatrix}=\begin{bmatrix}1 & 0\\ 0 & 1\end{bmatrix}
 ```
 
-As duas têm determinante 1. O grupo largo ganhou uma matriz que corta pela metade as diferenças horizontais e dobra as verticais. O grupo redondo fica com a distância comum.
+Both have determinant 1. The wide group got a matrix that halves the horizontal differences and doubles the vertical ones. The round group keeps the ordinary distance.
 
-Agora as distâncias (G3) de dois pontos novos, $Q=(5,2)$ e $R=(2,4)$:
+Now the distances (G3) of two new points, $Q=(5,2)$ and $R=(2,4)$:
 
-| Ponto | Euclidiana $d_1$ | Euclidiana $d_2$ | GK $d_{\mathbf{N}_1}$ | GK $d_{\mathbf{N}_2}$ |
+| Point | Euclidean $d_1$ | Euclidean $d_2$ | GK $d_{\mathbf{N}_1}$ | GK $d_{\mathbf{N}_2}$ |
 | --- | --- | --- | --- | --- |
 | $Q=(5,2)$ | $3^2+0^2=9$ | $3^2+0^2=9$ | $0.5\cdot 3^2+2\cdot 0^2=4.5$ | 9 |
 | $R=(2,4)$ | $0^2+2^2=4$ | $6^2+2^2=40$ | $0.5\cdot 0^2+2\cdot 2^2=8$ | 40 |
 
-e suas pertinências (F2) com $m=2$:
+and their memberships (F2) with $m=2$:
 
-| Ponto | FCM $u_1$ | GK $u_1$ |
+| Point | FCM $u_1$ | GK $u_1$ |
 | --- | --- | --- |
 | $Q$ | $9/(9+9)=0.50$ | $9/(4.5+9)=0.67$ |
 | $R$ | $40/(4+40)=0.91$ | $40/(8+40)=0.83$ |
 
-As parcelas deles no critério (F1 com G3) são $4.5\cdot9/13.5=3.00$ para $Q$ e $8\cdot40/48=6.67$ para $R$.
+Their shares of the criterion (F1 with G3) are $4.5\cdot9/13.5=3.00$ for $Q$ and $8\cdot40/48=6.67$ for $R$.
 
-O GK aprendeu que o grupo 1 é largo e fino. Estar a 3 unidades ao longo do grupo (Q) custa menos que estar a 2 unidades atravessando o grupo (R), o contrário do que diz a distância euclidiana. Os quatro membros do grupo 1 têm todos distância GK igual a 2, enquanto suas distâncias euclidianas são 4, 4, 1 e 1: para o GK eles são igualmente típicos.
+GK learned that group 1 is wide and thin. Being 3 units along the group (Q) costs less than being 2 units across the group (R), the opposite of what the Euclidean distance says. The four members of group 1 all have GK distance 2, while their Euclidean distances are 4, 4, 1 and 1: for GK they are equally typical.
 
-![GK à mão](guide/figures/fig20_gk_by_hand.png)
+![GK by hand](guide/figures/fig20_gk_by_hand.png)
 
-*Figura 24. Curvas de distância igual, em escala. À esquerda: círculos euclidianos, com a fronteira $u_1=0.5$ no meio do caminho entre os grupos. À direita: as elipses do GK para o grupo largo; a fronteira se desloca na direção do grupo redondo.*
+*Figure 24. Curves of equal distance, to scale. Left: Euclidean circles, with the boundary $u_1=0.5$ halfway between the groups. Right: the GK ellipses for the wide group; the boundary moves toward the round group.*
 
 <details>
-<summary>Exercício: um grupo inclinado, com resposta</summary>
+<summary>Exercise: a tilted group, with answer</summary>
 
-Um grupo tem os pontos $(-2,-2)$, $(2,2)$, $(-1,1)$ e $(1,-1)$, pertinência 1 e protótipo $(0,0)$. Calcule $\mathbf{F}$, $\mathbf{N}$ e as distâncias GK de $(2,2)$ e $(-1,1)$.
+A group has the points $(-2,-2)$, $(2,2)$, $(-1,1)$ and $(1,-1)$, membership 1 and prototype $(0,0)$. Compute $\mathbf{F}$, $\mathbf{N}$ and the GK distances of $(2,2)$ and $(-1,1)$.
 
-Resposta: $\mathbf{F}=\frac{1}{4}\begin{bmatrix}10 & 6\cr 6 & 10\end{bmatrix}=\begin{bmatrix}2.5 & 1.5\cr 1.5 & 2.5\end{bmatrix}$, $\det\mathbf{F}=6.25-2.25=4$ e $\mathbf{N}=4^{1/2}\,\mathbf{F}^{-1}=\begin{bmatrix}1.25 & -0.75\cr -0.75 & 1.25\end{bmatrix}$. Os dois pontos têm distância GK 4, embora suas distâncias euclidianas ao quadrado sejam 8 e 2, porque o grupo está esticado na diagonal.
+Answer: $\mathbf{F}=\frac{1}{4}\begin{bmatrix}10 & 6\cr 6 & 10\end{bmatrix}=\begin{bmatrix}2.5 & 1.5\cr 1.5 & 2.5\end{bmatrix}$, $\det\mathbf{F}=6.25-2.25=4$ and $\mathbf{N}=4^{1/2}\,\mathbf{F}^{-1}=\begin{bmatrix}1.25 & -0.75\cr -0.75 & 1.25\end{bmatrix}$. Both points have GK distance 4, even though their squared Euclidean distances are 8 and 2, because the group is stretched along the diagonal.
 
 </details>
 
 > [!TIP]
-> **Experimente** na [ferramenta 5, GK: a distância que se adapta](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk). Com alongamento 4 e rotação 0 você vê os números desta seção. Estique, gire, troque para a distância euclidiana e arraste o losango: a tabela mostra $u_1$ do FCM e do GK lado a lado, e a matriz $\mathbf{N}_1$ é recalculada na hora.
+> **Try it** in [tool 5, GK: the distance that adapts](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk). With stretch 4 and rotation 0 you see the numbers of this section. Stretch, rotate, switch to the Euclidean distance and drag the diamond: the table shows $u_1$ of FCM and of GK side by side, and the matrix $\mathbf{N}_1$ is recomputed right away.
 
-### 6.4 O GK em ação
+### 6.4 GK in action
 
-Em dois grupos longos e paralelos, o FCM corta em esquerda e direita (ARI 0.00), enquanto o GK encontra as duas fileiras (ARI 1.00). As covariâncias que ele aprende, cerca de $\begin{bmatrix}4.51 & 0\cr 0 & 0.12\end{bmatrix}$ e $\begin{bmatrix}4.81 & 0.18\cr 0.18 & 0.15\end{bmatrix}$, são elipses horizontais compridas.
+On two long parallel groups, FCM cuts into left and right (ARI 0.00), while GK finds the two rows (ARI 1.00). The covariances it learns, about $\begin{bmatrix}4.51 & 0\cr 0 & 0.12\end{bmatrix}$ and $\begin{bmatrix}4.81 & 0.18\cr 0.18 & 0.15\end{bmatrix}$, are long horizontal ellipses.
 
-![GK animado](guide/figures/anim_gk_rows.gif)
+![GK animated](guide/figures/anim_gk_rows.gif)
 
-*Figura 25. O GK partindo de um palpite ruim. As elipses começam redondas e inclinadas e, em poucas iterações, se esticam ao longo das duas fileiras.*
+*Figure 25. GK starting from a bad guess. The ellipses start round and tilted and, in a few iterations, stretch along the two rows.*
 
-![GK e FCM](guide/figures/fig21_gk_vs_fcm_rows.png)
+![GK and FCM](guide/figures/fig21_gk_vs_fcm_rows.png)
 
-*Figura 26. Dois grupos longos e paralelos, em escala. À esquerda: FCM. À direita: GK, com as elipses das suas matrizes de covariância.*
+*Figure 26. Two long parallel groups, to scale. Left: FCM. Right: GK, with the ellipses of its covariance matrices.*
 
-### 6.5 Cuidados com o GK
+### 6.5 Precautions with GK
 
-O GK precisa de objetos suficientes em cada grupo para estimar uma forma: bem mais que $p+1$. Nos sete clientes ele desmorona. O grupo 1 fica só com A e B, cuja covariância $\begin{bmatrix}0.25 & -0.25\cr -0.25 & 0.25\end{bmatrix}$ tem determinante 0, porque dois pontos sempre estão numa reta, e C e D vão para o grupo 2. Versões melhoradas somam um pequeno múltiplo da identidade a $\mathbf{F}_i$ ou limitam a razão entre seu maior e seu menor autovalor (Babuška et al., 2002).
+GK needs enough objects in each group to estimate a shape: well over $p+1$. On the seven customers it collapses. Group 1 keeps only A and B, whose covariance $\begin{bmatrix}0.25 & -0.25\cr -0.25 & 0.25\end{bmatrix}$ has determinant 0, because two points always lie on a line, and C and D go to group 2. Improved versions add a small multiple of the identity to $\mathbf{F}_i$ or limit the ratio between its largest and smallest eigenvalues (Babuška et al., 2002).
 
-O volume fixo ($\rho_i=1$) dificulta o ajuste de grupos de tamanhos muito diferentes. Cada iteração inverte uma matriz $p\times p$ por grupo, e com muitas variáveis (30 nos dados de câncer de mama da parte 9) as estimativas ficam instáveis. Por fim, o `methods/GK.py` monta as primeiras covariâncias a partir de uma tabela de pertinências aleatória; fixe a semente do numpy se quiser repetir uma execução exatamente.
+The fixed volume ($\rho_i=1$) makes it hard to fit groups of very different sizes. Each iteration inverts one $p\times p$ matrix per group, and with many variables (30 in the breast cancer data of part 9) the estimates become unstable. Finally, `methods/GK.py` builds the first covariances from a random membership table; fix the numpy seed if you want to repeat a run exactly.
 
 ---
 
 ## 7. Multivariate Fuzzy C-Means (MFCM)
 
-### 7.1 Uma pertinência por grupo e por variável
+### 7.1 One membership per group and per variable
 
-O FCM dá uma pertinência para cada objeto e grupo. Só que as variáveis de um objeto podem contar histórias diferentes: um cliente pode parecer do grupo 1 pelas visitas e do grupo 2 pelo gasto. O MFCM (Pimentel e de Souza, 2013) calcula uma pertinência para cada objeto, grupo e variável, $u_{ijv}$, que se lê "o quanto o objeto $j$ pertence ao grupo $i$ segundo a variável $v$".
+FCM gives one membership for each object and group. But the variables of an object can tell different stories: a customer may look like group 1 by visits and like group 2 by spending. MFCM (Pimentel and de Souza, 2013) computes one membership for each object, group and variable, $u_{ijv}$, which reads "how much object $j$ belongs to group $i$ according to variable $v$".
 
-Daí saem três regras. Para cada objeto, todas as suas $k\cdot p$ pertinências dividem um total de 1. Somando-as nas variáveis, obtemos a pertinência usual a cada grupo, $u_{ij}=\sum_v u_{ijv}$. E cada coordenada de um protótipo é calculada com seus próprios pesos, as pertinências daquela variável. O resultado responde a duas perguntas de uma vez: a qual grupo, e por causa de qual variável.
+Three rules follow. For each object, all its $k\cdot p$ memberships share a total of 1. Adding them over the variables gives the usual membership in each group, $u_{ij}=\sum_v u_{ijv}$. And each coordinate of a prototype is computed with its own weights, the memberships of that variable. The result answers two questions at once: which group, and because of which variable.
 
-### 7.2 Fórmulas
+### 7.2 Formulas
 
-A distância por variável e o critério:
+The per-variable distance and the criterion:
 
 ```math
 d_{ijv}=\left(x_{jv}-y_{iv}\right)^2 \qquad \text{(M1)}
@@ -1096,46 +1105,46 @@ d_{ijv}=\left(x_{jv}-y_{iv}\right)^2 \qquad \text{(M1)}
 
 ```math
 J=\sum_{i=1}^{k}\sum_{j=1}^{n}\sum_{v=1}^{p}u_{ijv}^{\,m}\,d_{ijv}
-\quad\text{com}\quad\sum_{i=1}^{k}\sum_{v=1}^{p}u_{ijv}=1 \qquad \text{(M2)}
+\quad\text{with}\quad\sum_{i=1}^{k}\sum_{v=1}^{p}u_{ijv}=1 \qquad \text{(M2)}
 ```
 
-A pertinência tem a forma de (F2), mas a disputa é entre todos os $k\cdot p$ pares de grupo e variável:
+The membership has the form of (F2), but the competition is among all $k\cdot p$ pairs of group and variable:
 
 ```math
 u_{ijv}=\left[\sum_{h=1}^{k}\sum_{w=1}^{p}\left(\frac{d_{ijv}}{d_{hjw}}\right)^{\frac{1}{m-1}}\right]^{-1} \qquad \text{(M3)}
 ```
 
-Cada coordenada de um protótipo é uma média ponderada daquela variável sozinha:
+Each coordinate of a prototype is a weighted mean of that variable alone:
 
 ```math
 y_{iv}=\frac{\sum_{j=1}^{n}u_{ijv}^{\,m}\,x_{jv}}{\sum_{j=1}^{n}u_{ijv}^{\,m}} \qquad \text{(M4)}
 ```
 
-e a pertinência a cada grupo é a soma nas variáveis:
+and the membership in each group is the sum over the variables:
 
 ```math
 u_{ij}=\sum_{v=1}^{p}u_{ijv} \qquad \text{(M5)}
 ```
 
-Com $m=2$, (M3) volta a ser uma divisão proporcional ao inverso das distâncias: $u_{ijv}=(1/d_{ijv})/\sum_{h}\sum_{w}(1/d_{hjw})$. O algoritmo e a regra de parada são os do FCM: distâncias (M1), pertinências (M3), protótipos (M4) e critério (M2), até $\lvert J(t)-J(t-1)\rvert<\varepsilon$.
+With $m=2$, (M3) is again a split proportional to the inverse of the distances: $u_{ijv}=(1/d_{ijv})/\sum_{h}\sum_{w}(1/d_{hjw})$. The algorithm and the stopping rule are those of FCM: distances (M1), memberships (M3), prototypes (M4) and criterion (M2), until $\lvert J(t)-J(t-1)\rvert<\varepsilon$.
 
-### 7.3 Iteração 1 à mão
+### 7.3 Iteration 1 by hand
 
-Mesmos clientes, mesmo início ($\mathbf{y}_1=A=(1,2)$, $\mathbf{y}_2=C=(3,3)$), $m=2$. Agora cada cliente tem quatro distâncias, uma para cada par de grupo e variável. Para D $=(4,4)$:
+Same customers, same start ($\mathbf{y}_1=A=(1,2)$, $\mathbf{y}_2=C=(3,3)$), $m=2$. Now each customer has four distances, one for each pair of group and variable. For D $=(4,4)$:
 
 ```math
 d_{1D1}=(4-1)^2=9,\quad d_{1D2}=(4-2)^2=4,\quad d_{2D1}=(4-3)^2=1,\quad d_{2D2}=(4-3)^2=1
 ```
 
-Os inversos das distâncias são $1/9=0.111$, $1/4=0.25$, 1 e 1, que somam 2.361. Dividindo cada um pelo total,
+The inverses of the distances are $1/9=0.111$, $1/4=0.25$, 1 and 1, which add up to 2.361. Dividing each one by the total,
 
 ```math
 u_{1D1}=\frac{0.111}{2.361}=0.047,\quad u_{1D2}=\frac{0.25}{2.361}=0.106,\quad u_{2D1}=\frac{1}{2.361}=0.424,\quad u_{2D2}=0.424
 ```
 
-então $u_{1D}=0.047+0.106=0.153$ e $u_{2D}=0.424+0.424=0.847$. Para B $=(2,1)$ as quatro distâncias são 1, 1, 1 e 4, os inversos 1, 1, 1 e 0.25 (total 3.25), então três pertinências de B valem $4/13=0.308$ e uma vale $1/13=0.077$. A está em cima de $\mathbf{y}_1$ nas duas variáveis e divide a pertinência igualmente entre elas, 0.5 e 0.5; C faz o mesmo com $\mathbf{y}_2$.
+so $u_{1D}=0.047+0.106=0.153$ and $u_{2D}=0.424+0.424=0.847$. For B $=(2,1)$ the four distances are 1, 1, 1 and 4, the inverses 1, 1, 1 and 0.25 (total 3.25), so three memberships of B are $4/13=0.308$ and one is $1/13=0.077$. A sits on $\mathbf{y}_1$ in both variables and splits its membership equally between them, 0.5 and 0.5; C does the same with $\mathbf{y}_2$.
 
-| Cliente | $d_{1j1}$ | $d_{1j2}$ | $d_{2j1}$ | $d_{2j2}$ | $u_{1j1}$ | $u_{1j2}$ | $u_{2j1}$ | $u_{2j2}$ | $u_{1j}$ | $u_{2j}$ |
+| Customer | $d_{1j1}$ | $d_{1j2}$ | $d_{2j1}$ | $d_{2j2}$ | $u_{1j1}$ | $u_{1j2}$ | $u_{2j1}$ | $u_{2j2}$ | $u_{1j}$ | $u_{2j}$ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A | 0 | 0 | 4 | 1 | 0.500 | 0.500 | 0 | 0 | 1.000 | 0.000 |
 | B | 1 | 1 | 1 | 4 | 0.308 | 0.308 | 0.308 | 0.077 | 0.615 | 0.385 |
@@ -1145,19 +1154,19 @@ então $u_{1D}=0.047+0.106=0.153$ e $u_{2D}=0.424+0.424=0.847$. Para B $=(2,1)$ 
 | F | 36 | 9 | 16 | 4 | 0.062 | 0.246 | 0.138 | 0.554 | 0.308 | 0.692 |
 | G | 36 | 16 | 16 | 9 | 0.105 | 0.237 | 0.237 | 0.421 | 0.342 | 0.658 |
 
-A ordem dos índices é grupo $i$, cliente $j$, variável $v$, com variável 1 = visitas e variável 2 = gasto.
+The order of the indices is group $i$, customer $j$, variable $v$, with variable 1 = visits and variable 2 = spending.
 
-Cada coordenada de protótipo (M4) usa sua própria coluna de pesos. A coordenada de visitas do protótipo 1 usa os quadrados da coluna $u_{1j1}$: A 0.2500, B 0.0947, C 0, D 0.0022, E 0.0061, F 0.0038, G 0.0111.
+Each prototype coordinate (M4) uses its own column of weights. The visits coordinate of prototype 1 uses the squares of the column $u_{1j1}$: A 0.2500, B 0.0947, C 0, D 0.0022, E 0.0061, F 0.0038, G 0.0111.
 
 ```math
 y_{11}=\frac{0.2500\cdot1+0.0947\cdot2+0\cdot3+0.0022\cdot4+0.0061\cdot6+0.0038\cdot7+0.0111\cdot7}{0.2500+0.0947+0+0.0022+0.0061+0.0038+0.0111}=\frac{0.5889}{0.3679}=1.601
 ```
 
-Da mesma forma, $y_{12}=2.914$, $y_{21}=3.815$ e $y_{22}=4.546$. Compare com os primeiros protótipos do FCM, $(2.190, 2.255)$ e $(4.817, 4.204)$: no MFCM, as duas coordenadas de um protótipo são puxadas por clientes diferentes. O critério é $J(1)=8.69$.
+In the same way, $y_{12}=2.914$, $y_{21}=3.815$ and $y_{22}=4.546$. Compare with the first FCM prototypes, $(2.190, 2.255)$ and $(4.817, 4.204)$: in MFCM, the two coordinates of a prototype are pulled by different customers. The criterion is $J(1)=8.69$.
 
-### 7.4 Depois da convergência
+### 7.4 After convergence
 
-O MFCM para em $t=16$, quando $\lvert J(16)-J(15)\rvert=0.000099<0.0001$. Algumas das iterações:
+MFCM stops at $t=16$, when $\lvert J(16)-J(15)\rvert=0.000099<0.0001$. Some of the iterations:
 
 | $t$ | $\mathbf{y}_1$ | $\mathbf{y}_2$ | $J(t)$ | $\lvert J(t)-J(t-1)\rvert$ |
 | --- | --- | --- | --- | --- |
@@ -1169,9 +1178,9 @@ O MFCM para em $t=16$, quando $\lvert J(16)-J(15)\rvert=0.000099<0.0001$. Alguma
 | 12 | (1.798, 2.827) | (4.004, 5.299) | 0.9876 | 0.00021 |
 | 16 | (1.816, 2.805) | (4.004, 5.299) | 0.9870 | 0.000099 |
 
-As pertinências finais:
+The final memberships:
 
-| Cliente | $u_{1j1}$ (g1, visitas) | $u_{1j2}$ (g1, gasto) | $u_{2j1}$ (g2, visitas) | $u_{2j2}$ (g2, gasto) | $u_{1j}$ | $u_{2j}$ |
+| Customer | $u_{1j1}$ (g1, visits) | $u_{1j2}$ (g1, spending) | $u_{2j1}$ (g2, visits) | $u_{2j2}$ (g2, spending) | $u_{1j}$ | $u_{2j}$ |
 | --- | --- | --- | --- | --- | --- | --- |
 | A | 0.467 | 0.470 | 0.034 | 0.028 | 0.937 | 0.063 |
 | B | 0.979 | 0.011 | 0.009 | 0.002 | 0.990 | 0.010 |
@@ -1181,13 +1190,13 @@ As pertinências finais:
 | F | 0.003 | 0.018 | 0.010 | 0.969 | 0.021 | 0.979 |
 | G | 0.016 | 0.043 | 0.049 | 0.892 | 0.059 | 0.941 |
 
-![Pertinências do MFCM](guide/figures/fig22_mfcm_toy_memberships.png)
+![MFCM memberships](guide/figures/fig22_mfcm_toy_memberships.png)
 
-*Figura 27. As pertinências por variável do MFCM na iteração 1 e depois da convergência. As duas colunas à direita de cada painel são as somas, as pertinências usuais $u_{1j}$ e $u_{2j}$.*
+*Figure 27. The per-variable memberships of MFCM at iteration 1 and after convergence. The two columns on the right of each panel are the sums, the usual memberships $u_{1j}$ and $u_{2j}$.*
 
-### 7.5 Como ler uma pertinência: peso vezes voto
+### 7.5 How to read a membership: weight times vote
 
-Cada pertinência por variável pode ser dividida em dois números fáceis de interpretar:
+Each per-variable membership can be split into two numbers that are easy to interpret:
 
 ```math
 u_{ijv}=w_{jv}\cdot\pi_{ijv},\qquad
@@ -1195,101 +1204,101 @@ w_{jv}=\sum_{h=1}^{k}u_{hjv},\qquad
 \pi_{ijv}=\frac{u_{ijv}}{w_{jv}} \qquad \text{(M6)}
 ```
 
-O peso $w_{jv}$ é a parte da pertinência do objeto $j$ que passa pela variável $v$: o quanto aquela variável fala alto por esse objeto. Os pesos de um objeto somam 1. O voto $\pi_{ijv}$ diz para qual grupo a variável $v$, sozinha, aponta; os votos de uma variável somam 1 nos grupos. Uma conta curta com (M3) mostra que o voto é simplesmente a pertinência do FCM calculada só com aquela variável:
+The weight $w_{jv}$ is the part of the membership of object $j$ that flows through variable $v$: how loudly that variable speaks for this object. The weights of an object add up to 1. The vote $\pi_{ijv}$ says which group variable $v$, on its own, points to; the votes of a variable add up to 1 over the groups. A short computation with (M3) shows that the vote is simply the FCM membership computed with that variable alone:
 
 ```math
 \pi_{ijv}=\frac{(1/d_{ijv})^{1/(m-1)}}{\sum_{h=1}^{k}(1/d_{hjv})^{1/(m-1)}}
 ```
 
-Tome o cliente D na iteração 1. Suas visitas estão a 9 do protótipo 1 e a 1 do protótipo 2, então as visitas votam $1/(1+9)=0.1$ no grupo 1 e 0.9 no grupo 2. Seu gasto está a 4 e a 1, então o gasto vota $1/(1+4)=0.2$ e 0.8. Os pesos são $w_{D1}=0.047+0.424=0.471$ para visitas e $w_{D2}=0.106+0.424=0.529$ para gasto. As duas variáveis votam principalmente no grupo 2 e falam com pesos parecidos, então D termina com $u_{2D}=0.471\cdot0.9+0.529\cdot0.8=0.847$.
+Take customer D at iteration 1. Its visits are 9 from prototype 1 and 1 from prototype 2, so visits vote $1/(1+9)=0.1$ for group 1 and 0.9 for group 2. Its spending is 4 and 1 away, so spending votes $1/(1+4)=0.2$ and 0.8. The weights are $w_{D1}=0.047+0.424=0.471$ for visits and $w_{D2}=0.106+0.424=0.529$ for spending. Both variables vote mainly for group 2 and speak with similar weights, so D ends with $u_{2D}=0.471\cdot0.9+0.529\cdot0.8=0.847$.
 
-Uma variável ganha peso grande quando o objeto está perto de algum protótipo naquela variável, seja de que grupo for. Ela vota forte no grupo $i$ quando o objeto está bem mais perto do protótipo $i$ do que dos outros naquela variável. Depois da convergência, os pesos explicam cada cliente:
+A variable gets a large weight when the object is close to some prototype in that variable, whatever the group. It votes strongly for group $i$ when the object is much closer to prototype $i$ than to the others in that variable. After convergence, the weights explain each customer:
 
-| Cliente | Grupo | Peso das visitas | Peso do gasto | Leitura |
+| Customer | Group | Weight of visits | Weight of spending | Reading |
 | --- | --- | --- | --- | --- |
-| A | 1 | 0.501 | 0.499 | as duas variáveis prendem A ao grupo 1 |
-| B | 1 | 0.988 | 0.012 | B pertence ao grupo 1 por causa das visitas |
-| C | 1 | 0.058 | 0.942 | C pertence ao grupo 1 por causa do gasto |
-| D | 2 | 1.000 | 0.000 | D pertence ao grupo 2 por causa das visitas |
-| E | 2 | 0.026 | 0.974 | E pertence ao grupo 2 por causa do gasto |
-| F | 2 | 0.013 | 0.987 | idem |
-| G | 2 | 0.065 | 0.935 | idem |
+| A | 1 | 0.501 | 0.499 | both variables tie A to group 1 |
+| B | 1 | 0.988 | 0.012 | B belongs to group 1 because of visits |
+| C | 1 | 0.058 | 0.942 | C belongs to group 1 because of spending |
+| D | 2 | 1.000 | 0.000 | D belongs to group 2 because of visits |
+| E | 2 | 0.026 | 0.974 | E belongs to group 2 because of spending |
+| F | 2 | 0.013 | 0.987 | same |
+| G | 2 | 0.065 | 0.935 | same |
 
-Por que a variável visitas leva tudo no caso de D? A coordenada de visitas do protótipo 2 se fixou em 4.004, em cima das 4 visitas de D. Uma distância quase zero dá um inverso quase infinito, então em (M3) esse único par de grupo e variável leva quase toda a pertinência de D. A coordenada de gasto do protótipo 2 se fixou em 5.30, entre os gastos de E, F e G, e é por isso que o gasto carrega as pertinências deles.
+Why does visits take everything in the case of D? The visits coordinate of prototype 2 settled at 4.004, right on D's 4 visits. A distance of almost zero gives an almost infinite inverse, so in (M3) that single pair of group and variable takes almost all of D's membership. The spending coordinate of prototype 2 settled at 5.30, among the spending of E, F and G, and that is why spending carries their memberships.
 
 > [!TIP]
-> **Experimente** na [ferramenta 6, MFCM: peso e voto](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm). Mova o cliente novo pelo plano e acompanhe as quatro barras $u_{ijv}$ e o bloco de peso vezes voto. Ponha o losango sobre uma das linhas finas que marcam as coordenadas dos protótipos: aquela variável leva quase toda a pertinência. Troque o fundo para FCM e compare círculos com cruzes, ou volte para $t=1$ e confira o cliente D.
+> **Try it** in [tool 6, MFCM: weight and vote](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm). Move the new customer across the plane and follow the four bars $u_{ijv}$ and the weight-times-vote block. Put the diamond on one of the thin lines that mark the coordinates of the prototypes: that variable takes almost all of the membership. Switch the background to FCM and compare circles with crosses, or go back to $t=1$ and check customer D.
 
-### 7.6 Dois resumos para cada grupo: as matrizes A e V
+### 7.6 Two summaries for each group: the matrices A and V
 
-Com muitos objetos precisamos de um resumo por grupo. Dois são úteis, e respondem a perguntas diferentes.
+With many objects we need a summary per group. Two are useful, and they answer different questions.
 
-A matriz de participação $A=[a_{iv}]$ diz por onde passa a pertinência do grupo $i$:
+The participation matrix $A=[a_{iv}]$ says where the membership of group $i$ flows:
 
 ```math
 a_{iv}=\frac{\sum_{j=1}^{n}u_{ijv}}{\sum_{j=1}^{n}\sum_{w=1}^{p}u_{ijw}} \qquad \text{(M7)}
 ```
 
-Cada linha de $A$ soma 1. Esta é a matriz calculada por `compute_aij` em `methods/MFCM.py`. Para os sete clientes, o grupo 1 é sustentado metade pelas visitas e metade pelo gasto ($a_{11}=0.50$, $a_{12}=0.50$), e o grupo 2 principalmente pelo gasto ($a_{21}=0.29$, $a_{22}=0.71$).
+Each row of $A$ adds up to 1. This is the matrix computed by `compute_aij` in `methods/MFCM.py`. For the seven customers, group 1 is held half by visits and half by spending ($a_{11}=0.50$, $a_{12}=0.50$), and group 2 mainly by spending ($a_{21}=0.29$, $a_{22}=0.71$).
 
-A matriz de votos $V=[\bar{\pi}_{iv}]$ diz o quanto cada variável aponta os membros do grupo $i$ para o próprio grupo. É a média dos votos entre os objetos cuja maior pertinência é o grupo $i$:
+The vote matrix $V=[\bar{\pi}_{iv}]$ says how much each variable points the members of group $i$ to their own group. It is the mean of the votes over the objects whose largest membership is group $i$:
 
 ```math
 \bar{\pi}_{iv}=\frac{1}{\lvert G_i\rvert}\sum_{j\in G_i}\pi_{ijv} \qquad \text{(M8)}
 ```
 
-em que $G_i$ é o conjunto de objetos atribuídos ao grupo $i$. Um valor perto de 1 quer dizer "sozinha, esta variável já diz que esses objetos pertencem aqui". Um valor perto de $1/k$ quer dizer "esta variável não distingue os grupos".
+where $G_i$ is the set of objects assigned to group $i$. A value close to 1 means "on its own, this variable already says these objects belong here". A value close to $1/k$ means "this variable does not tell the groups apart".
 
-As duas matrizes podem discordar, e a diferença é informativa. $A$ acompanha as variáveis em que os objetos ficam perto de uma coordenada de protótipo, que podem ser variáveis que separam os grupos ou apenas variáveis em que muitos objetos têm o mesmo valor. $V$ acompanha as variáveis que separam os grupos. Leia $A$ para saber o que sustenta um grupo no cálculo do próprio MFCM, e $V$ para saber o que o distingue dos outros. A seção 9.1 mostra as duas em flores de verdade.
+The two matrices can disagree, and the difference is informative. $A$ follows the variables in which the objects are close to a prototype coordinate, which may be variables that separate the groups or just variables in which many objects have the same value. $V$ follows the variables that separate the groups. Read $A$ to learn what holds a group together in the computation of MFCM itself, and $V$ to learn what sets it apart from the others. Section 9.1 shows both on real flowers.
 
-### 7.7 Cuidados
+### 7.7 Precautions
 
-As pertinências do MFCM seguem variáveis isoladas. Um objeto que coincide bem com um protótipo numa variável pertence a esse grupo com grau alto, não importa o que digam suas outras variáveis. Essa é a força do MFCM quando os grupos são definidos por uma variável cada (seção 8.4), e é também o que desenha as cruzes nos seus mapas de pertinência (seção 8.3).
+MFCM memberships follow single variables. An object that matches a prototype well in one variable belongs to that group with a high degree, no matter what its other variables say. This is the strength of MFCM when the groups are defined by one variable each (section 8.4), and it is also what draws the crosses in its membership maps (section 8.3).
 
-Uma coordenada de protótipo é uma média ponderada dos objetos que aquela variável explica, não a média simples do grupo. Com poucos objetos ela pode cair em cima de um único objeto, como aconteceu com D.
+A prototype coordinate is a weighted mean of the objects that this variable explains, not the plain mean of the group. With few objects it can land on a single object, as happened with D.
 
-Variáveis com poucos valores distintos, como atributos 0/1, combinam mal com o método. Uma coordenada de protótipo pode cair exatamente num desses valores, muitas distâncias zeram ao mesmo tempo, e as pertinências de todos esses objetos se dividem igualmente entre os pares empatados, o que não traz informação nenhuma.
+Variables with few distinct values, such as 0/1 attributes, do not suit the method. A prototype coordinate can land exactly on one of these values, many distances become zero at the same time, and the memberships of all those objects are split equally among the tied pairs, which carries no information.
 
 ---
 
-## 8. Comparando as pertinências de FCM, GK e MFCM
+## 8. Comparing the memberships of FCM, GK and MFCM
 
-### 8.1 Como pontuar um resultado: ARI e índice de Rand fuzzy
+### 8.1 How to score a result: ARI and the fuzzy Rand index
 
-Quando as classes verdadeiras são conhecidas, podemos fazer duas perguntas. A partição rígida está certa? O Adjusted Rand Index (ARI) compara os grupos dados pelas maiores pertinências com as classes: 1 quer dizer partições idênticas, e valores perto de 0 querem dizer que não é melhor que o acaso. Os graus de pertinência estão certos? O índice de Rand fuzzy (FR) compara as próprias pertinências com as classes, um par de objetos por vez.
+When the true classes are known, we can ask two questions. Is the hard partition right? The Adjusted Rand Index (ARI) compares the groups given by the largest memberships with the classes: 1 means identical partitions, and values close to 0 mean no better than chance. Are the membership degrees right? The fuzzy Rand index (FR) compares the memberships themselves with the classes, one pair of objects at a time.
 
-Para dois objetos $a$ e $b$ com vetores de pertinência $\mathbf{u}_a=(u_{1a},\dots,u_{ka})$ e $\mathbf{u}_b$, o grau em que o agrupamento os põe juntos é
+For two objects $a$ and $b$ with membership vectors $\mathbf{u}_a=(u_{1a},\dots,u_{ka})$ and $\mathbf{u}_b$, the degree to which the clustering puts them together is
 
 ```math
 E_{ab}=1-\frac{\lVert\mathbf{u}_a-\mathbf{u}_b\rVert^2}{k} \qquad \text{(R1)}
 ```
 
-As classes dão $E_{ab}=1$ quando os dois objetos são da mesma classe e $1-2/k$ quando não são, o valor que duas pertinências rígidas diferentes dariam. O FR tira a média da concordância em todos os pares:
+The classes give $E_{ab}=1$ when the two objects are in the same class and $1-2/k$ when they are not, the value that two different hard memberships would give. FR averages the agreement over all pairs:
 
 ```math
-FR=1-\frac{1}{n(n-1)/2}\sum_{a \lt b}\left\lvert E_{ab}^{\text{agrupamento}}-E_{ab}^{\text{classes}}\right\rvert \qquad \text{(R2)}
+FR=1-\frac{1}{n(n-1)/2}\sum_{a \lt b}\left\lvert E_{ab}^{\text{clustering}}-E_{ab}^{\text{classes}}\right\rvert \qquad \text{(R2)}
 ```
 
-Isso segue a ideia de Hüllermeier et al. (2012), e o Clustering-py a implementa como `FR_Index` em `metrics.py`. O FR só chega a 1 quando as pertinências são ao mesmo tempo nítidas e corretas, então pertinências corretas mas hesitantes pontuam menos.
+This follows the idea of Hüllermeier et al. (2012), and Clustering-py implements it as `FR_Index` in `metrics.py`. FR only reaches 1 when the memberships are both crisp and correct, so memberships that are correct but hesitant score less.
 
-**FR à mão.** Três objetos: $a$ e $b$ na classe 1, $c$ na classe 2, $k=2$, com pertinências $\mathbf{u}_a=(0.9,0.1)$, $\mathbf{u}_b=(0.7,0.3)$ e $\mathbf{u}_c=(0.2,0.8)$.
+**FR by hand.** Three objects: $a$ and $b$ in class 1, $c$ in class 2, $k=2$, with memberships $\mathbf{u}_a=(0.9,0.1)$, $\mathbf{u}_b=(0.7,0.3)$ and $\mathbf{u}_c=(0.2,0.8)$.
 
-| Par | Mesma classe? | $\lVert\mathbf{u}_a-\mathbf{u}_b\rVert^2$ | $E^{\text{agrupamento}}$ | $E^{\text{classes}}$ | Discordância |
+| Pair | Same class? | $\lVert\mathbf{u}_a-\mathbf{u}_b\rVert^2$ | $E^{\text{clustering}}$ | $E^{\text{classes}}$ | Disagreement |
 | --- | --- | --- | --- | --- | --- |
-| $a,b$ | sim | $0.2^2+0.2^2=0.08$ | $1-0.08/2=0.96$ | 1 | 0.04 |
-| $a,c$ | não | $0.7^2+0.7^2=0.98$ | $1-0.98/2=0.51$ | 0 | 0.51 |
-| $b,c$ | não | $0.5^2+0.5^2=0.50$ | $1-0.50/2=0.75$ | 0 | 0.75 |
+| $a,b$ | yes | $0.2^2+0.2^2=0.08$ | $1-0.08/2=0.96$ | 1 | 0.04 |
+| $a,c$ | no | $0.7^2+0.7^2=0.98$ | $1-0.98/2=0.51$ | 0 | 0.51 |
+| $b,c$ | no | $0.5^2+0.5^2=0.50$ | $1-0.50/2=0.75$ | 0 | 0.75 |
 
-$FR=1-(0.04+0.51+0.75)/3=0.567$. Pertinências nítidas e corretas, $(1,0)$, $(1,0)$ e $(0,1)$, dariam 1. A resposta que não se compromete com nada, $(0.5,0.5)$ para todos, dá 0.333. Compare todo FR com essa linha de base uniforme: um método que não a supera não aprendeu nada sobre as classes.
+$FR=1-(0.04+0.51+0.75)/3=0.567$. Crisp and correct memberships, $(1,0)$, $(1,0)$ and $(0,1)$, would give 1. The answer that commits to nothing, $(0.5,0.5)$ for everyone, gives 0.333. Compare every FR with this uniform baseline: a method that does not beat it learned nothing about the classes.
 
 > [!TIP]
-> **Experimente** na [ferramenta 7, índice de Rand fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fr). Mexa nas pertinências dos três objetos e acompanhe a tabela de pares. O exemplo "correto e hesitante" mostra um caso com ARI 1 e FR 0.573.
+> **Try it** in [tool 7, fuzzy Rand index](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fr). Change the memberships of the three objects and follow the table of pairs. The "correct but hesitant" example shows a case with ARI 1 and FR 0.573.
 
-### 8.2 Os sete clientes
+### 8.2 The seven customers
 
-Aqui não há classes verdadeiras, então apenas comparamos as pertinências ao grupo 1, o grupo de A, B e C.
+There are no true classes here, so we only compare the memberships in group 1, the group of A, B and C.
 
-| Cliente | K-means | FCM | GK | MFCM |
+| Customer | K-means | FCM | GK | MFCM |
 | --- | --- | --- | --- | --- |
 | A | 1 | 0.967 | 1.000 | 0.937 |
 | B | 1 | 0.965 | 1.000 | 0.990 |
@@ -1299,222 +1308,222 @@ Aqui não há classes verdadeiras, então apenas comparamos as pertinências ao 
 | F | 0 | 0.011 | 0.000 | 0.021 |
 | G | 0 | 0.023 | 0.000 | 0.059 |
 
-![Comparação nos clientes](guide/figures/fig23_comparison_toy.png)
+![Comparison on the customers](guide/figures/fig23_comparison_toy.png)
 
-*Figura 28. Pertinência ao grupo 1 de cada cliente nos quatro métodos.*
+*Figure 28. Membership in group 1 of each customer for the four methods.*
 
-O FCM é o único método que considera D indeciso. O GK desmorona pelo motivo da seção 6.5: sete pontos são poucos para estimar duas formas. O MFCM tem certeza sobre todo mundo, inclusive D, que ele põe no grupo 2 com certeza porque D coincide exatamente com o protótipo 2 nas visitas.
+FCM is the only method that considers D undecided. GK collapses for the reason of section 6.5: seven points are too few to estimate two shapes. MFCM is certain about everybody, including D, which it puts in group 2 with certainty because D matches prototype 2 exactly in visits.
 
-### 8.3 Onde FCM e GK se saem melhor: grupos definidos pela forma
+### 8.3 Where FCM and GK do better: groups defined by shape
 
-A Figura 29 compara os três métodos em dois problemas sintéticos com dois grupos cada. A cor de fundo é a pertinência ao grupo 1 que um objeto novo receberia naquela posição (azul 1, cinza 0.5, laranja 0), e a linha preta é a fronteira $u_1=0.5$.
+Figure 29 compares the three methods on two synthetic problems with two groups each. The background color is the membership in group 1 that a new object would get at that position (blue 1, gray 0.5, orange 0), and the black line is the boundary $u_1=0.5$.
 
-| Dados | FCM ARI / FR | GK ARI / FR | MFCM ARI / FR | FR da resposta uniforme |
+| Data | FCM ARI / FR | GK ARI / FR | MFCM ARI / FR | FR of the uniform answer |
 | --- | --- | --- | --- | --- |
-| dois grupos longos e paralelos | 0.00 / 0.50 | 1.00 / 0.90 | 0.67 / 0.78 | 0.50 |
-| dois grupos redondos de dispersões diferentes | 0.98 / 0.88 | 0.98 / 0.86 | 0.46 / 0.70 | 0.50 |
+| two long parallel groups | 0.00 / 0.50 | 1.00 / 0.90 | 0.67 / 0.78 | 0.50 |
+| two round groups with different spreads | 0.98 / 0.88 | 0.98 / 0.86 | 0.46 / 0.70 | 0.50 |
 
-![Mapas de pertinência](guide/figures/fig24_comparison_maps_synthetic.png)
+![Membership maps](guide/figures/fig24_comparison_maps_synthetic.png)
 
-*Figura 29. Mapas de pertinência, em escala. As pertinências do FCM caem em círculos em volta de cada protótipo, as do GK em elipses ajustadas a cada grupo, e as do MFCM ao longo de variáveis isoladas, o que desenha cruzes.*
+*Figure 29. Membership maps, to scale. FCM memberships fall off in circles around each prototype, GK memberships in ellipses fitted to each group, and MFCM memberships along single variables, which draws crosses.*
 
-Nos grupos paralelos, os círculos do FCM cortam no sentido errado, as elipses do GK acompanham as fileiras, e o MFCM acerta a maior parte de cada fileira, exceto perto das retas verticais que passam pelos seus protótipos, onde a primeira variável coincide e toma conta. Nos grupos redondos, que diferem nas duas variáveis juntas, FCM e GK concordam e as cruzes do MFCM o prejudicam.
+On the parallel groups, the FCM circles cut the wrong way, the GK ellipses follow the rows, and MFCM gets most of each row right, except near the vertical lines through its prototypes, where the first variable matches and takes over. On the round groups, which differ in both variables together, FCM and GK agree and the crosses of MFCM hurt it.
 
-Andar por uma reta através dos dados torna as diferenças concretas (Figura 30). Atravessando os grupos paralelos, GK e MFCM passam do grupo de baixo para o de cima, enquanto o FCM fica acima de 0.75 o caminho todo: ele não distingue as fileiras. Na reta que liga os dois grupos redondos, as três curvas se parecem.
+Walking along a line through the data makes the differences concrete (Figure 30). Across the parallel groups, GK and MFCM move from the lower group to the upper one, while FCM stays above 0.75 the whole way: it does not tell the rows apart. On the line that joins the two round groups, the three curves look alike.
 
-![Perfis de pertinência](guide/figures/fig25_comparison_profiles.png)
+![Membership profiles](guide/figures/fig25_comparison_profiles.png)
 
-*Figura 30. Pertinência ao grupo 1 ao longo de uma reta. À esquerda: a reta vertical $x=-3$ atravessando os grupos paralelos. À direita: a reta que liga os centros dos grupos redondos.*
+*Figure 30. Membership in group 1 along a line. Left: the vertical line $x=-3$ crossing the parallel groups. Right: the line joining the centers of the round groups.*
 
-### 8.4 Onde o MFCM se sai melhor: grupos definidos por uma variável
+### 8.4 Where MFCM does better: groups defined by one variable
 
-O MFCM rende mais quando os grupos diferem em uma única variável e as outras se espalham sem dizer nada sobre os grupos.
+MFCM performs best when the groups differ in a single variable and the other variables spread out without saying anything about the groups.
 
-**Duas faixas finas e paralelas.** 200 objetos ficam perto da altura 0 e 100 objetos perto da altura $-0.17$ na variável 2, e os dois grupos se espalham uniformemente de $-6$ a 6 na variável 1. A variável 1 não carrega informação sobre os grupos; a variável 2 carrega toda. Em escala (faixa de cima da Figura 31), a distância entre os grupos é minúscula perto do espalhamento da variável 1.
+**Two thin parallel strips.** 200 objects lie near height 0 and 100 objects near height $-0.17$ in variable 2, and both groups spread uniformly from $-6$ to 6 in variable 1. Variable 1 carries no information about the groups; variable 2 carries all of it. To scale (top strip of Figure 31), the distance between the groups is tiny compared with the spread of variable 1.
 
-| Método | ARI | FR | |
+| Method | ARI | FR | |
 | --- | --- | --- | --- |
-| FCM | -0.00 | 0.51 | abaixo da linha de base uniforme, 0.55 |
-| GK | -0.00 | 0.51 | abaixo da linha de base uniforme |
-| MFCM | 0.82 | 0.82 | encontra os dois grupos |
+| FCM | -0.00 | 0.51 | below the uniform baseline, 0.55 |
+| GK | -0.00 | 0.51 | below the uniform baseline |
+| MFCM | 0.82 | 0.82 | finds the two groups |
 
-![O MFCM vence](guide/figures/fig26_mfcm_wins_two_rows.png)
+![MFCM wins](guide/figures/fig26_mfcm_wins_two_rows.png)
 
-*Figura 31. Em cima: os dados em escala. Embaixo: mapas de pertinência com o eixo vertical esticado para que as faixas apareçam. FCM e GK cortam em esquerda e direita; o MFCM separa as faixas.*
+*Figure 31. Top: the data to scale. Bottom: membership maps with the vertical axis stretched so that the strips show. FCM and GK cut into left and right; MFCM separates the strips.*
 
-O FCM falha porque a variável 1 domina a distância euclidiana. O GK falha por um motivo mais sutil. Com duas faixas finas tão próximas, as metades esquerda e direita dos dados são elipses de volume quase igual ao das faixas, e as metades dão um critério um pouco menor (com pertinências rígidas, 93.8 para as metades contra 98.1 para as faixas), então o GK escorrega para as metades mesmo quando começa das faixas verdadeiras. O MFCM acerta porque cada objeto está muito perto do protótipo da sua faixa na variável 2, e em (M3) a variável 2 leva a maior parte da pertinência de cada objeto.
+FCM fails because variable 1 dominates the Euclidean distance. GK fails for a subtler reason. With two thin strips so close together, the left and right halves of the data are ellipses with almost the same volume as the strips, and the halves give a slightly smaller criterion (with hard memberships, 93.8 for the halves against 98.1 for the strips), so GK slides toward the halves even when it starts from the true strips. MFCM gets it right because each object is very close to the prototype of its strip in variable 2, and in (M3) variable 2 takes most of the membership of each object.
 
-![MFCM animado](guide/figures/anim_mfcm_rows.gif)
+![MFCM animated](guide/figures/anim_mfcm_rows.gif)
 
-*Figura 32. O MFCM nas duas faixas finas. À esquerda: cada objeto colorido pela sua pertinência ao grupo 1. À direita: a matriz de participação A, em que a variável 2 (escura) carrega de 95% a 98% dos dois grupos desde o início.*
+*Figure 32. MFCM on the two thin strips. Left: each object colored by its membership in group 1. Right: the participation matrix A, in which variable 2 (dark) carries 95% to 98% of both groups from the start.*
 
-A pertinência de quatro objetos nas pontas das duas faixas mostra a diferença (P1 e P2 são da faixa de cima, P3 e P4 da faixa de baixo):
+The membership of four objects at the ends of the two strips shows the difference (P1 and P2 are from the upper strip, P3 and P4 from the lower strip):
 
-| Objeto | Grupo real | FCM $u_1$ | GK $u_1$ | MFCM $u_1$ | $u_{1j1}$ | $u_{1j2}$ | $u_{2j1}$ | $u_{2j2}$ |
+| Object | True group | FCM $u_1$ | GK $u_1$ | MFCM $u_1$ | $u_{1j1}$ | $u_{1j2}$ | $u_{2j1}$ | $u_{2j2}$ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | P1 $(-5.02, -0.003)$ | 1 | 0.937 | 0.926 | 1.000 | 0.000 | 1.000 | 0.000 | 0.000 |
 | P2 $(5.29, -0.003)$ | 1 | 0.056 | 0.077 | 1.000 | 0.000 | 1.000 | 0.000 | 0.000 |
 | P3 $(-4.90, -0.141)$ | 2 | 0.942 | 0.900 | 0.067 | 0.000 | 0.067 | 0.000 | 0.933 |
 | P4 $(5.16, -0.165)$ | 2 | 0.051 | 0.119 | 0.006 | 0.000 | 0.006 | 0.007 | 0.987 |
 
-FCM e GK juntam P1 com P3 (esquerda) e P2 com P4 (direita). O MFCM junta P1 com P2 e P3 com P4, e suas pertinências por variável dão o motivo: quase toda a pertinência de cada objeto vem pela variável 2. A matriz de participação concorda, com $a_{12}=0.98$ e $a_{22}=0.95$, e os votos também. Sem nenhum rótulo, o MFCM informa que os dois grupos são definidos pela variável 2, que é como os dados foram construídos. Como a variável 1 carrega quase nada da pertinência, as coordenadas dos protótipos na variável 1 pouco importam: elas se fixam perto de 4.4 e 5.0 e capturam alguns objetos ali, que são as listras verticais finas nos mapas.
+FCM and GK put P1 with P3 (left) and P2 with P4 (right). MFCM puts P1 with P2 and P3 with P4, and its per-variable memberships give the reason: almost all of the membership of each object comes through variable 2. The participation matrix agrees, with $a_{12}=0.98$ and $a_{22}=0.95$, and so do the votes. Without any label, MFCM reports that the two groups are defined by variable 2, which is how the data were built. Since variable 1 carries almost none of the membership, the coordinates of the prototypes in variable 1 matter little: they settle near 4.4 and 5.0 and capture a few objects there, which are the thin vertical stripes in the maps.
 
-![Pertinências por variável do MFCM](guide/figures/fig27_mfcm_per_variable_two_rows.png)
+![Per-variable memberships of MFCM](guide/figures/fig27_mfcm_per_variable_two_rows.png)
 
-*Figura 33. À esquerda: mapas das quatro pertinências por variável $u_{ijv}$ (eixo vertical esticado). O grupo 1 é reconhecido pela variável 2 ao longo da sua faixa, o grupo 2 pela variável 2 ao longo da sua, e a variável 1 só importa em duas linhas verticais finas. À direita: de onde vem a pertinência de P1 a P4, e a matriz de participação A.*
+*Figure 33. Left: maps of the four per-variable memberships $u_{ijv}$ (vertical axis stretched). Group 1 is recognized by variable 2 along its strip, group 2 by variable 2 along its own, and variable 1 only matters on two thin vertical lines. Right: where the membership of P1 to P4 comes from, and the participation matrix A.*
 
 > [!TIP]
-> **Experimente** na [ferramenta 8, onde o MFCM vence](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence). Os três métodos rodam no seu navegador com os mesmos inícios. Diminua o espalhamento da variável 1 até o FCM também acertar, ou engrosse as faixas até ninguém conseguir separá-las, e acompanhe o ARI, o FR e a matriz A do MFCM.
+> **Try it** in [tool 8, where MFCM wins](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence). The three methods run in your browser with the same starts. Reduce the spread of variable 1 until FCM also gets it right, or thicken the strips until nobody can separate them, and follow the ARI, the FR and the matrix A of MFCM.
 
-**Três faixas finas e paralelas.** A mesma ideia com três grupos de 200, 100 e 50 objetos, bem espalhados em $x$ (desvios padrão 2.8, 2.5 e 2.2), estreitos em $y$ (0.05, 0.04 e 0.04) e separados só em $y$ (médias 0, $-0.13$ e 0.11). Numa amostra, com 40 inícios aleatórios:
+**Three thin parallel strips.** The same idea with three groups of 200, 100 and 50 objects, widely spread in $x$ (standard deviations 2.8, 2.5 and 2.2), narrow in $y$ (0.05, 0.04 and 0.04) and separated only in $y$ (means 0, $-0.13$ and 0.11). On one sample, with 40 random starts:
 
-| Método | ARI | FR |
+| Method | ARI | FR |
 | --- | --- | --- |
 | FCM | -0.00 | 0.66 |
 | GK | 0.40 | 0.72 |
 | MFCM | 0.56 | 0.80 |
 
-A linha de base uniforme é FR = 0.62. A matriz de participação do MFCM dá à variável $y$ entre 0.93 e 0.96 da pertinência de cada grupo.
+The uniform baseline is FR = 0.62. The participation matrix of MFCM gives variable $y$ between 0.93 and 0.96 of the membership of each group.
 
-![MFCM em três faixas](guide/figures/fig28_mfcm_wins_d3.png)
+![MFCM on three strips](guide/figures/fig28_mfcm_wins_d3.png)
 
-*Figura 34. Três faixas finas (eixo vertical esticado). O FCM corta por $x$; GK e MFCM seguem $y$, o MFCM com mais fidelidade.*
+*Figure 34. Three thin strips (vertical axis stretched). FCM cuts along $x$; GK and MFCM follow $y$, MFCM more faithfully.*
 
-Uma amostra pode ser sorte, então repetimos os dois experimentos em 20 amostras novas de cada tipo, com 15 inícios aleatórios por execução. A tabela dá a média e, entre parênteses, o desvio padrão.
+One sample may be luck, so we repeated both experiments on 20 new samples of each kind, with 15 random starts per run. The table gives the mean and, in parentheses, the standard deviation.
 
-| Dados | FCM ARI / FR | GK ARI / FR | MFCM ARI / FR |
+| Data | FCM ARI / FR | GK ARI / FR | MFCM ARI / FR |
 | --- | --- | --- | --- |
-| duas faixas finas | 0.00 (0.00) / 0.52 (0.00) | 0.09 (0.25) / 0.54 (0.08) | 0.76 (0.05) / 0.81 (0.02) |
-| três faixas finas | -0.01 (0.01) / 0.66 (0.00) | 0.39 (0.09) / 0.72 (0.02) | 0.50 (0.03) / 0.79 (0.01) |
+| two thin strips | 0.00 (0.00) / 0.52 (0.00) | 0.09 (0.25) / 0.54 (0.08) | 0.76 (0.05) / 0.81 (0.02) |
+| three thin strips | -0.01 (0.01) / 0.66 (0.00) | 0.39 (0.09) / 0.72 (0.02) | 0.50 (0.03) / 0.79 (0.01) |
 
-O MFCM vence nas duas medidas nos dois cenários, e seus resultados variam pouco de amostra para amostra. O GK às vezes encontra as duas faixas (daí seu desvio padrão grande ali), mas em geral não.
+MFCM wins on both measures in both scenarios, and its results vary little from sample to sample. GK sometimes finds the two strips (hence its large standard deviation there), but usually does not.
 
-### 8.5 O que molda as pertinências de cada método
+### 8.5 What shapes the memberships of each method
 
 | | FCM | GK | MFCM |
 | --- | --- | --- | --- |
-| distância | euclidiana ao quadrado (K1) | uma distância adaptativa por grupo (G3) | uma diferença ao quadrado por variável (M1) |
-| forma dos mapas de pertinência | círculos | elipses de qualquer orientação | cruzes ao longo de variáveis isoladas |
-| o que aprende | protótipos | protótipos e covariâncias | protótipos, coordenada por coordenada |
-| funciona melhor quando | os grupos são redondos e de tamanho parecido | os grupos são alongados ou inclinados, com dados suficientes | cada grupo é definido por uma variável e as outras se espalham |
-| o que conta ao analista | o quanto cada objeto é ambíguo | também a forma de cada grupo | também qual variável prende cada objeto ao seu grupo |
-| tem dificuldade com | grupos alongados, variáveis sem normalizar | grupos pequenos, muitas variáveis | grupos definidos por várias variáveis juntas, variáveis com poucos valores distintos |
+| distance | squared Euclidean (K1) | one adaptive distance per group (G3) | one squared difference per variable (M1) |
+| shape of the membership maps | circles | ellipses of any orientation | crosses along single variables |
+| what it learns | prototypes | prototypes and covariances | prototypes, coordinate by coordinate |
+| works best when | the groups are round and of similar size | the groups are elongated or tilted, with enough data | each group is defined by one variable and the others spread out |
+| what it tells the analyst | how ambiguous each object is | also the shape of each group | also which variable ties each object to its group |
+| struggles with | elongated groups, unnormalized variables | small groups, many variables | groups defined by several variables together, variables with few distinct values |
 
 ---
 
-## 9. Dados reais
+## 9. Real data
 
-### 9.1 Lendo o MFCM nas flores Iris
+### 9.1 Reading MFCM on the Iris flowers
 
-A Iris tem quatro medidas de 150 flores: comprimento e largura da sépala, comprimento e largura da pétala, todas em centímetros. Os botânicos sabem (e a Figura 5 mostrou) que as pétalas separam bem as espécies e as sépalas não. As pertinências do MFCM conseguem dizer a mesma coisa sem ver as espécies? Rodamos o MFCM com $k=3$ nos z-scores das quatro medidas, ficando com o melhor de 50 inícios aleatórios.
+Iris has four measurements of 150 flowers: sepal length and width, petal length and width, all in centimeters. Botanists know (and Figure 5 showed) that the petals separate the species well and the sepals do not. Can the memberships of MFCM say the same thing without seeing the species? We ran MFCM with $k=3$ on the z-scores of the four measurements, keeping the best of 50 random starts.
 
-| Método | ARI | FR |
+| Method | ARI | FR |
 | --- | --- | --- |
 | FCM | 0.63 | 0.76 |
 | MFCM | 0.46 | 0.81 |
 
-A linha de base uniforme é FR = 0.55. As duas medidas discordam aqui. Os grupos rígidos do FCM coincidem mais com as espécies, enquanto as pertinências do MFCM, mais decididas, pontuam mais no FR. A Figura 35 mostra as duas matrizes-resumo do MFCM e como as espécies se distribuem nos seus grupos.
+The uniform baseline is FR = 0.55. The two measures disagree here. The hard groups of FCM match the species better, while the more decided memberships of MFCM score higher on FR. Figure 35 shows the two summary matrices of MFCM and how the species are distributed in its groups.
 
-![MFCM na Iris, matrizes](guide/figures/fig_iris_mfcm_matrices.png)
+![MFCM on Iris, matrices](guide/figures/fig_iris_mfcm_matrices.png)
 
-*Figura 35. À esquerda: a matriz de participação A. No meio: a matriz de votos V. À direita: quantas flores de cada espécie caem em cada grupo do MFCM.*
+*Figure 35. Left: the participation matrix A. Middle: the vote matrix V. Right: how many flowers of each species fall in each MFCM group.*
 
-O grupo 1 reúne 44 das 50 setosas. Sua matriz de participação põe a maior parte da pertinência na largura da pétala (0.48) e no comprimento da pétala (0.29), e seus votos são mais altos no comprimento da pétala (0.90), na largura da pétala (0.86) e no comprimento da sépala (0.83), com a largura da sépala bem atrás (0.23). Isso concorda com o que se sabe da planta: a setosa tem pétalas pequenas, com cerca de 1.5 cm de comprimento contra 4 a 6 cm nas outras duas espécies, e uma largura de sépala que se sobrepõe à delas. O grupo 2, com 35 versicolor e 12 virginica, também é explicado pelas pétalas, com votos de 0.85 no comprimento e 0.73 na largura da pétala.
+Group 1 gathers 44 of the 50 setosas. Its participation matrix puts most of the membership on petal width (0.48) and petal length (0.29), and its votes are highest for petal length (0.90), petal width (0.86) and sepal length (0.83), with sepal width far behind (0.23). This agrees with what is known about the plant: setosa has small petals, about 1.5 cm long against 4 to 6 cm in the other two species, and a sepal width that overlaps theirs. Group 2, with 35 versicolor and 12 virginica, is also explained by the petals, with votes of 0.85 for petal length and 0.73 for petal width.
 
-O grupo 3 conta outra história. Sua pertinência passa principalmente pela largura da sépala ($a_{32}=0.51$), que também é seu voto mais forte (0.84). Esse grupo junta flores de largura de sépala parecida: 37 virginica, 9 versicolor e 6 setosa. Sabendo que a largura da sépala não separa as espécies, um analista que lê A não confiaria nesse grupo como espécie, e teria razão em duvidar. Nesse sentido a matriz é útil mesmo quando o agrupamento é imperfeito: ela mostra em que o agrupamento se baseia.
+Group 3 tells another story. Its membership flows mainly through sepal width ($a_{32}=0.51$), which is also its strongest vote (0.84). This group gathers flowers with similar sepal width: 37 virginica, 9 versicolor and 6 setosa. Knowing that sepal width does not separate the species, an analyst who reads A would not trust this group as a species, and would be right to doubt it. In this sense the matrix is useful even when the clustering is imperfect: it shows what the clustering is based on.
 
-A divisão em peso e voto da seção 7.5 explica flores individuais (Figura 36). Cada barra tem um bloco por variável. A largura do bloco é o peso $w_{jv}$, e suas cores são os votos da variável nos três grupos.
+The split into weight and vote of section 7.5 explains individual flowers (Figure 36). Each bar has one block per variable. The width of the block is the weight $w_{jv}$, and its colors are the votes of the variable for the three groups.
 
-![MFCM na Iris, flores](guide/figures/fig_iris_mfcm_flowers.png)
+![MFCM on Iris, flowers](guide/figures/fig_iris_mfcm_flowers.png)
 
-*Figura 36. De onde vem a pertinência de quatro flores.*
+*Figure 36. Where the membership of four flowers comes from.*
 
-A flor 1, uma setosa com largura de pétala de 0.2 cm, tem toda a pertinência na largura da pétala, porque a coordenada de largura da pétala do protótipo 1 está em 0.2 cm, o valor mais comum nas setosas. A flor 51, uma versicolor, pertence ao grupo 2 pelo comprimento e pela largura da pétala, ambos votando no grupo 2 com 0.97 ou mais. A flor 78, também versicolor, é o caso interessante: suas pétalas votam no grupo 2 (0.98 no comprimento da pétala), mas sua largura de sépala de 3.0 cm coincide quase exatamente com a coordenada de largura da sépala do protótipo 3, então essa única variável leva 100% da pertinência e a flor vai para o grupo 3. A flor 101, uma virginica, pertence ao grupo 3 pelo comprimento da pétala e pelo comprimento da sépala.
+Flower 1, a setosa with a petal width of 0.2 cm, has all of its membership on petal width, because the petal width coordinate of prototype 1 sits at 0.2 cm, the most common value among setosas. Flower 51, a versicolor, belongs to group 2 through petal length and petal width, both voting for group 2 with 0.97 or more. Flower 78, also a versicolor, is the interesting case: its petals vote for group 2 (0.98 for petal length), but its sepal width of 3.0 cm almost exactly matches the sepal width coordinate of prototype 3, so that single variable takes 100% of the membership and the flower goes to group 3. Flower 101, a virginica, belongs to group 3 through petal length and sepal length.
 
 > [!TIP]
-> **Experimente** na [ferramenta 9, MFCM nas flores Iris](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris). Clique em qualquer flor para ver seu bloco de peso e voto, ou clique numa célula da matriz A para acender as flores cuja pertinência passa por ela. A célula do grupo 3 com a largura da sépala mostra de onde vem o grupo misturado.
+> **Try it** in [tool 9, MFCM on the Iris flowers](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris). Click any flower to see its weight-and-vote block, or click a cell of the matrix A to highlight the flowers whose membership flows through it. The cell of group 3 with sepal width shows where the mixed group comes from.
 
-### 9.2 Iris: duas espécies que se sobrepõem
+### 9.2 Iris: two overlapping species
 
-As 100 flores de versicolor e virginica se sobrepõem no comprimento e na largura da pétala. Rodamos os três métodos com $k=2$, $m=2$ e 30 inícios aleatórios. As espécies só são usadas para pontuar, depois de associar cada grupo à espécie com que mais concorda.
+The 100 flowers of versicolor and virginica overlap in petal length and width. We ran the three methods with $k=2$, $m=2$ and 30 random starts. The species are used only for scoring, after matching each group with the species it agrees with most.
 
-| Método | ARI | FR | Acurácia | Flores com $0.4 \lt u_1 \lt 0.6$ |
+| Method | ARI | FR | Accuracy | Flowers with $0.4 \lt u_1 \lt 0.6$ |
 | --- | --- | --- | --- | --- |
 | FCM | 0.70 | 0.76 | 92% | 7 |
 | GK | 0.40 | 0.67 | 82% | 6 |
 | MFCM | 0.57 | 0.73 | 88% | 3 |
 
-A linha de base uniforme é FR = 0.50. O FCM se ajusta melhor, porque as duas espécies formam duas nuvens mais ou menos redondas. O GK estica um grupo ao longo da cauda diagonal dos dados, uma forma que não corresponde às espécies. A matriz de participação do MFCM dá à largura da pétala de 0.63 a 0.65 da pertinência dos dois grupos, contra 0.35 a 0.37 para o comprimento da pétala.
+The uniform baseline is FR = 0.50. FCM fits best, because the two species form two roughly round clouds. GK stretches one group along the diagonal tail of the data, a shape that does not match the species. The participation matrix of MFCM gives petal width 0.63 to 0.65 of the membership of both groups, against 0.35 to 0.37 for petal length.
 
-![Iris, dois grupos](guide/figures/fig29_iris_two_groups.png)
+![Iris, two groups](guide/figures/fig29_iris_two_groups.png)
 
-*Figura 37. Versicolor (círculos) e virginica (triângulos), em escala. As cores são os grupos encontrados por cada método.*
+*Figure 37. Versicolor (circles) and virginica (triangles), to scale. The colors are the groups found by each method.*
 
-### 9.3 Câncer de mama (WDBC), 30 variáveis
+### 9.3 Breast cancer (WDBC), 30 variables
 
-Os dados Wisconsin Diagnostic Breast Cancer descrevem 569 pacientes por 30 medidas de núcleos celulares (raio, textura, perímetro e outras). O diagnóstico, 357 benignos e 212 malignos, não é dado aos algoritmos. As variáveis têm escalas muito diferentes, então cada uma é convertida em z-score. Usamos $k=2$, $m=2$ e 20 inícios aleatórios.
+The Wisconsin Diagnostic Breast Cancer data describe 569 patients by 30 measurements of cell nuclei (radius, texture, perimeter and others). The diagnosis, 357 benign and 212 malignant, is not given to the algorithms. The variables have very different scales, so each one is converted to a z-score. We use $k=2$, $m=2$ and 20 random starts.
 
-| Método | ARI | FR | Acurácia | Pacientes com $0.4 \lt u \lt 0.6$ |
+| Method | ARI | FR | Accuracy | Patients with $0.4 \lt u \lt 0.6$ |
 | --- | --- | --- | --- | --- |
 | FCM | 0.68 | 0.63 | 91.4% | 59 |
 | GK | 0.41 | 0.55 | 82.1% | 309 |
 | MFCM | 0.04 | 0.54 | 60.5% | 40 |
 
-A linha de base uniforme é FR = 0.53. O FCM separa bem os dois diagnósticos, e seus 59 pacientes incertos ficam na fronteira entre eles (Figura 39), que são os casos que um especialista gostaria de rever. O GK precisa estimar duas matrizes de covariância $30\times30$, com 465 números cada, a partir de 569 pacientes, e suas pertinências se acumulam em volta de 0.5. As pertinências do MFCM se acumulam em 0 e 1, mas as duas pilhas misturam os dois diagnósticos. Aqui o diagnóstico depende de muitas variáveis juntas, a situação apontada como ponto fraco do MFCM na seção 8.5.
+The uniform baseline is FR = 0.53. FCM separates the two diagnoses well, and its 59 uncertain patients lie on the border between them (Figure 39), which are the cases an expert would want to review. GK has to estimate two $30\times30$ covariance matrices, with 465 numbers each, from 569 patients, and its memberships pile up around 0.5. The memberships of MFCM pile up at 0 and 1, but both piles mix the two diagnoses. Here the diagnosis depends on many variables together, the situation pointed out as a weak spot of MFCM in section 8.5.
 
-![Pertinências na WDBC](guide/figures/fig30_wdbc_memberships.png)
+![Memberships on WDBC](guide/figures/fig30_wdbc_memberships.png)
 
-*Figura 38. Distribuição da pertinência ao grupo "tipo maligno", colorida pelo diagnóstico real.*
+*Figure 38. Distribution of the membership in the "malignant type" group, colored by the real diagnosis.*
 
-![WDBC em componentes principais](guide/figures/fig31_wdbc_pca_fcm.png)
+![WDBC on principal components](guide/figures/fig31_wdbc_pca_fcm.png)
 
-*Figura 39. As 30 variáveis projetadas em duas componentes principais, em escala. À esquerda: diagnóstico real. À direita: pertinências do FCM, com os pacientes incertos circulados.*
+*Figure 39. The 30 variables projected on two principal components, to scale. Left: real diagnosis. Right: FCM memberships, with the uncertain patients circled.*
 
-Agrupamento não é diagnóstico. As pertinências descrevem o quanto os pacientes se parecem nas variáveis medidas. Elas podem apontar os casos que merecem um olhar mais atento, mas as conclusões precisam do especialista e de outras evidências (etapa 6).
+Clustering is not diagnosis. The memberships describe how much the patients resemble each other in the measured variables. They can point to the cases that deserve a closer look, but the conclusions need the expert and other evidence (step 6).
 
 ---
 
-## 10. Das fórmulas ao código
+## 10. From formulas to code
 
-### 10.1 Os mesmos símbolos no texto e no código
+### 10.1 The same symbols in the text and in the code
 
-| Texto | Significado | `methods/FCM.py`, `GK.py`, `MFCM.py` | `guide/code/clustering_basics.py` |
+| Text | Meaning | `methods/FCM.py`, `GK.py`, `MFCM.py` | `guide/code/clustering_basics.py` |
 | --- | --- | --- | --- |
-| $\mathbf{x}_j$ | objeto $j$ (linha $j$ dos dados) | `data[j]` | `X[j]` |
-| $n$, $p$ | números de objetos e de variáveis | `data.shape` (`nObj`, `nVar`) | `X.shape` |
-| $k$ | número de grupos | `len(centers)` (`nProt`, `c`) | `len(Y0)` |
-| primeiros protótipos | $k$ objetos sorteados | `centers`, os índices das linhas | `Y0`, as coordenadas |
-| $\mathbf{y}_i$ | protótipo do grupo $i$ | `P[i]` | `Y[i]` |
-| $m$ | fuzzificador | `parM` | `m` |
-| $d_{ij}$ (K1) ou $d_{\mathbf{N}_i}$ (G3) | distância ao quadrado | `D[j, i]` | `D[j, i]` |
-| $u_{ij}$ | pertinência | `U[j, i]` (MFCM: `memb[j, i]`) | `U[j, i]` |
-| $J$ | critério (F1, M2) | `J` | `J` |
-| $\varepsilon$ | tolerância de parada (F4) | `0.0001` no FCM e no MFCM, `tol=1e-6` no GK | `eps=1e-4` |
-| $T$ | número máximo de iterações | `maxIteration = 100`, `max_iter=100`, `max_iteration = 100` | `max_iter=100` |
-| $t$ | contador de iterações | `count` | `t`, `iterations` |
-| $\mathbf{F}_i$ (G1) | covariância fuzzy do grupo $i$ | `M[i]` em `GK.py` | `F[i]` |
-| $\mathbf{N}_i$ (G2) | matriz da norma do GK no grupo $i$ | montada dentro de `update_distances_mahalanobis` | `A[i]` |
-| $d_{ijv}$ (M1) | distância por variável | `D[v][j, i]` em `MFCM.py` | `Dv[j, i, v]` |
-| $u_{ijv}$ (M3) | pertinência por variável | `Ubefore[v][j, i]` em `MFCM.py` | `Uv[j, i, v]` |
-| $u_{ij}=\sum_v u_{ijv}$ (M5) | pertinência do MFCM | `memb[j, i]` (`aggregate_matrix`) | `U[j, i]` |
-| $w_{jv}$, $\pi_{ijv}$ (M6) | peso e voto | | `votes(Uv)` |
-| $A=[a_{iv}]$ (M7) | matriz de participação | `compute_aij(memberships)` em `MFCM.py` | `share_matrix(Uv)` |
-| $V$ (M8) | matriz de votos | | `vote_matrix(Uv)` |
-| rótulos rígidos | maior pertinência | `L` (a partir de 1 no FCM, de 0 no GK e no MFCM) | `labels` |
-| FR (R2) | índice de Rand fuzzy | `FR_Index(U, ref)` em `metrics.py` | `fuzzy_rand(U, ref)` em `make_figures.py` |
+| $\mathbf{x}_j$ | object $j$ (row $j$ of the data) | `data[j]` | `X[j]` |
+| $n$, $p$ | numbers of objects and of variables | `data.shape` (`nObj`, `nVar`) | `X.shape` |
+| $k$ | number of groups | `len(centers)` (`nProt`, `c`) | `len(Y0)` |
+| first prototypes | $k$ objects drawn at random | `centers`, the row indices | `Y0`, the coordinates |
+| $\mathbf{y}_i$ | prototype of group $i$ | `P[i]` | `Y[i]` |
+| $m$ | fuzzifier | `parM` | `m` |
+| $d_{ij}$ (K1) or $d_{\mathbf{N}_i}$ (G3) | squared distance | `D[j, i]` | `D[j, i]` |
+| $u_{ij}$ | membership | `U[j, i]` (MFCM: `memb[j, i]`) | `U[j, i]` |
+| $J$ | criterion (F1, M2) | `J` | `J` |
+| $\varepsilon$ | stopping tolerance (F4) | `0.0001` in FCM and MFCM, `tol=1e-6` in GK | `eps=1e-4` |
+| $T$ | maximum number of iterations | `maxIteration = 100`, `max_iter=100`, `max_iteration = 100` | `max_iter=100` |
+| $t$ | iteration counter | `count` | `t`, `iterations` |
+| $\mathbf{F}_i$ (G1) | fuzzy covariance of group $i$ | `M[i]` in `GK.py` | `F[i]` |
+| $\mathbf{N}_i$ (G2) | GK norm matrix of group $i$ | built inside `update_distances_mahalanobis` | `A[i]` |
+| $d_{ijv}$ (M1) | per-variable distance | `D[v][j, i]` in `MFCM.py` | `Dv[j, i, v]` |
+| $u_{ijv}$ (M3) | per-variable membership | `Ubefore[v][j, i]` in `MFCM.py` | `Uv[j, i, v]` |
+| $u_{ij}=\sum_v u_{ijv}$ (M5) | MFCM membership | `memb[j, i]` (`aggregate_matrix`) | `U[j, i]` |
+| $w_{jv}$, $\pi_{ijv}$ (M6) | weight and vote | | `votes(Uv)` |
+| $A=[a_{iv}]$ (M7) | participation matrix | `compute_aij(memberships)` in `MFCM.py` | `share_matrix(Uv)` |
+| $V$ (M8) | vote matrix | | `vote_matrix(Uv)` |
+| hard labels | largest membership | `L` (starting at 1 in FCM, at 0 in GK and MFCM) | `labels` |
+| FR (R2) | fuzzy Rand index | `FR_Index(U, ref)` in `metrics.py` | `fuzzy_rand(U, ref)` in `make_figures.py` |
 
-A ordem dos índices se inverte entre o texto e o código. O texto escreve $u_{ij}$ com o grupo primeiro. O código guarda `U[j, i]`, com uma linha por objeto, como `data`, e uma coluna por grupo. O mesmo vale para `D`. Em `MFCM.py`, as quantidades por variável são listas com uma matriz $n\times k$ por variável, então `D[v][j, i]` é $d_{ijv}$. `compute_aij` devolve um array $k\times p$ cuja linha $i$ é a linha $i$ de $A$.
+The order of the indices is reversed between the text and the code. The text writes $u_{ij}$ with the group first. The code stores `U[j, i]`, with one row per object, like `data`, and one column per group. The same holds for `D`. In `MFCM.py`, the per-variable quantities are lists with one $n\times k$ matrix per variable, so `D[v][j, i]` is $d_{ijv}$. `compute_aij` returns a $k\times p$ array whose row $i$ is row $i$ of $A$.
 
-No código do guia, a matriz da norma do GK se chama `A[i]` por herança dos artigos; no texto ela é $\mathbf{N}_i$, e $A$ fica reservada para a matriz de participação do MFCM.
+In the code of the guide, the GK norm matrix is called `A[i]`, as in the papers; in the text it is $\mathbf{N}_i$, and $A$ is reserved for the participation matrix of MFCM.
 
-### 10.2 Os laços do repositório, com as equações
+### 10.2 The loops of the repository, with the equations
 
-Os laços abaixo foram copiados do repositório. Só os comentários, que nomeiam as equações deste guia, foram acrescentados.
+The loops below were copied from the repository. Only the comments, which name the equations of this guide, were added.
 
-FCM, em `methods/FCM.py`:
+FCM, in `methods/FCM.py`:
 
 ```python
-P = initializePrototypes(data, centers)        # y_i: os objetos listados em `centers`
+P = initializePrototypes(data, centers)        # y_i: the objects listed in `centers`
 while abs(Jbefore - J) > 0.0001 and count < maxIteration:   # (F4)
     count += 1                                 # t <- t + 1
     D = updateDistances(data, P)               # (K1)  D[j, i] = d_ij
@@ -1522,40 +1531,40 @@ while abs(Jbefore - J) > 0.0001 and count < maxIteration:   # (F4)
     P = updatePrototypes(data, U, parM)        # (F3)  P[i] = y_i
     Jbefore = J
     J = updateCriterion(U, D, parM)            # (F1)  J
-    Ubefore = U                                # pertinências devolvidas no fim
+    Ubefore = U                                # memberships returned at the end
 ```
 
-O laço roda enquanto $\lvert J(t)-J(t-1)\rvert>\varepsilon$, com $\varepsilon=0.0001$, e $t \lt T$, em que $T=100$ é `maxIteration`. É a regra de parada (F4) lida ao contrário. `updateMembership` soma $10^{-7}$ a cada distância antes de dividir, o que resolve os objetos que estão exatamente em cima de um protótipo.
+The loop runs while $\lvert J(t)-J(t-1)\rvert>\varepsilon$, with $\varepsilon=0.0001$, and $t \lt T$, where $T=100$ is `maxIteration`. It is the stopping rule (F4) read backwards. `updateMembership` adds $10^{-7}$ to each distance before dividing, which handles the objects that sit exactly on a prototype.
 
-GK, em `methods/GK.py`, tem os passos do FCM mais o passo da covariância:
+GK, in `methods/GK.py`, has the steps of FCM plus the covariance step:
 
 ```python
 while count < max_iter:                              # T = max_iter = 100
     count += 1
     M = update_matrix_covariance(data, P, U, parM)   # (G1)  M[i] = F_i
     D = update_distances_mahalanobis(data, P, M)     # (G2) + (G3)
-    U_new = update_membership(D, parM)               # (F2) com distâncias GK
+    U_new = update_membership(D, parM)               # (F2) with GK distances
     P = update_prototypes(data, U_new, parM)         # (F3)
-    J_new = update_criterion(U_new, D, parM)         # (F1) com distâncias GK
+    J_new = update_criterion(U_new, D, parM)         # (F1) with GK distances
     if abs(J_new - J) < tol:                         # (F4), eps = tol = 1e-6
         break
     U, J = U_new, J_new
 ```
 
-Dentro de `update_distances_mahalanobis`, para cada grupo `k`:
+Inside `update_distances_mahalanobis`, for each group `k`:
 
 ```python
-matrix = (M[k] + M[k].T) / 2.0                        # F_i, exatamente simétrica
+matrix = (M[k] + M[k].T) / 2.0                        # F_i, exactly symmetric
 epsilon = 1e-8
-matrix = matrix + epsilon * np.eye(matrix.shape[0])   # pequeno reforço: F_i invertível
+matrix = matrix + epsilon * np.eye(matrix.shape[0])   # small boost: F_i invertible
 cov_inv = np.linalg.pinv(matrix)                      # F_i^(-1)
 cov_det = np.linalg.det(matrix)                       # det(F_i)
-dif = data - P[k]                                     # x_j - y_i, todos os objetos
-# (G2) + (G3) com rho_i = 1:  (x_j - y_i)^T [det(F_i)^(1/p) F_i^(-1)] (x_j - y_i)
+dif = data - P[k]                                     # x_j - y_i, all objects
+# (G2) + (G3) with rho_i = 1:  (x_j - y_i)^T [det(F_i)^(1/p) F_i^(-1)] (x_j - y_i)
 D[:, k] = np.einsum('ij,jk,ik->i', dif, cov_inv, dif) * (cov_det ** (1 / nVar))
 ```
 
-MFCM, em `methods/MFCM.py`:
+MFCM, in `methods/MFCM.py`:
 
 ```python
 while Jbefore - J > 0.0001 and count < max_iteration:   # (F4)
@@ -1567,116 +1576,116 @@ while Jbefore - J > 0.0001 and count < max_iteration:   # (F4)
     J = update_criterion(U, D, parM)           # (M2)
     Ubefore = U
 
-M = np.ones((len(centers), data.shape[1]))     # o mesmo peso para toda variável
+M = np.ones((len(centers), data.shape[1]))     # the same weight for every variable
 memb = aggregate_matrix(Ubefore, M)            # (M5)  memb[j, i] = u_ij
 ```
 
-`update_membership` devolve uma matriz $n\times k$ por variável, e para cada objeto os $k\cdot p$ valores somam 1, como (M2) exige. Como $J$ nunca aumenta, o laço do MFCM não precisa do valor absoluto usado no FCM. O mesmo arquivo tem `compute_aij(Ubefore)`, a matriz de participação $A$ de (M7). Passá-la para `aggregate_matrix` no lugar da matriz de uns dá uma versão de (M5) em que as pertinências de cada variável são ponderadas pela sua participação.
+`update_membership` returns one $n\times k$ matrix per variable, and for each object the $k\cdot p$ values add up to 1, as (M2) requires. Since $J$ never increases, the MFCM loop does not need the absolute value used in FCM. The same file has `compute_aij(Ubefore)`, the participation matrix $A$ of (M7). Passing it to `aggregate_matrix` instead of the matrix of ones gives a version of (M5) in which the memberships of each variable are weighted by their participation.
 
-### 10.3 Rodando os exemplos
+### 10.3 Running the examples
 
-Na raiz do repositório, os sete clientes reproduzem as tabelas das seções 5.3 e 7.4:
+At the root of the repository, the seven customers reproduce the tables of sections 5.3 and 7.4:
 
 ```python
 import numpy as np
 from methods.FCM import FCM
 from methods.MFCM import MFCM
 
-X = np.array([[1, 2], [2, 1], [3, 3], [4, 4], [6, 5], [7, 5], [7, 6]], dtype=float)  # clientes A..G
-centers = [0, 2]            # primeiros protótipos: clientes A e C (índices das linhas)
+X = np.array([[1, 2], [2, 1], [3, 3], [4, 4], [6, 5], [7, 5], [7, 6]], dtype=float)  # customers A..G
+centers = [0, 2]            # first prototypes: customers A and C (row indices)
 
 J, L, U, count, _ = FCM(X, centers, parM=2.0)
-print(count, round(J, 4))   # 10 8.9915            -> seção 5.3
-print(U.round(3))           # linhas A..G, colunas: grupos 1 e 2
+print(count, round(J, 4))   # 10 8.9915            -> section 5.3
+print(U.round(3))           # rows A..G, columns: groups 1 and 2
 
 J, L, memb, count, _ = MFCM(X, centers, parM=2.0)
-print(count, round(J, 4))   # 16 0.987            -> seção 7.4
-print(memb.round(3))        # u_ij, a soma de u_ijv nas variáveis
+print(count, round(J, 4))   # 16 0.987            -> section 7.4
+print(memb.round(3))        # u_ij, the sum of u_ijv over the variables
 ```
 
-O `methods/MFCM.py` devolve só as pertinências somadas. Para ver $u_{ijv}$, os pesos e votos, as matrizes $A$ e $V$ e o histórico de cada iteração, use as implementações escritas para este guia:
+`methods/MFCM.py` returns only the summed memberships. To see $u_{ijv}$, the weights and votes, the matrices $A$ and $V$ and the history of each iteration, use the implementations written for this guide:
 
 ```python
 import sys; sys.path.insert(0, "guide/code")
 from clustering_basics import mfcm, votes, share_matrix, vote_matrix
 res = mfcm(X, X[[0, 2]], m=2.0)
-print(res["Uv"].round(3))                 # Uv[j, i, v] = u_ijv, a tabela da seção 7.4
-print(share_matrix(res["Uv"]).round(2))   # A, seção 7.6
-w, pi = votes(res["Uv"])                  # pesos e votos, seção 7.5
+print(res["Uv"].round(3))                 # Uv[j, i, v] = u_ijv, the table of section 7.4
+print(share_matrix(res["Uv"]).round(2))   # A, section 7.6
+w, pi = votes(res["Uv"])                  # weights and votes, section 7.5
 ```
 
-Para refazer as figuras, as animações e o `guide/numbers.md` (os scripts precisam de numpy, scipy, matplotlib e Pillow, todos em `requirements.txt`, e leem `datasets/iris.txt` e `datasets/wdbc.data`):
+To rebuild the figures, the animations and `guide/numbers.md` (the scripts need numpy, scipy, matplotlib and Pillow, all in `requirements.txt`, and read `datasets/iris.txt` and `datasets/wdbc.data`):
 
 ```
-python guide/code/make_figures.py                      # acrescente --skip-replication para pular o estudo de replicação, que é demorado
+python guide/code/make_figures.py                      # add --skip-replication to skip the replication study, which is slow
 python guide/code/make_animations.py
 ```
 
-Para gerar um PDF do guia com a mesma aparência do GitHub, instale o pacote `markdown` (`pip install markdown`), tenha o Edge ou o Chrome instalado e rode `python guide/code/build_pdf.py`; o arquivo sai em `guide/clustering_guide.pdf`.
+To build a PDF of the guide that looks like GitHub, install the `markdown` package (`pip install markdown`), have Edge or Chrome installed and run `python guide/code/build_pdf.py`; the file is written to `guide/clustering_guide.pdf`.
 
-As ferramentas interativas ficam em `docs/index.html`, uma página única em HTML e JavaScript, sem bibliotecas externas. Ela reimplementa K-means, FCM, GK e MFCM em poucas linhas cada, com as mesmas fórmulas deste guia, e traz embutido o resultado do MFCM na Iris calculado por `clustering_basics.py`. Para usá-la sem internet, basta abrir o arquivo no navegador.
+The interactive tools are in `docs/index.html`, a single page in HTML and JavaScript, with no external libraries. It reimplements K-means, FCM, GK and MFCM in a few lines each, with the same formulas as this guide, and embeds the MFCM result on Iris computed by `clustering_basics.py`. To use it offline, just open the file in your browser.
 
-### 10.4 Exercícios
+### 10.4 Exercises
 
 <details>
-<summary>1. K-means a partir de outro início</summary>
+<summary>1. K-means from another start</summary>
 
-Rode o K-means nos sete clientes começando de $\mathbf{y}_1=B=(2,1)$ e $\mathbf{y}_2=E=(6,5)$. Quantas iterações leva, que grupos encontra e qual é o $J$?
+Run K-means on the seven customers starting from $\mathbf{y}_1=B=(2,1)$ and $\mathbf{y}_2=E=(6,5)$. How many iterations does it take, which groups does it find and what is $J$?
 
-Resposta: a primeira alocação já dá $\lbrace A,B,C\rbrace$ e $\lbrace D,E,F,G\rbrace$ (D: 13 contra 5). Os protótipos viram $(2,2)$ e $(6,5)$ com $J=12$, e a segunda iteração não muda nada. Ele para depois de 2 iterações com o resultado da seção 3.5. Confira na ferramenta 2 escolhendo B e E como início.
+Answer: the first assignment already gives $\lbrace A,B,C\rbrace$ and $\lbrace D,E,F,G\rbrace$ (D: 13 against 5). The prototypes become $(2,2)$ and $(6,5)$ with $J=12$, and the second iteration changes nothing. It stops after 2 iterations with the result of section 3.5. Check it in tool 2 by choosing B and E as the start.
 
 </details>
 
 <details>
-<summary>2. Pertinências com m = 2 e m = 3</summary>
+<summary>2. Memberships with m = 2 and m = 3</summary>
 
-Com os protótipos finais do K-means, $(2,2)$ e $(6,5)$, calcule as pertinências de C e D ao grupo 1 para $m=2$ e $m=3$.
+With the final K-means prototypes, $(2,2)$ and $(6,5)$, compute the memberships of C and D in group 1 for $m=2$ and $m=3$.
 
-Resposta: C tem $d_1=2$, $d_2=13$ e D tem $d_1=8$, $d_2=5$. Com $m=2$, $u_{1C}=13/15=0.867$ e $u_{1D}=5/13=0.385$. Com $m=3$ o expoente é $1/2$, então $u_{1C}=1/(1+\sqrt{2/13})=0.718$ e $u_{1D}=1/(1+\sqrt{8/5})=0.442$. Um $m$ maior puxa tudo para 0.5. Confira na ferramenta 3 pondo o losango em C ou em D.
-
-</details>
-
-<details>
-<summary>3. Uma pertinência do MFCM à mão</summary>
-
-Com o início da seção 7.3, calcule as quatro pertinências por variável do cliente E $=(6,5)$, depois seus pesos e votos.
-
-Resposta: as distâncias são 25, 9, 9 e 4, os inversos 0.04, 0.111, 0.111 e 0.25 (total 0.512), então as pertinências são 0.078, 0.217, 0.217 e 0.488, com $u_{1E}=0.295$ e $u_{2E}=0.705$. Os pesos são $0.078+0.217=0.295$ para visitas e $0.217+0.488=0.705$ para gasto. As visitas votam $9/34=0.265$ no grupo 1, e o gasto vota $4/13=0.308$ no grupo 1.
+Answer: C has $d_1=2$, $d_2=13$ and D has $d_1=8$, $d_2=5$. With $m=2$, $u_{1C}=13/15=0.867$ and $u_{1D}=5/13=0.385$. With $m=3$ the exponent is $1/2$, so $u_{1C}=1/(1+\sqrt{2/13})=0.718$ and $u_{1D}=1/(1+\sqrt{8/5})=0.442$. A larger $m$ pulls everything toward 0.5. Check it in tool 3 by putting the diamond on C or on D.
 
 </details>
 
 <details>
-<summary>4. FR de um agrupamento correto mas hesitante</summary>
+<summary>3. One MFCM membership by hand</summary>
 
-Dois objetos da classe 1 têm pertinências $(0.8, 0.2)$, e um objeto da classe 2 tem $(0.2, 0.8)$. Calcule o FR.
+With the start of section 7.3, compute the four per-variable memberships of customer E $=(6,5)$, then its weights and votes.
 
-Resposta: o primeiro par tem distância 0 e discordância 0. Cada par com o terceiro objeto tem $\lVert\cdot\rVert^2=0.6^2+0.6^2=0.72$, então $E=1-0.36=0.64$ e a discordância é 0.64. $FR=1-(0+0.64+0.64)/3=0.573$. Todo rótulo rígido está certo, mas as pertinências estão longe de nítidas. É o exemplo "correto e hesitante" da ferramenta 7.
+Answer: the distances are 25, 9, 9 and 4, the inverses 0.04, 0.111, 0.111 and 0.25 (total 0.512), so the memberships are 0.078, 0.217, 0.217 and 0.488, with $u_{1E}=0.295$ and $u_{2E}=0.705$. The weights are $0.078+0.217=0.295$ for visits and $0.217+0.488=0.705$ for spending. Visits vote $9/34=0.265$ for group 1, and spending votes $4/13=0.308$ for group 1.
+
+</details>
+
+<details>
+<summary>4. FR of a correct but hesitant clustering</summary>
+
+Two objects of class 1 have memberships $(0.8, 0.2)$, and one object of class 2 has $(0.2, 0.8)$. Compute FR.
+
+Answer: the first pair has distance 0 and disagreement 0. Each pair with the third object has $\lVert\cdot\rVert^2=0.6^2+0.6^2=0.72$, so $E=1-0.36=0.64$ and the disagreement is 0.64. $FR=1-(0+0.64+0.64)/3=0.573$. Every hard label is right, but the memberships are far from crisp. This is the "correct but hesitant" example of tool 7.
 
 </details>
 
 ---
 
-## Tabela-resumo
+## Summary table
 
 | | K-means | FCM | GK | MFCM |
 | --- | --- | --- | --- | --- |
-| pertinência | $u_{ij}\in\lbrace 0,1\rbrace$ | $u_{ij}\in[0,1]$ | $u_{ij}\in[0,1]$ | $u_{ijv}\in[0,1]$, $u_{ij}=\sum_v u_{ijv}$ |
-| regra | um grupo por objeto | $\sum_i u_{ij}=1$ | $\sum_i u_{ij}=1$ | $\sum_i\sum_v u_{ijv}=1$ |
-| distância | euclidiana ao quadrado (K1) | euclidiana ao quadrado (K1) | adaptativa (G1 a G3) | por variável (M1) |
-| atualização das pertinências | protótipo mais próximo (K2) | (F2) | (F2) com (G3) | (M3) |
-| atualização dos protótipos | média (K3) | média ponderada (F3) | média ponderada (F3) | por variável (M4) |
-| critério | (K4) | (F1) | (F1) com (G3) | (M2) |
-| para quando | nenhum objeto muda de grupo | $\lvert J(t)-J(t-1)\rvert<\varepsilon$ ou $t=T$ | idem | idem |
-| serve para grupos | redondos, de tamanho parecido | redondos, de tamanho parecido | alongados, de qualquer orientação | definidos por variáveis isoladas |
-| informação extra | nenhuma | o quanto cada objeto é ambíguo | a forma de cada grupo | pesos, votos, matrizes $A$ e $V$ |
-| código | `methods/KMeans.py` | `methods/FCM.py` | `methods/GK.py` | `methods/MFCM.py` |
-| ferramenta interativa | [2](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans) | [3](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy), [4](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm) | [5](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk) | [6](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm), [8](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence), [9](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris) |
+| membership | $u_{ij}\in\lbrace 0,1\rbrace$ | $u_{ij}\in[0,1]$ | $u_{ij}\in[0,1]$ | $u_{ijv}\in[0,1]$, $u_{ij}=\sum_v u_{ijv}$ |
+| rule | one group per object | $\sum_i u_{ij}=1$ | $\sum_i u_{ij}=1$ | $\sum_i\sum_v u_{ijv}=1$ |
+| distance | squared Euclidean (K1) | squared Euclidean (K1) | adaptive (G1 to G3) | per variable (M1) |
+| membership update | nearest prototype (K2) | (F2) | (F2) with (G3) | (M3) |
+| prototype update | mean (K3) | weighted mean (F3) | weighted mean (F3) | per variable (M4) |
+| criterion | (K4) | (F1) | (F1) with (G3) | (M2) |
+| stops when | no object changes group | $\lvert J(t)-J(t-1)\rvert<\varepsilon$ or $t=T$ | same | same |
+| suits groups that are | round, of similar size | round, of similar size | elongated, of any orientation | defined by single variables |
+| extra information | none | how ambiguous each object is | the shape of each group | weights, votes, matrices $A$ and $V$ |
+| code | `methods/KMeans.py` | `methods/FCM.py` | `methods/GK.py` | `methods/MFCM.py` |
+| interactive tool | [2](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans) | [3](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy), [4](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm) | [5](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk) | [6](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm), [8](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence), [9](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris) |
 
 ---
 
-## Referências do guia
+## Guide references
 
-- Pimentel, B. A. *Ciência de Dados: Aprendizado Não-supervisionado* (slides de aula). Fonte do processo em seis etapas, do exemplo de normalização, da ilustração de grupos com variabilidades iguais ou diferentes e da notação e do algoritmo do K-means.
+- Pimentel, B. A. *Ciência de Dados: Aprendizado Não-supervisionado* (Data Science: Unsupervised Learning, lecture slides). Source of the six-step process, the normalization example, the illustration of groups with equal or different variability, and the notation and algorithm of K-means.
 - MacQueen, J. (1967). Some methods for classification and analysis of multivariate observations. *Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability*, 1, 281-297.
 - Lloyd, S. (1982). Least squares quantization in PCM. *IEEE Transactions on Information Theory*, 28(2), 129-137.
 - Dunn, J. C. (1973). A fuzzy relative of the ISODATA process and its use in detecting compact well-separated clusters. *Journal of Cybernetics*, 3(3), 32-57.

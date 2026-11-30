@@ -1,4 +1,4 @@
-"""Converte os REPORT.md das aplicações em HTML legível (tabelas, listas, código, fórmulas e figuras)."""
+"""Convert the REPORT.md of an application into readable HTML (tables, lists, code, formulas and figures)."""
 import html
 import re
 import sys
@@ -157,13 +157,13 @@ def main(app_dir):
     md = (app / "REPORT.md").read_text(encoding="utf-8")
     body, heads = convert(md)
     title_m = re.search(r"^#\s+(.*)", md, re.M)
-    title = title_m.group(1) if title_m else "Relatório"
+    title = title_m.group(1) if title_m else "Report"
     import base64
-    toc = "<nav class='toc'><strong>Seções</strong><ul style='list-style:none;padding-left:0'>" + "".join(
-        f'<li><a href="#{a}">{t}</a></li>' for a, t in heads) + "<li><a href='#figuras'>Figuras</a></li></ul></nav>"
+    toc = "<nav class='toc'><strong>Sections</strong><ul style='list-style:none;padding-left:0'>" + "".join(
+        f'<li><a href="#{a}">{t}</a></li>' for a, t in heads) + "<li><a href='#figures'>Figures</a></li></ul></nav>"
     body = body.replace("</h1>", "</h1>" + toc, 1)
     figs = [f for f in sorted((app / "results" / "figures").rglob("*.png")) if not f.stem.endswith("_new")]
-    gallery = "<h2 id='figuras'>Figuras</h2>" + "".join(
+    gallery = "<h2 id='figures'>Figures</h2>" + "".join(
         f"<figure><img loading='lazy' src='data:image/png;base64,{base64.b64encode(f.read_bytes()).decode()}' "
         f"alt='{f.stem}'><figcaption>{f.relative_to(app).as_posix()}</figcaption></figure>"
         for f in figs)

@@ -1,4 +1,4 @@
-"""Pipeline completo da aplicação BRCA. Uso: python run_all.py"""
+"""Full pipeline of the BRCA application. Usage: python run_all.py"""
 import json
 import os
 import pickle

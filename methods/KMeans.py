@@ -23,13 +23,15 @@ class KMeans:
         self.data = np.asarray(data, dtype=float)
         self.nObj, self.nVar = self.data.shape
 
-        indices_amostras = centers
-        self.centroids = self.data[np.asarray(indices_amostras), :].copy()
+        sample_indices = centers
+        self.centroids = self.data[np.asarray(sample_indices), :].copy()
 
         J = 0.0
         labels = np.zeros(self.nObj, dtype=int)
+        self.n_iter = 0  # iterations run (nRep is the maximum)
 
         for _ in range(self.nRep):
+            self.n_iter += 1
             labels = self._assign_labels(self.centroids)
 
             c_old = self.centroids

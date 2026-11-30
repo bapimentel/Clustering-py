@@ -1,6 +1,6 @@
 """
-Etapa 2: ajuste, interpretação e validação externa para o k escolhido.
-Uso: python run_all.py K   (depois de run_selection.py)
+Step 2: fit, interpretation and external validation for the chosen k.
+Usage: python run_all.py K   (after run_selection.py)
 """
 import json
 import os
@@ -56,7 +56,7 @@ def main(k):
     m3 = sel["sel"]["m3"]
     ok = adm[adm["Admissible"]]
     rule_ok = bool(adm.loc[np.isclose(adm["m"], m3), "Admissible"].iloc[0])
-    m = m3  # o m da regra é usado diretamente; a admissibilidade é só registrada
+    m = m3  # the m of the rule is used directly; admissibility is only recorded
 
     df, raw = C.load()
     X = C.standardize(df)
@@ -86,7 +86,7 @@ def main(k):
         save(t.round(4), f"k{k}_interpretation_{nm}", fmt="%.4f")
     save(enr.round(4), f"k{k}_enrichment", index=False, fmt="%.4f")
 
-    # coerência com a literatura, comparando cada grupo externo com o cluster em que se concentra
+    # coherence with the literature, comparing each external group with the cluster in which it concentrates
     gprof = V.group_profiles(Xdf, df)
     cprof = pd.DataFrame({g: prof.iloc[c] for g, c in match.items()}).T[C.FEATURES]
     d, homog = V.group_statistics(Xdf, df)
@@ -101,7 +101,7 @@ def main(k):
     save(d.round(3), f"k{k}_group_cohen_d")
     save(homog.round(3), f"k{k}_group_homogeneity")
 
-    # competidores: capacidade de concentrar cada grupo externo (melhor AUC de pertinência entre os clusters)
+    # competitors: ability to concentrate each external group (best membership AUC among the clusters)
     comp = {}
     for name, r in fits.items():
         if r is None:

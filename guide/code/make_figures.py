@@ -222,7 +222,7 @@ def scatter_groups(ax, X, labels, s=46, k=None, alpha=1.0, markers=True, zorder=
         sel = labels == i
         ax.scatter(X[sel, 0], X[sel, 1], s=s, c=GROUP[i], marker=MARK[i] if markers else "o",
                    edgecolors="white", linewidths=0.8, alpha=alpha, zorder=zorder,
-                   label=f"Grupo {i + 1}")
+                   label=f"Group {i + 1}")
 
 
 def prototypes(ax, Y, filled=True, s=170, zorder=6):
@@ -312,16 +312,16 @@ def fig_learning_types():
     fig, ax = plt.subplots(figsize=(8.2, 3.3))
     blank(ax)
     ax.set_xlim(0, 10); ax.set_ylim(0, 4)
-    box(ax, (5, 3.4), "Aprendizado de máquina", 2.6, 0.62, fs=10.5, weight="semibold")
-    box(ax, (2.5, 2.0), "Supervisionado\nexemplos vêm com rótulos", 3.3, 0.85)
-    box(ax, (7.5, 2.0), "Não supervisionado\nsem rótulos: achar estrutura", 3.3, 0.85, ec=C["g1"], lw=1.8)
-    box(ax, (1.45, 0.55), "Classificação\n(prever uma categoria)", 2.2, 0.8)
-    box(ax, (3.75, 0.55), "Regressão\n(prever um número)", 2.2, 0.8)
-    box(ax, (7.5, 0.55), "Agrupamento\n(descobrir grupos)", 2.4, 0.8, ec=C["g1"], lw=1.8, weight="semibold")
+    box(ax, (5, 3.4), "Machine learning", 2.6, 0.62, fs=10.5, weight="semibold")
+    box(ax, (2.5, 2.0), "Supervised\nexamples come with labels", 3.3, 0.85)
+    box(ax, (7.5, 2.0), "Unsupervised\nno labels: find structure", 3.3, 0.85, ec=C["g1"], lw=1.8)
+    box(ax, (1.45, 0.55), "Classification\n(predict a category)", 2.2, 0.8)
+    box(ax, (3.75, 0.55), "Regression\n(predict a number)", 2.2, 0.8)
+    box(ax, (7.5, 0.55), "Clustering\n(discover groups)", 2.4, 0.8, ec=C["g1"], lw=1.8, weight="semibold")
     for p0, p1 in [((5, 3.09), (2.5, 2.43)), ((5, 3.09), (7.5, 2.43)), ((2.5, 1.57), (1.45, 0.96)),
                    ((2.5, 1.57), (3.75, 0.96)), ((7.5, 1.57), (7.5, 0.96))]:
         arrow(ax, p0, p1)
-    ax.text(9.9, 3.85, "contorno azul = tema deste guia", ha="right", fontsize=8, color=C["ink2"])
+    ax.text(9.9, 3.85, "blue outline = topic of this guide", ha="right", fontsize=8, color=C["ink2"])
     save(fig, "fig01_learning_types")
 
 
@@ -334,13 +334,13 @@ def fig_supervised_vs_unsupervised():
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2), sharex=True, sharey=True)
     ax = axes[0]
     ax.scatter(income[~defaulter], spending[~defaulter], s=46, c=C["g1"], marker="o",
-               edgecolors="white", linewidths=0.8, label="Bom pagador", zorder=3)
+               edgecolors="white", linewidths=0.8, label="Good payer", zorder=3)
     ax.scatter(income[defaulter], spending[defaulter], s=52, c=C["g2"], marker="^",
-               edgecolors="white", linewidths=0.8, label="Inadimplente", zorder=3)
+               edgecolors="white", linewidths=0.8, label="Defaulter", zorder=3)
     xs = np.linspace(1, 10, 10)
     ax.plot(xs, 0.8 * xs + 0.6, color=C["ink"], lw=1.4, zorder=2)
-    ax.text(9.6, 0.8 * 9.6 + 0.85, "regra aprendida", ha="right", fontsize=8.5, color=C["ink"])
-    ax.set_title("Supervisionado: cada cliente tem um rótulo\n(aprender uma regra que o prevê)")
+    ax.text(9.6, 0.8 * 9.6 + 0.85, "learned rule", ha="right", fontsize=8.5, color=C["ink"])
+    ax.set_title("Supervised: each customer has a label\n(learn a rule that predicts it)")
     ax.legend(loc="upper left")
     ax = axes[1]
     X = np.column_stack([income, spending])
@@ -354,21 +354,21 @@ def fig_supervised_vs_unsupervised():
         ax.fill(poly[:, 0], poly[:, 1], color=C["ink2"], alpha=0.06, zorder=1)
         ax.plot(poly[:, 0], poly[:, 1], color=C["ink2"], lw=1.0, zorder=2)
         cx, cy = P.mean(0)
-        ax.text(cx, cy + 0.15, f"Grupo {i + 1}", ha="center", va="center", fontsize=9, weight="semibold",
+        ax.text(cx, cy + 0.15, f"Group {i + 1}", ha="center", va="center", fontsize=9, weight="semibold",
                 color=C["ink"], zorder=4,
                 bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85))
-    ax.set_title("Não supervisionado: os mesmos clientes, sem rótulos\n(descobrir grupos de clientes parecidos)")
+    ax.set_title("Unsupervised: the same customers, without labels\n(discover groups of similar customers)")
     for a in axes:
-        a.set_xlabel("Renda mensal (milhares)")
+        a.set_xlabel("Monthly income (thousands)")
         a.set_aspect("equal", adjustable="box")
-    axes[0].set_ylabel("Gasto mensal (milhares)")
+    axes[0].set_ylabel("Monthly spending (thousands)")
     save(fig, "fig02_supervised_vs_unsupervised")
 
 
 def fig_many_groupings():
     objs = [(col, shp, size) for col in (0, 1) for shp in ("o", "s") for size in (1, 0)]
-    crit = [("Pela cor", lambda o: o[0]), ("Pela forma", lambda o: 0 if o[1] == "o" else 1),
-            ("Pelo tamanho", lambda o: 0 if o[2] == 1 else 1)]
+    crit = [("By color", lambda o: o[0]), ("By shape", lambda o: 0 if o[1] == "o" else 1),
+            ("By size", lambda o: 0 if o[2] == 1 else 1)]
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.4))
     for ax, (title, f) in zip(axes, crit):
         blank(ax)
@@ -376,7 +376,7 @@ def fig_many_groupings():
         for g, x0 in ((0, 0.4), (1, 5.2)):
             ax.add_patch(FancyBboxPatch((x0, 0.3), 4.4, 4.2, boxstyle="round,pad=0.02,rounding_size=0.3",
                                         fc=C["neutral"], ec=C["axis"], lw=1.0))
-            ax.text(x0 + 2.2, 4.85, f"Grupo {g + 1}", ha="center", fontsize=9.5, color=C["ink2"])
+            ax.text(x0 + 2.2, 4.85, f"Group {g + 1}", ha="center", fontsize=9.5, color=C["ink2"])
             members = [o for o in objs if f(o) == g]
             for idx, (col, shp, size) in enumerate(members):
                 cx = x0 + 1.1 + (idx % 2) * 2.2
@@ -384,18 +384,18 @@ def fig_many_groupings():
                 ax.scatter(cx, cy, s=520 if size else 170, marker=shp, c=GROUP[col],
                            edgecolors="white", linewidths=1.2)
         ax.set_title(title, loc="center")
-    fig.suptitle("Os mesmos oito objetos, três agrupamentos válidos: o critério decide",
+    fig.suptitle("The same eight objects, three valid groupings: the criterion decides",
                  fontsize=11, weight="semibold", color=C["ink"], y=1.02)
     save(fig, "fig03_many_groupings")
 
 
 def fig_process():
-    steps = [("1  Seleção de\nvariáveis", "Que variáveis\ndescrevem os objetos?"),
-             ("2  Medida de\nproximidade", "Quão parecidos são\ndois objetos?"),
-             ("3  Critério de\nagrupamento", "O que é um bom grupo?\n(função objetivo J)"),
-             ("4  Algoritmo de\nagrupamento", "Como encontrar\nos grupos?"),
-             ("5  Validação", "Os grupos\nfazem sentido?"),
-             ("6  Interpretação", "O que os grupos\nsignificam?")]
+    steps = [("1  Variable\nselection", "Which variables\ndescribe the objects?"),
+             ("2  Proximity\nmeasure", "How similar are\ntwo objects?"),
+             ("3  Clustering\ncriterion", "What is a good group?\n(objective function J)"),
+             ("4  Clustering\nalgorithm", "How to find\nthe groups?"),
+             ("5  Validation", "Do the groups\nmake sense?"),
+             ("6  Interpretation", "What do the groups\nmean?")]
     fig, ax = plt.subplots(figsize=(12, 3.0))
     blank(ax)
     ax.set_xlim(0, 12); ax.set_ylim(0.35, 3.75)
@@ -407,24 +407,24 @@ def fig_process():
         if i < 5:
             arrow(ax, (x + 0.9, 2.0), (xs[i + 1] - 0.9, 2.0))
     arrow(ax, (xs[4], 2.5), (xs[0], 2.5), rad=0.14, color=C["muted"])
-    ax.text((xs[0] + xs[4]) / 2, 3.45, "resultado ruim? volte e revise",
+    ax.text((xs[0] + xs[4]) / 2, 3.45, "bad result? go back and revise",
             ha="center", fontsize=8.5, color=C["ink2"])
-    ax.text(11.9, 3.6, "contorno azul = etapas detalhadas neste guia", ha="right", fontsize=8, color=C["ink2"])
+    ax.text(11.9, 3.6, "blue outline = steps detailed in this guide", ha="right", fontsize=8, color=C["ink2"])
     save(fig, "fig04_clustering_process")
 
 
 def fig_feature_selection(iris_X, iris_y):
     names = ["Iris setosa", "Iris versicolor", "Iris virginica"]
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.1))
-    for ax, (a, b, ttl) in zip(axes, [(0, 1, "Comprimento x largura da sépala: espécies se sobrepõem"),
-                                        (2, 3, "Comprimento x largura da pétala: espécies se separam")]):
+    for ax, (a, b, ttl) in zip(axes, [(0, 1, "Sepal length x width: the species overlap"),
+                                        (2, 3, "Petal length x width: the species separate")]):
         for c in range(3):
             sel = iris_y == c
             ax.scatter(iris_X[sel, a], iris_X[sel, b], s=34, c=GROUP[c], marker=MARK[c],
                        edgecolors="white", linewidths=0.7, label=names[c], zorder=3)
         ax.set_title(ttl)
-    axes[0].set_xlabel("Comprimento da sépala (cm)"); axes[0].set_ylabel("Largura da sépala (cm)")
-    axes[1].set_xlabel("Comprimento da pétala (cm)"); axes[1].set_ylabel("Largura da pétala (cm)")
+    axes[0].set_xlabel("Sepal length (cm)"); axes[0].set_ylabel("Sepal width (cm)")
+    axes[1].set_xlabel("Petal length (cm)"); axes[1].set_ylabel("Petal width (cm)")
     axes[1].legend(loc="upper left")
     for a in axes:
         a.set_aspect("equal", adjustable="box")      # centimetres on both axes: drawn to scale
@@ -438,16 +438,16 @@ def fig_normalization():
     Z = (P - lo) / (hi - lo)
     d_raw = [np.linalg.norm(P[0] - P[1]), np.linalg.norm(P[0] - P[2])]
     d_nrm = [np.linalg.norm(Z[0] - Z[1]), np.linalg.norm(Z[0] - Z[2])]
-    note("## Exemplo de normalização (aula)")
-    note(md_table(["Objeto", "filhos", "renda", "filhos (min-max)", "renda (min-max)"],
+    note("## Normalization example (lecture)")
+    note(md_table(["Object", "children", "income", "children (min-max)", "income (min-max)"],
                   [[n, int(p[0]), int(p[1]), fmt(z[0], 4), fmt(z[1], 4)] for n, p, z in zip(names, P, Z)]))
-    note(f"bruto: d(A,B)={d_raw[0]:.4f} d(A,C)={d_raw[1]:.4f}; normalizado: d(A,B)={d_nrm[0]:.4f} "
-         f"d(A,C)={d_nrm[1]:.4f}; quadrado normalizado: {d_nrm[0]**2:.4f}, {d_nrm[1]**2:.4f}")
+    note(f"raw: d(A,B)={d_raw[0]:.4f} d(A,C)={d_raw[1]:.4f}; normalized: d(A,B)={d_nrm[0]:.4f} "
+         f"d(A,C)={d_nrm[1]:.4f}; normalized squared: {d_nrm[0]**2:.4f}, {d_nrm[1]**2:.4f}")
     note()
     # Both panels are drawn to scale (one unit on x = one unit on y), which is how a distance sees them.
     fig, axes = plt.subplots(1, 2, figsize=(11, 5.0))
-    for ax, Q, d, ttl in [(axes[0], P, d_raw, "Valores brutos, em escala"),
-                          (axes[1], Z, d_nrm, "Normalizados (min-max), em escala")]:
+    for ax, Q, d, ttl in [(axes[0], P, d_raw, "Raw values, to scale"),
+                          (axes[1], Z, d_nrm, "Normalized (min-max), to scale")]:
         for (j, col, lab) in ((1, C["g1"], "A,B"), (2, C["g2"], "A,C")):
             ax.plot(Q[[0, j], 0], Q[[0, j], 1], color=col, lw=2.2, zorder=2, label=f"d({lab}) = {d[j - 1]:.2f}")
         ax.scatter(Q[:, 0], Q[:, 1], s=70, c=C["ink2"], edgecolors="white", linewidths=1, zorder=3)
@@ -456,18 +456,18 @@ def fig_normalization():
     axes[0].legend(loc="upper right", bbox_to_anchor=(1.0, 0.80))
     axes[1].legend(loc="lower right")
     for n, q in zip(names, P):
-        axes[0].annotate(f"{n} ({int(q[0])} filhos)", q, xytext=(9, -3), textcoords="offset points", fontsize=9.5,
+        axes[0].annotate(f"{n} ({int(q[0])} children)", q, xytext=(9, -3), textcoords="offset points", fontsize=9.5,
                          weight="semibold")
     for n, q in zip(names, Z):
         axes[1].annotate(n, q, xytext=(-12, 5), textcoords="offset points", fontsize=10, weight="semibold")
     axes[0].set_xlim(-560, 560); axes[0].set_ylim(1350, 3150)
     axes[0].set_xticks([-500, 0, 500])
-    axes[0].text(-540, 3060, "Um filho vale o\nmesmo que uma\nunidade de renda.\nAs pessoas diferem\nem até 6 filhos,\n"
-                 "mas em até 1500\nde renda: os pontos\nficam na vertical\ne só a renda decide.",
+    axes[0].text(-540, 3060, "One child is worth\nthe same as one\nunit of income.\nThe people differ\nby up to 6 children\n"
+                 "but by up to 1500\nin income: the points\nline up vertically\nand income alone decides.",
                  fontsize=8.5, color=C["ink2"], va="top")
     axes[1].set_xlim(-0.12, 1.12); axes[1].set_ylim(-0.12, 1.12)
-    axes[0].set_xlabel("Número de filhos"); axes[0].set_ylabel("Renda")
-    axes[1].set_xlabel("Número de filhos (0 a 1)"); axes[1].set_ylabel("Renda (0 a 1)")
+    axes[0].set_xlabel("Number of children"); axes[0].set_ylabel("Income")
+    axes[1].set_xlabel("Number of children (0 to 1)"); axes[1].set_ylabel("Income (0 to 1)")
     save(fig, "fig06_normalization")
 
 
@@ -480,9 +480,9 @@ def fig_criterion():
     rows = (ys > 0.8).astype(int)
     fig, axes = plt.subplots(1, 3, figsize=(11.5, 2.9), sharey=True)
     axes[0].scatter(X[:, 0], X[:, 1], s=70, c=C["ink2"], edgecolors="white", linewidths=1, zorder=3)
-    axes[0].set_title("Dados originais")
-    for ax, lab, ttl in [(axes[1], km["labels"], "Grupos com a mesma variabilidade"),
-                         (axes[2], rows, "Grupos com variabilidades diferentes")]:
+    axes[0].set_title("Original data")
+    for ax, lab, ttl in [(axes[1], km["labels"], "Groups with the same variability"),
+                         (axes[2], rows, "Groups with different variabilities")]:
         lab = lab if lab[0] == 0 else 1 - lab
         scatter_groups(ax, X, lab, s=70)
         for i in range(2):
@@ -504,18 +504,18 @@ def fig_algorithm_families():
     fig, ax = plt.subplots(figsize=(10, 3.9))
     blank(ax)
     ax.set_xlim(0, 10); ax.set_ylim(0, 4.3)
-    box(ax, (5, 3.85), "Agrupamento particional\nos objetos são divididos em k grupos", 3.6, 0.72,
+    box(ax, (5, 3.85), "Partitional clustering\nthe objects are split into k groups", 3.6, 0.72,
         weight="semibold")
-    box(ax, (2.0, 2.45), "Rígido (hard)\ncada objeto em exatamente um grupo", 3.2, 0.72)
-    box(ax, (6.9, 2.45), "Suave (soft)\num objeto pode dividir-se entre grupos", 3.6, 0.72)
+    box(ax, (2.0, 2.45), "Hard\neach object in exactly one group", 3.2, 0.72)
+    box(ax, (6.9, 2.45), "Soft\nan object can be split among groups", 3.6, 0.72)
     box(ax, (2.0, 0.75), "K-means", 1.8, 0.6, ec=C["g1"], lw=1.8, weight="semibold")
-    box(ax, (4.75, 0.75), "Probabilístico\nEM, misturas gaussianas", 2.2, 0.8)
-    box(ax, (6.95, 0.75), "Possibilístico\nPCM", 1.8, 0.8)
+    box(ax, (4.75, 0.75), "Probabilistic\nEM, Gaussian mixtures", 2.2, 0.8)
+    box(ax, (6.95, 0.75), "Possibilistic\nPCM", 1.8, 0.8)
     box(ax, (9.0, 0.75), "Fuzzy\nFCM, GK, MFCM", 1.9, 0.8, ec=C["g1"], lw=1.8, weight="semibold")
     for p0, p1 in [((5, 3.49), (2.0, 2.81)), ((5, 3.49), (6.9, 2.81)), ((2.0, 2.09), (2.0, 1.05)),
                    ((6.9, 2.09), (4.75, 1.15)), ((6.9, 2.09), (6.95, 1.15)), ((6.9, 2.09), (9.0, 1.15))]:
         arrow(ax, p0, p1)
-    ax.text(10, 0.0, "contorno azul = tratado neste guia", ha="right", fontsize=8, color=C["ink2"])
+    ax.text(10, 0.0, "blue outline = covered in this guide", ha="right", fontsize=8, color=C["ink2"])
     save(fig, "fig08_algorithm_families")
 
 
@@ -524,7 +524,7 @@ def fig_algorithm_families():
 # ===========================================================================
 def toy_axes(ax):
     ax.set_xlim(0, 8.2); ax.set_ylim(0, 7.2); ax.set_aspect("equal")
-    ax.set_xlabel("Visitas por mês"); ax.set_ylabel("Gasto (centenas)")
+    ax.set_xlabel("Visits per month"); ax.set_ylabel("Spending (hundreds)")
 
 
 def label_toy(ax, X=TOY, dx=-0.08, dy=0.22):
@@ -535,12 +535,12 @@ def label_toy(ax, X=TOY, dx=-0.08, dy=0.22):
 
 def fig_kmeans_toy():
     km = kmeans(TOY, TOY_START)
-    note("## K-means nos 7 clientes (início: A e C)")
+    note("## K-means on the 7 customers (start: A and C)")
     for h in km["history"]:
         rows = [[n, fmt(d[0], 2), fmt(d[1], 2), int(l) + 1] for n, d, l in zip(TOY_NAMES, h["D"], h["labels"])]
-        note(f"### iteração {h['t']}: protótipos antes = {h['Y_before'].round(4).tolist()}")
-        note(md_table(["Cliente", "d até y1", "d até y2", "group"], rows))
-        note(f"novos protótipos = {h['Y'].round(4).tolist()}, J = {h['J']:.4f}")
+        note(f"### iteration {h['t']}: prototypes before = {h['Y_before'].round(4).tolist()}")
+        note(md_table(["Customer", "d to y1", "d to y2", "group"], rows))
+        note(f"new prototypes = {h['Y'].round(4).tolist()}, J = {h['J']:.4f}")
         note()
     fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.3), sharey=True)
     for ax, h in zip(axes, km["history"]):
@@ -553,13 +553,13 @@ def fig_kmeans_toy():
             if np.linalg.norm(a - b) > 1e-9:
                 arrow(ax, a, b, color=C["ink"], lw=1.3)
         toy_axes(ax)
-        moved = "" if h["t"] == 1 else ("  (C mudou de grupo)" if h["t"] == 2 else "  (nada mudou: parar)")
-        ax.set_title(f"Iteração {h['t']}: J = {h['J']:.2f}{moved}")
+        moved = "" if h["t"] == 1 else ("  (C changed group)" if h["t"] == 2 else "  (nothing changed: stop)")
+        ax.set_title(f"Iteration {h['t']}: J = {h['J']:.2f}{moved}")
         if h["t"] > 1:
             ax.set_ylabel("")
     h = axes[0]
-    h.scatter([], [], marker="X", s=120, facecolors="white", edgecolors=C["ink2"], label="protótipo antes")
-    h.scatter([], [], marker="X", s=120, c=C["ink2"], label="protótipo depois")
+    h.scatter([], [], marker="X", s=120, facecolors="white", edgecolors=C["ink2"], label="prototype before")
+    h.scatter([], [], marker="X", s=120, c=C["ink2"], label="prototype after")
     h.legend(loc="upper left", ncol=1)
     save(fig, "fig09_kmeans_toy_iterations")
     return km
@@ -569,14 +569,14 @@ def fig_kmeans_blobs():
     X, _ = blobs3_data()
     start = [2, 9, 40]
     km = kmeans(X, X[start])
-    note("## K-means passo a passo em 3 nuvens (90 pontos)")
-    note("J por iteração: " + ", ".join(f"{h['J']:.1f}" for h in km["history"]))
+    note("## K-means step by step on 3 clouds (90 points)")
+    note("J per iteration: " + ", ".join(f"{h['J']:.1f}" for h in km["history"]))
     fig, axes = plt.subplots(2, 4, figsize=(13, 6.9), sharex=True, sharey=True)
     axes = axes.ravel()
     ax = axes[0]
     ax.scatter(X[:, 0], X[:, 1], s=22, c=C["muted"], edgecolors="white", linewidths=0.5)
     prototypes(ax, X[start], filled=True, s=150)
-    ax.set_title("Início: 3 objetos sorteados\nviram os protótipos")
+    ax.set_title("Start: 3 objects drawn at random\nbecome the prototypes")
     for ax, h in zip(axes[1:], km["history"]):
         scatter_groups(ax, X, h["labels"], s=22)
         prototypes(ax, h["Y_before"], filled=False, s=130)
@@ -585,7 +585,7 @@ def fig_kmeans_blobs():
             if np.linalg.norm(a - b) > 1e-6:
                 arrow(ax, a, b, color=C["ink"], lw=1.2)
         last = h["t"] == len(km["history"])
-        ax.set_title(f"Iteração {h['t']}: J = {h['J']:.1f}" + ("\nnada mudou: parar" if last else "\nalocar, depois atualizar"))
+        ax.set_title(f"Iteration {h['t']}: J = {h['J']:.1f}" + ("\nnothing changed: stop" if last else "\nassign, then update"))
     for ax in axes:
         ax.set_aspect("equal"); ax.set_xlim(-0.5, 9.5); ax.set_ylim(-0.5, 9.5)
     save(fig, "fig10_kmeans_blobs_steps")
@@ -595,17 +595,17 @@ def fig_kmeans_blobs():
 def fig_kmeans_local_minima(X):
     good = kmeans(X, X[[2, 9, 40]])
     bad = kmeans(X, X[[0, 5, 31]])
-    note(f"mínimos locais: J bom={good['J']:.1f} ({good['iterations']} it), J ruim={bad['J']:.1f} ({bad['iterations']} it)")
+    note(f"local minima: good J={good['J']:.1f} ({good['iterations']} it), bad J={bad['J']:.1f} ({bad['iterations']} it)")
     fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.4), sharey=True)
-    for ax, r, s, ttl in [(axes[0], good, [2, 9, 40], f"Início 1: J = {good['J']:.1f} (a melhor partição)"),
-                          (axes[1], bad, [0, 5, 31], f"Início 2: J = {bad['J']:.1f} (preso num mínimo local)")]:
+    for ax, r, s, ttl in [(axes[0], good, [2, 9, 40], f"Start 1: J = {good['J']:.1f} (the best partition)"),
+                          (axes[1], bad, [0, 5, 31], f"Start 2: J = {bad['J']:.1f} (stuck in a local minimum)")]:
         scatter_groups(ax, X, r["labels"], s=24)
         prototypes(ax, X[s], filled=False, s=120)
         prototypes(ax, r["Y"], filled=True, s=150)
         ax.set_title(ttl)
         ax.set_aspect("equal"); ax.set_xlim(-0.5, 9.5); ax.set_ylim(-0.5, 9.5)
-    axes[0].scatter([], [], marker="X", s=100, facecolors="white", edgecolors=C["ink2"], label="protótipo inicial")
-    axes[0].scatter([], [], marker="X", s=100, c=C["ink2"], label="protótipo final")
+    axes[0].scatter([], [], marker="X", s=100, facecolors="white", edgecolors=C["ink2"], label="initial prototype")
+    axes[0].scatter([], [], marker="X", s=100, c=C["ink2"], label="final prototype")
     axes[0].legend(loc="upper left")
     save(fig, "fig11_kmeans_local_minima")
 
@@ -616,10 +616,10 @@ def fig_elbow(X):
     note("elbow J(k): " + ", ".join(f"k={k}: {j:.1f}" for k, j in zip(ks, Js)))
     fig, ax = plt.subplots(figsize=(6.2, 3.6))
     ax.plot(list(ks), Js, color=C["g1"], lw=2, marker="o", ms=7, mec="white", mew=1.2, zorder=3)
-    ax.annotate("cotovelo: k = 3", (3, Js[2]), xytext=(4.2, Js[1] * 0.75), fontsize=9.5, color=C["ink"],
+    ax.annotate("elbow: k = 3", (3, Js[2]), xytext=(4.2, Js[1] * 0.75), fontsize=9.5, color=C["ink"],
                 arrowprops=dict(arrowstyle="-", color=C["muted"], lw=1))
-    ax.set_xlabel("Número de grupos k"); ax.set_ylabel("Melhor J (menor = mais compacto)")
-    ax.set_title("J sempre cai quando k cresce; procure a dobra")
+    ax.set_xlabel("Number of groups k"); ax.set_ylabel("Best J (smaller = more compact)")
+    ax.set_title("J always falls as k grows; look for the bend")
     save(fig, "fig12_kmeans_elbow")
 
 
@@ -633,28 +633,28 @@ def fig_hard_boundary(km):
     prototypes(ax, km["Y"])
     ax.scatter(*TOY[2:4].T, s=330, facecolors="none", edgecolors=C["ink"], lw=1.3, zorder=2)
     ax.plot(TOY[2:4, 0], TOY[2:4, 1], color=C["ink"], lw=1.0, zorder=1)
-    ax.text(3.0, 3.75, "distância 1.41", ha="right", fontsize=9, color=C["ink"], weight="semibold")
-    ax.text(6.72, 0.15, "fronteira", ha="left", fontsize=8.5, color=C["ink2"])
+    ax.text(3.0, 3.75, "distance 1.41", ha="right", fontsize=9, color=C["ink"], weight="semibold")
+    ax.text(6.72, 0.15, "boundary", ha="left", fontsize=8.5, color=C["ink2"])
     toy_axes(ax)
-    ax.set_title("Partição final do K-means: os vizinhos C e D ficam separados")
+    ax.set_title("Final K-means partition: the neighbors C and D are split")
     ax = axes[1]
     s = np.linspace(-0.25, 1.25, 600)
     L2 = np.sum((y2 - y1) ** 2)
     d1, d2 = s ** 2 * L2, (1 - s) ** 2 * L2
     u_fcm = d2 / (d1 + d2)
     u_km = (s < 0.5).astype(float)
-    ax.plot(s, u_km, color=C["ink"], lw=2, label="K-means (rígido): 1 ou 0", drawstyle="steps-mid")
-    ax.plot(s, u_fcm, color=C["fcm"], lw=2, label="Fuzzy (m = 2): um grau")
+    ax.plot(s, u_km, color=C["ink"], lw=2, label="K-means (hard): 1 or 0", drawstyle="steps-mid")
+    ax.plot(s, u_fcm, color=C["fcm"], lw=2, label="Fuzzy (m = 2): a degree")
     sD = ((TOY[3] - y1) @ (y2 - y1)) / L2
     dD = squared_euclidean(TOY[3:4], km["Y"])[0]
     uD = dD[1] / dD.sum()
     ax.scatter([sD], [uD], s=60, c=C["fcm"], edgecolors="white", zorder=4)
-    ax.annotate(f"D: pertinência fuzzy {uD:.2f}\n(rígida: 0)", (sD, uD), xytext=(0.66, 0.6), fontsize=9,
+    ax.annotate(f"D: fuzzy membership {uD:.2f}\n(hard: 0)", (sD, uD), xytext=(0.66, 0.6), fontsize=9,
                 arrowprops=dict(arrowstyle="-", color=C["muted"], lw=1))
-    ax.set_xticks([0, 0.5, 1]); ax.set_xticklabels(["em y1", "meio", "em y2"])
-    ax.set_xlabel("Posição de um objeto na reta de y1 a y2")
-    ax.set_ylabel("Pertinência ao grupo 1")
-    ax.set_title("Um passo pequeno troca o rótulo rígido; o grau muda aos poucos")
+    ax.set_xticks([0, 0.5, 1]); ax.set_xticklabels(["at y1", "middle", "at y2"])
+    ax.set_xlabel("Position of an object on the line from y1 to y2")
+    ax.set_ylabel("Membership in group 1")
+    ax.set_title("A small step flips the hard label; the degree changes gradually")
     ax.legend(loc="upper right")
     save(fig, "fig13_hard_boundary_problem")
     note(f"D distances to final K-means prototypes: {dD.tolist()}, fuzzy u1 = {uD:.4f}; projection s = {sD:.3f}")
@@ -667,7 +667,7 @@ def fig_why_m():
     u = np.linspace(0, 1, 401)
     ms = [1.0, 1.5, 2.0, 3.0]
     cols = RAMP[1:]
-    note("## Por que m: um objeto, d1 = 1, d2 = 4")
+    note("## Why m: one object, d1 = 1, d2 = 4")
     rows = []
     for uu in (0, 0.2, 0.4, 0.6, 0.8, 1.0):
         rows.append([fmt(uu, 1)] + [fmt(uu ** m * 1 + (1 - uu) ** m * 4, 3) for m in ms])
@@ -675,7 +675,7 @@ def fig_why_m():
     best_u = {}
     for m in (1.5, 2.0, 3.0, 5.0):
         best_u[m] = 1.0 / (1.0 + (1.0 / 4.0) ** (1.0 / (m - 1.0)))
-    note("melhor u1: " + ", ".join(f"m={m:g}: {v:.4f}" for m, v in best_u.items()))
+    note("best u1: " + ", ".join(f"m={m:g}: {v:.4f}" for m, v in best_u.items()))
     note()
     fig, ax = plt.subplots(figsize=(7.4, 4.3))
     for m, col in zip(ms, cols):
@@ -683,12 +683,12 @@ def fig_why_m():
         ub = 1.0 if m == 1 else 1.0 / (1.0 + 0.25 ** (1.0 / (m - 1.0)))
         Jb = ub ** m + 4 * (1 - ub) ** m
         ax.plot(u, J, color=col, lw=2.2, zorder=3,
-                label=f"m = {m:g}:  mínimo em u1 = {ub:.2f}  (J = {Jb:.2f})")
+                label=f"m = {m:g}:  minimum at u1 = {ub:.2f}  (J = {Jb:.2f})")
         ax.scatter([ub], [Jb], s=60, c=col, edgecolors="white", linewidths=1.2, zorder=4)
-    ax.legend(loc="upper right", title="pontos = pertinência de menor custo", title_fontsize=8.5)
-    ax.set_xlabel("Pertinência do objeto ao grupo 1  (u1; o resto, 1 - u1, vai para o grupo 2)")
-    ax.set_ylabel("Seu custo J")
-    ax.set_title("Com m = 1 o mais barato é tudo ou nada; com m > 1 é dividir")
+    ax.legend(loc="upper right", title="dots = lowest-cost membership", title_fontsize=8.5)
+    ax.set_xlabel("Membership of the object in group 1  (u1; the rest, 1 - u1, goes to group 2)")
+    ax.set_ylabel("Its cost J")
+    ax.set_title("With m = 1 all or nothing is cheapest; with m > 1 splitting is")
     ax.set_ylim(0, 4.2)
     save(fig, "fig14_why_m")
 
@@ -697,18 +697,18 @@ def fig_m_effect():
     x = np.linspace(-3, 13, 801)
     d1, d2 = x ** 2 + 1e-12, (x - 10) ** 2 + 1e-12
     fig, ax = plt.subplots(figsize=(8.2, 4.2))
-    ax.plot(x, (x < 5).astype(float), color=C["ink"], lw=2, drawstyle="steps-mid", label="K-means (rígido)")
+    ax.plot(x, (x < 5).astype(float), color=C["ink"], lw=2, drawstyle="steps-mid", label="K-means (hard)")
     ms = [1.1, 1.5, 2, 3, 5]
     for m, col in zip(ms, RAMP):
         u = 1 / (1 + (d1 / d2) ** (1 / (m - 1)))
         ax.plot(x, u, color=col, lw=2, label=f"m = {m:g}")
     ax.axvline(0, color=C["axis"], lw=1); ax.axvline(10, color=C["axis"], lw=1)
-    ax.text(0, 1.06, "protótipo y1", ha="center", fontsize=8.5, color=C["ink2"])
-    ax.text(10, 1.06, "protótipo y2", ha="center", fontsize=8.5, color=C["ink2"])
+    ax.text(0, 1.06, "prototype y1", ha="center", fontsize=8.5, color=C["ink2"])
+    ax.text(10, 1.06, "prototype y2", ha="center", fontsize=8.5, color=C["ink2"])
     ax.set_ylim(-0.05, 1.12)
-    ax.set_xlabel("Posição do objeto numa reta")
-    ax.set_ylabel("Pertinência ao grupo 1")
-    ax.set_title("O fuzzificador m: m perto de 1 age como o K-means; m grande deixa todos em 50/50")
+    ax.set_xlabel("Position of the object on a line")
+    ax.set_ylabel("Membership in group 1")
+    ax.set_title("The fuzzifier m: m near 1 acts like K-means; a large m leaves everyone at 50/50")
     ax.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
     save(fig, "fig15_m_effect")
 
@@ -729,22 +729,22 @@ def fig_fcm_toy():
     res = fcm(TOY, TOY_START, m=2.0)
     h1 = res["history"][0]
     W = h1["U"] ** 2
-    note("## FCM nos 7 clientes (m = 2, início A e C, eps = 1e-4)")
+    note("## FCM on the 7 customers (m = 2, start A and C, eps = 1e-4)")
     rows = []
     for n, d, u, w in zip(TOY_NAMES, h1["D"], h1["U"], W):
         rows.append([n, fmt(d[0], 0), fmt(d[1], 0), fmt(u[0]), fmt(u[1]), fmt(w[0], 4), fmt(w[1], 4)])
-    note(md_table(["Cliente", "d1", "d2", "u1", "u2", "u1^2", "u2^2"], rows))
+    note(md_table(["Customer", "d1", "d2", "u1", "u2", "u1^2", "u2^2"], rows))
     for i in range(2):
         num = (W[:, i][:, None] * TOY).sum(0)
-        note(f"grupo {i + 1}: sum w = {W[:, i].sum():.4f}; sum w*x = {num.round(4).tolist()}; "
+        note(f"group {i + 1}: sum w = {W[:, i].sum():.4f}; sum w*x = {num.round(4).tolist()}; "
              f"y = {(num / W[:, i].sum()).round(4).tolist()}")
     contrib = (W * h1["D"]).sum(1)
-    note("parcelas de J: " + ", ".join(f"{n}={c:.4f}" for n, c in zip(TOY_NAMES, contrib))
+    note("shares of J: " + ", ".join(f"{n}={c:.4f}" for n, c in zip(TOY_NAMES, contrib))
          + f"; J(1) = {h1['J']:.4f}")
     note(md_table(["t", "y1", "y2", "J(t)", "abs(J(t) - J(t-1))"],
                   [[h["t"], f"({h['Y'][0][0]:.3f}, {h['Y'][0][1]:.3f})", f"({h['Y'][1][0]:.3f}, {h['Y'][1][1]:.3f})",
                     fmt(h["J"], 4), "-" if not np.isfinite(h["dJ"]) else f"{h['dJ']:.5f}"] for h in res["history"]]))
-    note(md_table(["Cliente", "u1", "u2", "group"],
+    note(md_table(["Customer", "u1", "u2", "group"],
                   [[n, fmt(u[0]), fmt(u[1]), int(u.argmax()) + 1] for n, u in zip(TOY_NAMES, res["U"])]))
     note()
 
@@ -758,13 +758,13 @@ def fig_fcm_toy():
     for a, b in zip(h1["Y_before"], h1["Y"]):
         arrow(ax, a, b, color=C["ink"], lw=1.3)
     for i, y in enumerate(h1["Y"]):
-        ax.annotate(f"novo y{i + 1} = ({y[0]:.2f}, {y[1]:.2f})", y, xytext=(10, -16 if i == 0 else 10),
+        ax.annotate(f"new y{i + 1} = ({y[0]:.2f}, {y[1]:.2f})", y, xytext=(10, -16 if i == 0 else 10),
                     textcoords="offset points", fontsize=9, color=C["ink"], weight="semibold")
     ax.add_patch(Wedge((0.6, 6.7), 0.22, 90, 270, fc=C["g1"], ec="white"))
     ax.add_patch(Wedge((0.6, 6.7), 0.22, 270, 450, fc=C["g2"], ec="white"))
-    ax.text(0.95, 6.7, "pizza = pertinências u1 (azul), u2 (laranja)", va="center", fontsize=8.5, color=C["ink2"])
+    ax.text(0.95, 6.7, "pie = memberships u1 (blue), u2 (orange)", va="center", fontsize=8.5, color=C["ink2"])
     toy_axes(ax)
-    ax.set_title(f"FCM, iteração 1: pertinências, depois médias ponderadas (J = {h1['J']:.2f})")
+    ax.set_title(f"FCM, iteration 1: memberships, then weighted means (J = {h1['J']:.2f})")
     save(fig, "fig16_fcm_toy_iteration1")
 
     # --- convergence picture
@@ -779,20 +779,20 @@ def fig_fcm_toy():
     prototypes(ax, TOY_START, filled=False, s=120)
     prototypes(ax, res["Y"], filled=True, s=150)
     toy_axes(ax)
-    ax.set_title("Caminho dos protótipos nas iterações")
+    ax.set_title("Path of the prototypes over the iterations")
     t = [h["t"] for h in hist]
     axes[1].plot(t, [h["J"] for h in hist], color=C["fcm"], lw=2, marker="o", ms=5, mec="white")
-    axes[1].set_xlabel("Iteração t"); axes[1].set_ylabel("J(t)")
-    axes[1].set_title("O critério nunca aumenta")
+    axes[1].set_xlabel("Iteration t"); axes[1].set_ylabel("J(t)")
+    axes[1].set_title("The criterion never increases")
     dJ = [h["dJ"] for h in hist[1:]]
     axes[2].semilogy(t[1:], dJ, color=C["fcm"], lw=2, marker="o", ms=5, mec="white", zorder=3)
     axes[2].axhline(1e-4, color=C["ink"], lw=1.1)
-    axes[2].text(1.8, 1.4e-4, "tolerância  0.0001", fontsize=8.5, color=C["ink"])
-    axes[2].annotate(f"abaixo da tolerância:\npara em t = {t[-1]}", (t[-1], dJ[-1]), xytext=(-110, -6),
+    axes[2].text(1.8, 1.4e-4, "tolerance  0.0001", fontsize=8.5, color=C["ink"])
+    axes[2].annotate(f"below the tolerance:\nstops at t = {t[-1]}", (t[-1], dJ[-1]), xytext=(-110, -6),
                      textcoords="offset points", fontsize=9, va="center",
                      arrowprops=dict(arrowstyle="-", color=C["muted"], lw=1))
-    axes[2].set_xlabel("Iteração t"); axes[2].set_ylabel("|J(t) - J(t-1)|  (escala log)")
-    axes[2].set_title("Critério de parada")
+    axes[2].set_xlabel("Iteration t"); axes[2].set_ylabel("|J(t) - J(t-1)|  (log scale)")
+    axes[2].set_title("Stopping rule")
     for a in axes[1:]:
         a.set_xticks(t)
     save(fig, "fig17_fcm_toy_convergence")
@@ -819,10 +819,10 @@ def stacked_bars(ax, U, names, title):
 def fig_kmeans_vs_fcm(km, fres):
     Uk = np.eye(2)[km["labels"]]
     fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.6), sharey=True)
-    stacked_bars(axes[0], Uk, TOY_NAMES, "K-means: a pertinência é 0 ou 1")
-    stacked_bars(axes[1], fres["U"], TOY_NAMES, "FCM (m = 2): a pertinência é um grau")
+    stacked_bars(axes[0], Uk, TOY_NAMES, "K-means: the membership is 0 or 1")
+    stacked_bars(axes[1], fres["U"], TOY_NAMES, "FCM (m = 2): the membership is a degree")
     for ax in axes:
-        ax.set_xlabel("Divisão da pertinência: grupo 1 (azul) | grupo 2 (laranja)")
+        ax.set_xlabel("Split of the membership: group 1 (blue) | group 2 (orange)")
     save(fig, "fig18_kmeans_vs_fcm_memberships")
 
 
@@ -835,27 +835,27 @@ def fig_fcm_iris(iris_X, iris_y):
     cert = U.max(1)
     unsure = cert < 0.6
     a_f, a_k = ari(iris_y, res["labels"]), ari(iris_y, km["labels"])
-    note(f"## Pétalas da Iris, k=3: FCM ARI = {a_f:.3f}, K-means ARI = {a_k:.3f}; flores com maior pertinência < 0.6: {unsure.sum()}")
+    note(f"## Iris petals, k=3: FCM ARI = {a_f:.3f}, K-means ARI = {a_k:.3f}; flowers with largest membership < 0.6: {unsure.sum()}")
     fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.3), sharey=True)
     ax = axes[0]
     scatter_groups(ax, X, res["labels"], s=30)
     prototypes(ax, res["Y"], s=150)
-    ax.set_title(f"Grupos do FCM (maior pertinência)\nconcordância com as espécies: ARI = {a_f:.2f}")
+    ax.set_title(f"FCM groups (largest membership)\nagreement with the species: ARI = {a_f:.2f}")
     ax.legend(loc="upper left")
     ax = axes[1]
     sc = ax.scatter(X[:, 0], X[:, 1], c=cert, cmap=SEQ_CMAP, vmin=1 / 3, vmax=1, s=32,
                     edgecolors="white", linewidths=0.6, zorder=3)
     ax.scatter(X[unsure, 0], X[unsure, 1], s=120, facecolors="none", edgecolors=C["ink"], lw=1.1, zorder=4,
-               label=f"maior pertinência < 0.6 ({unsure.sum()} flores)")
+               label=f"largest membership < 0.6 ({unsure.sum()} flowers)")
     cb = fig.colorbar(sc, ax=ax, pad=0.02)
-    cb.set_label("Maior pertinência (certeza)")
+    cb.set_label("Largest membership (certainty)")
     cb.outline.set_visible(False)
-    ax.set_title("Quão seguro o FCM está sobre cada flor?")
+    ax.set_title("How sure is FCM about each flower?")
     ax.legend(loc="upper left")
     for a in axes:
-        a.set_xlabel("Comprimento da pétala (cm)")
+        a.set_xlabel("Petal length (cm)")
         a.set_aspect("equal", adjustable="box")
-    axes[0].set_ylabel("Largura da pétala (cm)")
+    axes[0].set_ylabel("Petal width (cm)")
     save(fig, "fig19_fcm_iris")
 
 
@@ -871,7 +871,7 @@ def fig_gk_by_hand():
     F2 = (G2 - c2).T @ (G2 - c2) / 4
     A1 = np.linalg.det(F1) ** 0.5 * np.linalg.inv(F1)
     A2 = np.linalg.det(F2) ** 0.5 * np.linalg.inv(F2)
-    note("## GK à mão")
+    note("## GK by hand")
     note(f"c1={c1}, c2={c2}, F1={F1.tolist()}, F2={F2.tolist()}, detF1={np.linalg.det(F1):.4f}, "
          f"detF2={np.linalg.det(F2):.4f}, A1={A1.tolist()}, A2={A2.tolist()}")
     for name, P in (("Q", Q), ("R", R)):
@@ -879,19 +879,19 @@ def fig_gk_by_hand():
         g = [round(float((P - c1) @ A1 @ (P - c1)), 4), round(float((P - c2) @ A2 @ (P - c2)), 4)]
         note(f"{name}: Euclid d = {e}, u1 = {e[1] / sum(e):.4f}; GK d = {g}, u1 = {g[1] / sum(g):.4f}; "
              f"GK J part = {g[0] * g[1] / sum(g):.4f}")
-    note("distâncias GK dos membros do grupo 1: " + str([round(float((p - c1) @ A1 @ (p - c1)), 4) for p in G1]))
+    note("GK distances of the members of group 1: " + str([round(float((p - c1) @ A1 @ (p - c1)), 4) for p in G1]))
     rot = np.array([(-2, -2), (2, 2), (-1, 1), (1, -1)], float)
     Fr = rot.T @ rot / 4
     Ar = np.linalg.det(Fr) ** 0.5 * np.linalg.inv(Fr)
-    note(f"exercício: F = {Fr.tolist()}, det = {np.linalg.det(Fr):.4f}, A = {np.round(Ar, 4).tolist()}, "
+    note(f"exercise: F = {Fr.tolist()}, det = {np.linalg.det(Fr):.4f}, A = {np.round(Ar, 4).tolist()}, "
          f"d(2,2) = {np.array([2, 2]) @ Ar @ np.array([2, 2]):.4f}, d(-1,1) = {np.array([-1, 1]) @ Ar @ np.array([-1, 1]):.4f}")
     note()
 
     xx, yy = np.meshgrid(np.linspace(-1.5, 10.5, 400), np.linspace(-1.0, 5.0, 220))
     Gd = np.column_stack([xx.ravel(), yy.ravel()])
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 3.9), sharey=True)
-    for ax, mode in zip(axes, ("Euclidiana (FCM)", "Adaptativa (GK)")):
-        if mode.startswith("Euclidiana"):
+    for ax, mode in zip(axes, ("Euclidean (FCM)", "Adaptive (GK)")):
+        if mode.startswith("Euclidean"):
             D = np.column_stack([((Gd - c) ** 2).sum(1) for c in (c1, c2)])
             for c, col in ((c1, C["g1"]), (c2, C["g2"])):
                 for r in (1, 2, 3):
@@ -909,13 +909,13 @@ def fig_gk_by_hand():
         ax.scatter(*G1.T, s=70, c=C["g1"], marker="o", edgecolors="white", zorder=4)
         ax.scatter(*G2.T, s=70, c=C["g2"], marker="s", edgecolors="white", zorder=4)
         prototypes(ax, np.array([c1, c2]), s=150)
-        q_off = (6, 10) if mode.startswith("Euclidiana") else (-4, -19)
+        q_off = (6, 10) if mode.startswith("Euclidean") else (-4, -19)
         for P, nm, u, off in ((Q, "Q", uQ, q_off), (R, "R", uR, (8, 4))):
             ax.scatter(*P, marker="D", s=60, c=C["ink"], edgecolors="white", zorder=6)
             ax.annotate(f"{nm}: u1 = {u:.2f}", P, xytext=off, textcoords="offset points", fontsize=9.5,
                         weight="semibold", color=C["ink"])
         ax.set_aspect("equal"); ax.set_xlim(-1.5, 10.5); ax.set_ylim(-1.0, 5.0)
-        ax.set_title(f"{mode}: curvas de distância 1, 4 e 9")
+        ax.set_title(f"{mode}: curves of distance 1, 4 and 9")
     axes[0].text(5.08, -0.75, "u1 = 0.5", fontsize=8.5, color=C["ink"])
     save(fig, "fig20_gk_by_hand")
 
@@ -925,8 +925,8 @@ def fig_gk_vs_fcm_rows():
     f = best_of(fcm, X, 2, n_starts=30)
     g = best_of(gk, X, 2, n_starts=30)
     f = reorder(f, align(f["U"], y)); g = reorder(g, align(g["U"], y))
-    note(f"## Faixas paralelas: FCM ARI = {ari(y, f['labels']):.3f}, GK ARI = {ari(y, g['labels']):.3f}")
-    note(f"covariâncias do GK: {[F.round(3).tolist() for F in g['F']]}; dets {[round(float(np.linalg.det(F)), 4) for F in g['F']]}")
+    note(f"## Parallel rows: FCM ARI = {ari(y, f['labels']):.3f}, GK ARI = {ari(y, g['labels']):.3f}")
+    note(f"GK covariances: {[F.round(3).tolist() for F in g['F']]}; dets {[round(float(np.linalg.det(F)), 4) for F in g['F']]}")
     xx, yy = np.meshgrid(np.linspace(-8.5, 8.5, 300), np.linspace(-1.6, 3.8, 160))
     Gd = np.column_stack([xx.ravel(), yy.ravel()])
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 3.6), sharey=True)
@@ -938,7 +938,7 @@ def fig_gk_vs_fcm_rows():
         if name == "GK":
             for i in range(2):
                 cov_ellipse(ax, r["Y"][i], r["F"][i], nstd=2.0, ec=GROUP[i], lw=1.6)
-        ax.set_title(f"{name}: concordância com as duas faixas, ARI = {ari(y, r['labels']):.2f}")
+        ax.set_title(f"{name}: agreement with the two rows, ARI = {ari(y, r['labels']):.2f}")
         ax.set_xlim(-8.5, 8.5); ax.set_ylim(-1.6, 3.8)
         ax.set_aspect("equal", adjustable="box")
     axes[0].legend(loc="upper left", ncol=2)
@@ -952,15 +952,15 @@ def fig_gk_vs_fcm_rows():
 def fig_mfcm_toy():
     res = mfcm(TOY, TOY_START, m=2.0)
     h1 = res["history"][0]
-    note("## MFCM nos 7 clientes (m = 2, início A e C)")
+    note("## MFCM on the 7 customers (m = 2, start A and C)")
     rows = []
     for n, d, u in zip(TOY_NAMES, h1["Dv"], h1["Uv"]):
         rows.append([n] + [fmt(v, 0) for v in d.ravel()] + [fmt(v, 4) for v in u.ravel()]
                     + [fmt(u[0].sum(), 3), fmt(u[1].sum(), 3)])
-    note(md_table(["Cliente", "d11", "d12", "d21", "d22", "u11", "u12", "u21", "u22", "u1", "u2"], rows))
+    note(md_table(["Customer", "d11", "d12", "d21", "d22", "u11", "u12", "u21", "u22", "u1", "u2"], rows))
     W = h1["Uv"] ** 2
     for i in range(2):
-        for v, vname in enumerate(("visitas", "gasto")):
+        for v, vname in enumerate(("visits", "spending")):
             w = W[:, i, v]
             note(f"y[{i + 1}][{vname}]: sum w = {w.sum():.5f}, sum w*x = {(w * TOY[:, v]).sum():.5f}, "
                  f"value = {(w * TOY[:, v]).sum() / w.sum():.4f}; weights = {w.round(4).tolist()}")
@@ -968,7 +968,7 @@ def fig_mfcm_toy():
     note(md_table(["t", "y1", "y2", "J(t)", "abs(J(t) - J(t-1))"],
                   [[h["t"], f"({h['Y'][0][0]:.3f}, {h['Y'][0][1]:.3f})", f"({h['Y'][1][0]:.3f}, {h['Y'][1][1]:.3f})",
                     fmt(h["J"], 4), "-" if not np.isfinite(h["dJ"]) else f"{h['dJ']:.5f}"] for h in res["history"]]))
-    note(md_table(["Cliente", "u11", "u12", "u21", "u22", "u1", "u2"],
+    note(md_table(["Customer", "u11", "u12", "u21", "u22", "u1", "u2"],
                   [[n] + [fmt(v, 3) for v in u.ravel()] + [fmt(u[0].sum(), 3), fmt(u[1].sum(), 3)]
                    for n, u in zip(TOY_NAMES, res["Uv"])]))
     rel = share_matrix(res["Uv"])
@@ -987,14 +987,14 @@ def fig_mfcm_toy():
     for n, u, l in zip(TOY_NAMES, res["Uv"], lab):
         note(f"{n}: group {l + 1}, share of visits/spending in its membership = "
              f"{(u[l] / u[l].sum()).round(3).tolist()}")
-    note(f"protótipos finais: {res['Y'].round(3).tolist()}")
+    note(f"final prototypes: {res['Y'].round(3).tolist()}")
     note()
 
-    cols = ["grupo 1\nvisitas", "grupo 1\ngasto", "grupo 2\nvisitas", "grupo 2\ngasto", "grupo 1\n(soma)",
-            "grupo 2\n(soma)"]
+    cols = ["group 1\nvisits", "group 1\nspending", "group 2\nvisits", "group 2\nspending", "group 1\n(sum)",
+            "group 2\n(sum)"]
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.3))
-    for ax, Uv, ttl in ((axes[0], h1["Uv"], "Iteração 1 (início: A e C)"),
-                        (axes[1], res["Uv"], f"Após a convergência (t = {res['iterations']})")):
+    for ax, Uv, ttl in ((axes[0], h1["Uv"], "Iteration 1 (start: A and C)"),
+                        (axes[1], res["Uv"], f"After convergence (t = {res['iterations']})")):
         M = np.column_stack([Uv.reshape(len(TOY), 4), Uv.sum(2)])
         Mshow = np.column_stack([M[:, :4], np.full((len(TOY), 1), np.nan), M[:, 4:]])
         ax.imshow(Mshow, cmap=SEQ_CMAP, vmin=0, vmax=1, aspect="auto")
@@ -1019,13 +1019,13 @@ def fig_mfcm_toy():
 # ===========================================================================
 def fig_compare_toy(km, fres, mres):
     gres = gk(TOY, TOY_START, m=2.0)
-    note("## Comparação nos 7 clientes (pertinência ao grupo 1, o grupo de A)")
+    note("## Comparison on the 7 customers (membership in group 1, the group of A)")
     out = {}
     for name, r in (("FCM", fres), ("GK", gres), ("MFCM", mres)):
         U = r["U"] if r["U"][0, 0] >= 0.5 else r["U"][:, ::-1]
         out[name] = U[:, 0]
     out["K-means"] = (km["labels"] == km["labels"][0]).astype(float)
-    note(md_table(["Cliente", "K-means", "FCM", "GK", "MFCM"],
+    note(md_table(["Customer", "K-means", "FCM", "GK", "MFCM"],
                   [[n, fmt(out["K-means"][j], 0), fmt(out["FCM"][j]), fmt(out["GK"][j]), fmt(out["MFCM"][j])]
                    for j, n in enumerate(TOY_NAMES)]))
     note(f"GK final covariances: {[F.round(4).tolist() for F in gres['F']]}, J = {gres['J']:.4f}, it = {gres['iterations']}")
@@ -1039,18 +1039,18 @@ def fig_compare_toy(km, fres, mres):
                    edgecolors="white", linewidths=0.8, label=name, zorder=4)
     ax.set_yticks(y); ax.set_yticklabels(TOY_NAMES)
     ax.set_xlim(-0.04, 1.04)
-    ax.set_xlabel("Pertinência ao grupo 1 (o grupo de A, B, C)")
-    ax.set_title("Sete clientes, quatro respostas")
+    ax.set_xlabel("Membership in group 1 (the group of A, B, C)")
+    ax.set_title("Seven customers, four answers")
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.07), ncol=4)
     save(fig, "fig23_comparison_toy")
 
 
 def fig_compare_maps():
-    datasets = [("Faixas paralelas", *rows_data()), ("Grupos redondos", *blobs2_data())]
+    datasets = [("Parallel rows", *rows_data()), ("Round groups", *blobs2_data())]
     methods = (("FCM", fcm), ("GK", gk), ("MFCM", mfcm))
     fig, axes = plt.subplots(2, 3, figsize=(13.5, 7.6))
     results = {}
-    note("## Comparação sintética (melhor de 30 inícios, m = 2)")
+    note("## Synthetic comparison (best of 30 starts, m = 2)")
     for r_i, (dname, X, y) in enumerate(datasets):
         pad = 0.12 * (X.max(0) - X.min(0))
         lo, hi = X.min(0) - pad, X.max(0) + pad
@@ -1076,10 +1076,10 @@ def fig_compare_maps():
             if c_i == 0:
                 ax.set_ylabel(dname, fontsize=10, color=C["ink"], weight="semibold")
     cb = fig.colorbar(cf, ax=axes.ravel().tolist(), shrink=0.6, pad=0.015)
-    cb.set_label("Pertinência ao grupo 1  (azul = 1, cinza = 0.5, laranja = 0)")
+    cb.set_label("Membership in group 1  (blue = 1, gray = 0.5, orange = 0)")
     cb.outline.set_visible(False)
     for r_i, (dname, X, y) in enumerate(datasets):
-        note(f"{dname}: FR da resposta uniforme (todas as pertinências 1/2) = {fr_uniform(y, 2):.3f}")
+        note(f"{dname}: FR of the uniform answer (all memberships 1/2) = {fr_uniform(y, 2):.3f}")
     note()
     save(fig, "fig24_comparison_maps_synthetic")
     return datasets, results
@@ -1097,11 +1097,11 @@ def fig_compare_profiles(datasets, results):
     for mname in ("FCM", "GK", "MFCM"):
         U = membership_on_grid(mname, results[(0, mname)], G)[:, 0]
         ax.plot(ys, U, color=METHOD_COLOR[mname], lw=2, label=mname)
-    ax.text(np.median(X[y == 0, 1]), 1.04, "grupo de baixo", ha="center", fontsize=8.5, color=C["ink2"])
-    ax.text(np.median(X[y == 1, 1]), 1.04, "grupo de cima", ha="center", fontsize=8.5, color=C["ink2"])
-    ax.set_xlabel("Altura ao longo da reta vertical x = -3")
-    ax.set_ylabel("Pertinência ao grupo 1 (grupo de baixo)")
-    ax.set_title("Grupos paralelos: subindo pelas duas faixas")
+    ax.text(np.median(X[y == 0, 1]), 1.04, "lower group", ha="center", fontsize=8.5, color=C["ink2"])
+    ax.text(np.median(X[y == 1, 1]), 1.04, "upper group", ha="center", fontsize=8.5, color=C["ink2"])
+    ax.set_xlabel("Height along the vertical line x = -3")
+    ax.set_ylabel("Membership in group 1 (lower group)")
+    ax.set_title("Parallel groups: climbing through the two rows")
     ax.set_ylim(-0.05, 1.12)
     ax.legend(loc="center right")
     # (b) line through the two blob centres
@@ -1113,9 +1113,9 @@ def fig_compare_profiles(datasets, results):
     for mname in ("FCM", "GK", "MFCM"):
         U = membership_on_grid(mname, results[(1, mname)], G)[:, 0]
         ax.plot(s, U, color=METHOD_COLOR[mname], lw=2, label=mname)
-    ax.set_xticks([0, 1]); ax.set_xticklabels(["centro do grupo 1", "centro do grupo 2"])
-    ax.set_xlabel("Posição na reta que liga os dois centros")
-    ax.set_title("Grupos redondos: de um centro ao outro")
+    ax.set_xticks([0, 1]); ax.set_xticklabels(["center of group 1", "center of group 2"])
+    ax.set_xlabel("Position on the line joining the two centers")
+    ax.set_title("Round groups: from one center to the other")
     ax.set_ylim(-0.05, 1.12)
     ax.legend(loc="upper right")
     save(fig, "fig25_comparison_profiles")
@@ -1129,7 +1129,7 @@ def fig_iris_two_groups(iris_X, iris_y):
     xx, yy = np.meshgrid(np.linspace(lo[0], hi[0], 300), np.linspace(lo[1], hi[1], 220))
     Gd = np.column_stack([xx.ravel(), yy.ravel()])
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.1), sharey=True)
-    note("## Iris versicolor x virginica (comprimento e largura da pétala)")
+    note("## Iris versicolor x virginica (petal length and width)")
     rows = []
     for ax, (mname, fn) in zip(axes, (("FCM", fcm), ("GK", gk), ("MFCM", mfcm))):
         r = best_of(fn, X, 2, n_starts=30)
@@ -1153,25 +1153,25 @@ def fig_iris_two_groups(iris_X, iris_y):
                        edgecolors="white", linewidths=0.6, zorder=3, label=nm)
         prototypes(ax, r["Y"], s=130)
         ax.set_title(f"{mname}  (ARI = {a:.2f}, FR = {fr:.2f})")
-        ax.set_xlabel("Comprimento da pétala (cm)")
+        ax.set_xlabel("Petal length (cm)")
         ax.set_xlim(lo[0], hi[0]); ax.set_ylim(lo[1], hi[1])
         ax.set_aspect("equal", adjustable="box")
-    axes[0].set_ylabel("Largura da pétala (cm)")
+    axes[0].set_ylabel("Petal width (cm)")
     h = axes[0].legend(loc="lower right")
     for hd in h.legend_handles:
         hd.set_color(C["ink2"])
     cb = fig.colorbar(cf, ax=axes.ravel().tolist(), shrink=0.85, pad=0.015)
-    cb.set_label("Pertinência ao grupo 1")
+    cb.set_label("Membership in group 1")
     cb.outline.set_visible(False)
-    note(md_table(["Método", "ARI", "FR", "accuracy", "flores com 0.4 < u1 < 0.6"], rows))
-    note(f"FR da resposta uniforme = {fr_uniform(y, 2):.3f}")
+    note(md_table(["Method", "ARI", "FR", "accuracy", "flowers with 0.4 < u1 < 0.6"], rows))
+    note(f"FR of the uniform answer = {fr_uniform(y, 2):.3f}")
     note()
     save(fig, "fig29_iris_two_groups")
 
 
 def fig_wdbc(Xw_raw, yw):
     Xw = (Xw_raw - Xw_raw.mean(0)) / Xw_raw.std(0, ddof=1)
-    note("## WDBC (569 x 30, z-score, melhor de 20 inícios, m = 2)")
+    note("## WDBC (569 x 30, z-score, best of 20 starts, m = 2)")
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 3.9), sharey=True)
     rows, store = [], {}
     bins = np.linspace(0, 1, 21)
@@ -1186,16 +1186,16 @@ def fig_wdbc(Xw_raw, yw):
         unsure = ((um > 0.4) & (um < 0.6)).sum()
         rows.append([mname, fmt(a, 2), fmt(fr, 2), f"{100 * acc:.1f}%", unsure, r["iterations"]])
         ax.hist([um[yw == 0], um[yw == 1]], bins=bins, stacked=True, color=[C["g1"], C["g2"]],
-                edgecolor="white", linewidth=1.0, label=["benigno (real)", "maligno (real)"])
+                edgecolor="white", linewidth=1.0, label=["benign (real)", "malignant (real)"])
         ax.axvline(0.5, color=C["ink"], lw=1)
-        ax.set_title(f"{mname}  (ARI = {a:.2f}, FR = {fr:.2f}, acurácia = {100 * acc:.0f}%)")
-        ax.set_xlabel("Pertinência ao grupo 'tipo maligno'")
+        ax.set_title(f"{mname}  (ARI = {a:.2f}, FR = {fr:.2f}, accuracy = {100 * acc:.0f}%)")
+        ax.set_xlabel("Membership in the 'malignant type' group")
         ax.grid(axis="x", visible=False)
-    axes[0].set_ylabel("Número de pacientes")
+    axes[0].set_ylabel("Number of patients")
     axes[0].legend(loc="upper right")
     save(fig, "fig30_wdbc_memberships")
-    note(md_table(["Método", "ARI", "FR", "accuracy", "pacientes com 0.4 < u < 0.6", "iterations"], rows))
-    note(f"FR da resposta uniforme = {fr_uniform(yw, 2):.3f}")
+    note(md_table(["Method", "ARI", "FR", "accuracy", "patients with 0.4 < u < 0.6", "iterations"], rows))
+    note(f"FR of the uniform answer = {fr_uniform(yw, 2):.3f}")
     note()
     # PCA view of the FCM result
     r = store["FCM"]
@@ -1207,27 +1207,27 @@ def fig_wdbc(Xw_raw, yw):
     note(f"PCA explained variance PC1, PC2: {expl.round(3).tolist()}")
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6), sharex=True, sharey=True)
     ax = axes[0]
-    for c, nm, mk in ((0, "benigno", "o"), (1, "maligno", "^")):
+    for c, nm, mk in ((0, "benign", "o"), (1, "malignant", "^")):
         s_ = yw == c
         ax.scatter(P[s_, 0], P[s_, 1], s=18, c=GROUP[c], marker=mk, edgecolors="white", linewidths=0.5,
                    label=nm, zorder=3)
-    ax.set_title("Diagnóstico real (não usado pelo algoritmo)")
+    ax.set_title("Real diagnosis (not used by the algorithm)")
     ax.legend(loc="upper right")
     ax = axes[1]
     sc = ax.scatter(P[:, 0], P[:, 1], s=18, c=1 - um, cmap=MEMB_CMAP, vmin=0, vmax=1, edgecolors="white",
                     linewidths=0.4, zorder=3)
     unsure = (um > 0.4) & (um < 0.6)
     ax.scatter(P[unsure, 0], P[unsure, 1], s=70, facecolors="none", edgecolors=C["ink"], lw=1.0, zorder=4,
-               label=f"incertos: 0.4 < u < 0.6 ({unsure.sum()} pacientes)")
+               label=f"uncertain: 0.4 < u < 0.6 ({unsure.sum()} patients)")
     cb = fig.colorbar(sc, ax=ax, pad=0.02)
-    cb.set_label("Pertinência FCM ao grupo 'tipo benigno'")
+    cb.set_label("FCM membership in the 'benign type' group")
     cb.outline.set_visible(False)
-    ax.set_title("Pertinências do FCM (azul = tipo benigno)")
+    ax.set_title("FCM memberships (blue = benign type)")
     ax.legend(loc="upper right")
     for a in axes:
         a.set_aspect("equal", adjustable="box")
-        a.set_xlabel(f"Componente principal 1 ({100 * expl[0]:.0f}% da variância)")
-    axes[0].set_ylabel(f"Componente principal 2 ({100 * expl[1]:.0f}% da variância)")
+        a.set_xlabel(f"Principal component 1 ({100 * expl[0]:.0f}% of the variance)")
+    axes[0].set_ylabel(f"Principal component 2 ({100 * expl[1]:.0f}% of the variance)")
     save(fig, "fig31_wdbc_pca_fcm")
 
 
@@ -1237,7 +1237,7 @@ def fig_wdbc(Xw_raw, yw):
 def fr_hand_example():
     U = np.array([[0.9, 0.1], [0.7, 0.3], [0.2, 0.8]])
     ref = np.array([0, 0, 1])
-    note("## Índice de Rand fuzzy à mão (a, b na classe 1; c na classe 2)")
+    note("## Fuzzy Rand index by hand (a, b in class 1; c in class 2)")
     note(f"FR(fuzzy) = {fuzzy_rand(U, ref):.4f}; FR(crisp correct) = "
          f"{fuzzy_rand(np.array([[1, 0], [1, 0], [0, 1.0]]), ref):.4f}; FR(uniform) = {fr_uniform(ref, 2):.4f}")
     note()
@@ -1282,7 +1282,7 @@ def fig_mfcm_wins_rows():
         picks.append(idx[np.argmin((X[idx, 0] - tx) ** 2 + ((X[idx, 1] - ty) * 20) ** 2)])
     pnames = ["P1", "P2", "P3", "P4"]
 
-    note("## MFCM vence: duas faixas finas paralelas que diferem só na variável 2 (200 + 100 objetos)")
+    note("## MFCM wins: two thin parallel strips that differ only in variable 2 (200 + 100 objects)")
     rows = []
     fig = plt.figure(figsize=(13.5, 5.6))
     gs = fig.add_gridspec(2, 3, height_ratios=[0.55, 3], hspace=0.55)
@@ -1291,7 +1291,7 @@ def fig_mfcm_wins_rows():
     top.set_aspect("equal", adjustable="datalim")
     top.set_xlim(lo[0], hi[0])
     top.set_yticks([]); top.grid(False)
-    top.set_title("Os mesmos dados em escala: a variável 1 se espalha por 12 unidades; a distância entre os grupos é 0.17")
+    top.set_title("The same data to scale: variable 1 spreads over 12 units; the distance between the groups is 0.17")
     axes = [fig.add_subplot(gs[1, c]) for c in range(3)]
     for ax, (mname, r) in zip(axes, res.items()):
         a, fr = ari(y, r["labels"]), fuzzy_rand(r["U"], y)
@@ -1305,21 +1305,21 @@ def fig_mfcm_wins_rows():
             ax.annotate(nm, X[j], xytext=(0, 7), textcoords="offset points", ha="center", fontsize=8.5,
                         weight="semibold", color=C["ink"], zorder=8)
         ax.set_title(f"{mname}  (ARI = {a:.2f}, FR = {fr:.2f})")
-        ax.set_xlabel("Variável 1")
+        ax.set_xlabel("Variable 1")
         ax.set_xlim(lo[0], hi[0]); ax.set_ylim(lo[1], hi[1])
-        note(f"{mname}: protótipos = {r['Y'].round(3).tolist()}")
-    axes[0].set_ylabel("Variável 2 (eixo esticado)")
+        note(f"{mname}: prototypes = {r['Y'].round(3).tolist()}")
+    axes[0].set_ylabel("Variable 2 (stretched axis)")
     cb = fig.colorbar(cf, ax=axes, shrink=0.9, pad=0.012)
-    cb.set_label("Pertinência ao grupo 1")
+    cb.set_label("Membership in group 1")
     cb.outline.set_visible(False)
     save(fig, "fig26_mfcm_wins_two_rows")
-    note(md_table(["Método", "ARI", "FR"], rows))
-    note(f"FR da resposta uniforme = {fr_uniform(y, 2):.3f}")
+    note(md_table(["Method", "ARI", "FR"], rows))
+    note(f"FR of the uniform answer = {fr_uniform(y, 2):.3f}")
 
     m = res["MFCM"]
     rel = share_matrix(m["Uv"])
-    note(f"matriz de participação A do MFCM (linhas = grupos, colunas = variável 1, variável 2): {rel.round(3).tolist()}")
-    note(f"matriz de votos V do MFCM: {vote_matrix(m['Uv']).round(3).tolist()}")
+    note(f"participation matrix A of MFCM (rows = groups, columns = variable 1, variable 2): {rel.round(3).tolist()}")
+    note(f"vote matrix V of MFCM: {vote_matrix(m['Uv']).round(3).tolist()}")
     w_, pi_ = votes(m["Uv"])
     for nm, j in zip(["P1", "P2", "P3", "P4"], picks):
         note(f"{nm}: weights w_jv = {w_[j].round(3).tolist()}, votes pi_ijv (rows groups) = {pi_[j].round(3).tolist()}")
@@ -1328,7 +1328,7 @@ def fig_mfcm_wins_rows():
         uv = m["Uv"][j]
         tab.append([nm, f"({X[j, 0]:.2f}, {X[j, 1]:.3f})", y[j] + 1, fmt(res["FCM"]["U"][j, 0]),
                     fmt(res["GK"]["U"][j, 0]), fmt(m["U"][j, 0])] + [fmt(v) for v in uv.ravel()])
-    note(md_table(["Objeto", "(x1, x2)", "grupo real", "FCM u1", "GK u1", "MFCM u1",
+    note(md_table(["Object", "(x1, x2)", "true group", "FCM u1", "GK u1", "MFCM u1",
                    "u11", "u12", "u21", "u22"], tab))
     note()
 
@@ -1348,14 +1348,14 @@ def fig_mfcm_wins_rows():
                 ax.annotate(nm, X[j], xytext=(0, 7), textcoords="offset points", ha="center", fontsize=8,
                             weight="semibold", color=C["ink"], zorder=8)
             ax.set_xlim(lo[0], hi[0]); ax.set_ylim(lo[1], hi[1])
-            ax.set_title(f"u do grupo {i + 1} pela variável {v + 1}")
+            ax.set_title(f"u of group {i + 1} through variable {v + 1}")
             if v == 0:
-                ax.set_ylabel("Variável 2 (esticada)")
+                ax.set_ylabel("Variable 2 (stretched)")
             if i == 1:
-                ax.set_xlabel("Variável 1")
+                ax.set_xlabel("Variable 1")
     cax = fig.add_axes([0.08, 0.005, 0.5, 0.022])
     cbar = fig.colorbar(im, cax=cax, orientation="horizontal")
-    cbar.set_label("Pertinência por variável $u_{ijv}$")
+    cbar.set_label("Per-variable membership $u_{ijv}$")
     cbar.outline.set_visible(False)
     # right column, top: composition of four objects
     ax = fig.add_subplot(gs[0, 2])
@@ -1364,7 +1364,7 @@ def fig_mfcm_wins_rows():
     for (i, v) in ((0, 0), (0, 1), (1, 0), (1, 1)):
         w = np.array([m["Uv"][j, i, v] for j in picks])
         ax.barh(yb, w, left=left, color=VAR_SHADE[(i, v)], edgecolor="white", linewidth=1.5, height=0.62,
-                label=f"grupo {i + 1}, variável {v + 1}")
+                label=f"group {i + 1}, variable {v + 1}")
         for yy_, ww, ll in zip(yb, w, left):
             if ww > 0.12:
                 ax.text(ll + ww / 2, yy_, f"{ww:.2f}", ha="center", va="center", fontsize=8,
@@ -1372,7 +1372,7 @@ def fig_mfcm_wins_rows():
         left += w
     ax.set_yticks(yb); ax.set_yticklabels(pnames)
     ax.set_xlim(0, 1); ax.set_xticks([0, 0.5, 1]); ax.grid(axis="y", visible=False)
-    ax.set_title("De onde vem a pertinência de cada objeto")
+    ax.set_title("Where the membership of each object comes from")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2, fontsize=7.8)
     # right column, bottom: relevance of each variable for each group
     ax = fig.add_subplot(gs[1, 2])
@@ -1380,25 +1380,25 @@ def fig_mfcm_wins_rows():
         ax.barh([1 - i], [rel[i, 0]], color=VAR_SHADE[(i, 0)], edgecolor="white", linewidth=1.5, height=0.55)
         ax.barh([1 - i], [rel[i, 1]], left=[rel[i, 0]], color=VAR_SHADE[(i, 1)], edgecolor="white",
                 linewidth=1.5, height=0.55)
-        ax.text(rel[i, 0] + rel[i, 1] / 2, 1 - i, f"variável 2: {rel[i, 1]:.2f}", ha="center", va="center",
+        ax.text(rel[i, 0] + rel[i, 1] / 2, 1 - i, f"variable 2: {rel[i, 1]:.2f}", ha="center", va="center",
                 fontsize=8.5, color="white", weight="semibold")
-    ax.set_yticks([1, 0]); ax.set_yticklabels(["grupo 1", "grupo 2"])
+    ax.set_yticks([1, 0]); ax.set_yticklabels(["group 1", "group 2"])
     ax.set_xlim(0, 1); ax.set_xticks([0, 0.5, 1]); ax.grid(axis="y", visible=False)
-    ax.set_title("Matriz de participação A: linha = grupo, $a_{iv}$")
+    ax.set_title("Participation matrix A: row = group, $a_{iv}$")
     save(fig, "fig27_mfcm_per_variable_two_rows")
     return X, y, res
 
 
 def fig_mfcm_wins_d3():
     X, y = three_rows_data()
-    note("## MFCM vence: três faixas finas paralelas (uma amostra, semente 42, melhor de 40 inícios, m = 2)")
+    note("## MFCM wins: three thin parallel strips (one sample, seed 42, best of 40 starts, m = 2)")
     fig, axes = plt.subplots(1, 4, figsize=(15, 3.5), sharey=True)
     ax = axes[0]
     for c in range(3):
         s_ = y == c
         ax.scatter(X[s_, 0], X[s_, 1], s=9, c=GROUP[c], marker=MARK[c], edgecolors="white", linewidths=0.3,
-                   label=f"classe {c + 1}", zorder=3)
-    ax.set_title("Classes de referência (não usadas)")
+                   label=f"class {c + 1}", zorder=3)
+    ax.set_title("Reference classes (not used)")
     ax.legend(loc="upper left", fontsize=8)
     rows = []
     for ax, (mname, fn) in zip(axes[1:], (("FCM", fcm), ("GK", gk), ("MFCM", mfcm))):
@@ -1410,23 +1410,23 @@ def fig_mfcm_wins_d3():
         prototypes(ax, r["Y"], s=100)
         ax.set_title(f"{mname}  (ARI = {a:.2f}, FR = {fr:.2f})")
         if mname == "MFCM":
-            note(f"matriz de participação A do MFCM nas três faixas (linhas = grupos, colunas = x, y): {share_matrix(r['Uv']).round(3).tolist()}")
-            note(f"matriz de votos V do MFCM: {vote_matrix(r['Uv']).round(3).tolist()}")
-            note(f"protótipos do MFCM: {r['Y'].round(3).tolist()}")
+            note(f"participation matrix A of MFCM on the three strips (rows = groups, columns = x, y): {share_matrix(r['Uv']).round(3).tolist()}")
+            note(f"vote matrix V of MFCM: {vote_matrix(r['Uv']).round(3).tolist()}")
+            note(f"MFCM prototypes: {r['Y'].round(3).tolist()}")
     for ax in axes:
         ax.set_xlabel("x"); ax.set_ylim(-0.32, 0.3)
-    axes[0].set_ylabel("y (eixo esticado)")
+    axes[0].set_ylabel("y (stretched axis)")
     save(fig, "fig28_mfcm_wins_d3")
-    note(md_table(["Método", "ARI", "FR"], rows))
-    note(f"FR da resposta uniforme = {fr_uniform(y, 3):.3f}")
+    note(md_table(["Method", "ARI", "FR"], rows))
+    note(f"FR of the uniform answer = {fr_uniform(y, 3):.3f}")
     note()
 
 
 def replication_study(n_rep=20, starts=15):
     """Repeat the two 'MFCM wins' experiments on fresh samples."""
-    note(f"## Estudo de replicação ({n_rep} amostras novas por conjunto, melhor de {starts} inícios, m = 2): média (dp)")
+    note(f"## Replication study ({n_rep} new samples per dataset, best of {starts} starts, m = 2): mean (sd)")
     rows = []
-    for dname, gen, k in (("duas faixas finas", two_rows_data, 2), ("três faixas finas", three_rows_data, 3)):
+    for dname, gen, k in (("two thin strips", two_rows_data, 2), ("three thin strips", three_rows_data, 3)):
         sc = {m: [] for m in ("FCM", "GK", "MFCM")}
         for s in range(n_rep):
             X, y = gen(seed=1000 + s)
@@ -1439,11 +1439,11 @@ def replication_study(n_rep=20, starts=15):
             row.append(f"{a[:, 0].mean():.2f} ({a[:, 0].std(ddof=1):.2f}) / {a[:, 1].mean():.2f} ({a[:, 1].std(ddof=1):.2f})")
         rows.append(row)
         print("replication", dname, "done")
-    note(md_table(["Dados", "FCM ARI / FR", "GK ARI / FR", "MFCM ARI / FR"], rows))
+    note(md_table(["Data", "FCM ARI / FR", "GK ARI / FR", "MFCM ARI / FR"], rows))
     note()
 
 
-IRIS_VARS = ["compr. sépala", "larg. sépala", "compr. pétala", "larg. pétala"]
+IRIS_VARS = ["sepal length", "sepal width", "petal length", "petal width"]
 IRIS_SPECIES = ["setosa", "versicolor", "virginica"]
 
 
@@ -1477,25 +1477,25 @@ def fig_iris_mfcm(iris_X, iris_y):
     cm = np.zeros((3, 3), int)
     np.add.at(cm, (y, m["labels"]), 1)
     proto_cm = m["Y"] * X.std(0, ddof=1) + X.mean(0)
-    note("## MFCM na Iris, 4 variáveis (z-score, k = 3, melhor de 50 inícios, m = 2)")
+    note("## MFCM on Iris, 4 variables (z-score, k = 3, best of 50 starts, m = 2)")
     note(f"MFCM ARI = {ari(y, m['labels']):.3f}, FR = {fuzzy_rand(m['U'], y):.3f}; FCM ARI = {ari(y, f['labels']):.3f}, "
          f"FR = {fuzzy_rand(f['U'], y):.3f}; uniform FR = {fr_uniform(y, 3):.3f}")
-    note(f"confusão (linhas setosa, versicolor, virginica; colunas grupos 1-3 do MFCM): {cm.tolist()}")
-    note(f"protótipos em cm: {proto_cm.round(2).tolist()}")
-    note(md_table(["A (participação)"] + IRIS_VARS, [[f"grupo {i + 1}"] + [fmt(v, 2) for v in A[i]] for i in range(3)]))
-    note(md_table(["V (voto)"] + IRIS_VARS, [[f"grupo {i + 1}"] + [fmt(v, 2) for v in V[i]] for i in range(3)]))
+    note(f"confusion (rows setosa, versicolor, virginica; columns MFCM groups 1-3): {cm.tolist()}")
+    note(f"prototypes in cm: {proto_cm.round(2).tolist()}")
+    note(md_table(["A (participation)"] + IRIS_VARS, [[f"group {i + 1}"] + [fmt(v, 2) for v in A[i]] for i in range(3)]))
+    note(md_table(["V (vote)"] + IRIS_VARS, [[f"group {i + 1}"] + [fmt(v, 2) for v in V[i]] for i in range(3)]))
     sp_means = np.array([X[y == c].mean(0) for c in range(3)])
-    note(f"médias das espécies (cm): {sp_means.round(2).tolist()}")
+    note(f"species means (cm): {sp_means.round(2).tolist()}")
 
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 3.2), gridspec_kw=dict(width_ratios=[1, 1, 0.8]))
-    for ax, M, ttl, vmax in ((axes[0], A, "Matriz de participação A: por onde passa a pertinência de cada grupo", 0.6),
-                             (axes[1], V, "Matriz de votos V: o que cada variável diz sobre seu grupo", 1.0)):
+    for ax, M, ttl, vmax in ((axes[0], A, "Participation matrix A: where the membership of each group flows", 0.6),
+                             (axes[1], V, "Vote matrix V: what each variable says about its group", 1.0)):
         ax.imshow(M, cmap=SEQ_CMAP, vmin=0, vmax=vmax, aspect="auto")
         for (r_, c_), v in np.ndenumerate(M):
             ax.text(c_, r_, f"{v:.2f}", ha="center", va="center", fontsize=9,
                     color="white" if v > 0.62 * vmax else C["ink"])
         ax.set_xticks(range(4)); ax.set_xticklabels(IRIS_VARS, fontsize=8.5)
-        ax.set_yticks(range(3)); ax.set_yticklabels([f"grupo {i + 1}" for i in range(3)])
+        ax.set_yticks(range(3)); ax.set_yticklabels([f"group {i + 1}" for i in range(3)])
         ax.tick_params(length=0); ax.grid(False)
         for s in ax.spines.values():
             s.set_visible(False)
@@ -1504,12 +1504,12 @@ def fig_iris_mfcm(iris_X, iris_y):
     ax.imshow(cm, cmap=SEQ_CMAP, vmin=0, vmax=50, aspect="auto")
     for (r_, c_), v in np.ndenumerate(cm):
         ax.text(c_, r_, str(v), ha="center", va="center", fontsize=9.5, color="white" if v > 30 else C["ink"])
-    ax.set_xticks(range(3)); ax.set_xticklabels([f"grupo {i + 1}" for i in range(3)], fontsize=8.5)
+    ax.set_xticks(range(3)); ax.set_xticklabels([f"group {i + 1}" for i in range(3)], fontsize=8.5)
     ax.set_yticks(range(3)); ax.set_yticklabels(IRIS_SPECIES)
     ax.tick_params(length=0); ax.grid(False)
     for s in ax.spines.values():
         s.set_visible(False)
-    ax.set_title("Espécies (linhas) em cada grupo do MFCM", fontsize=10)
+    ax.set_title("Species (rows) in each MFCM group", fontsize=10)
     fig.tight_layout()
     save(fig, "fig_iris_mfcm_matrices")
 
@@ -1519,14 +1519,14 @@ def fig_iris_mfcm(iris_X, iris_y):
     for ax, j in zip(axes, chosen):
         u = m["U"][j]
         explain_bars(ax, w_[j], pi_[j], IRIS_VARS,
-                     f"grupo 1  {u[0]:.2f}\ngrupo 2  {u[1]:.2f}\ngrupo 3  {u[2]:.2f}")
-        ax.set_ylabel(f"flor {j + 1}\n({IRIS_SPECIES[y[j]]})", rotation=0, ha="right", va="center", fontsize=9.5)
+                     f"group 1  {u[0]:.2f}\ngroup 2  {u[1]:.2f}\ngroup 3  {u[2]:.2f}")
+        ax.set_ylabel(f"flower {j + 1}\n({IRIS_SPECIES[y[j]]})", rotation=0, ha="right", va="center", fontsize=9.5)
         if ax is not axes[-1]:
             ax.set_xticks([])
-        note(f"flor {j + 1} {X[j].tolist()} ({IRIS_SPECIES[y[j]]}): u = {u.round(3).tolist()}, "
+        note(f"flower {j + 1} {X[j].tolist()} ({IRIS_SPECIES[y[j]]}): u = {u.round(3).tolist()}, "
              f"w = {w_[j].round(2).tolist()}, votes (rows groups) = {pi_[j].round(2).tolist()}")
-    axes[-1].set_xlabel("Largura do bloco: quanto da pertinência da flor passa pela variável ($w_{jv}$).  "
-                        "Cores: o voto da variável; azul grupo 1, laranja grupo 2, verde grupo 3 ($\\pi_{ijv}$).")
+    axes[-1].set_xlabel("Block width: how much of the membership of the flower flows through the variable ($w_{jv}$).  "
+                        "Colors: the vote of the variable; blue group 1, orange group 2, green group 3 ($\\pi_{ijv}$).")
     save(fig, "fig_iris_mfcm_flowers")
     note()
 
@@ -1591,7 +1591,7 @@ def main():
     fig_iris_two_groups(iris_X, iris_y)
     fig_wdbc(wdbc_X, wdbc_y)
 
-    (out / "numbers.md").write_text("# Números citados no guia (gerados por make_figures.py)\n\n"
+    (out / "numbers.md").write_text("# Numbers quoted in the guide (generated by make_figures.py)\n\n"
                                     + "\n".join(NUM) + "\n", encoding="utf-8")
     print("wrote", out / "numbers.md")
 
