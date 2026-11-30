@@ -3,18 +3,18 @@
 [![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Guide](https://img.shields.io/badge/guide-clustering%20step%20by%20step-2a78d6.svg)](#guide-clustering-step-by-step)
-[![Interactive tools](https://img.shields.io/badge/tools-interactive-1baf7a.svg)](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD)
+[![Interactive tools](https://img.shields.io/badge/tools-interactive-1baf7a.svg)](https://bapimentel.github.io/Clustering-py/)
 
 <table>
 <tr>
 <td width="42%" align="center">
-<a href="https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm"><img src="guide/figures/anim_fcm_toy.gif" alt="FCM iteration by iteration" width="100%"></a>
+<a href="https://bapimentel.github.io/Clustering-py/#fcm"><img src="guide/figures/anim_fcm_toy.gif" alt="FCM iteration by iteration" width="100%"></a>
 </td>
 <td>
 <h3>📘 Want to learn clustering from scratch?</h3>
 <p>This repository includes a <b>step-by-step guide</b> that starts with the question "why group data?" and goes all the way to K-means, Fuzzy C-Means (FCM), Gustafson-Kessel (GK) and Multivariate Fuzzy C-Means (MFCM). Every formula comes with an example you can work out with pencil and paper, and <b>nine interactive tools</b> let you drag points, change the fuzzifier and watch each iteration happen in the browser.</p>
-<p><b><a href="#guide-clustering-step-by-step">▶ Start the guide</a></b> &nbsp;·&nbsp; <b><a href="https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD">Open the interactive tools</a></b></p>
-<p><sub>The tools open on claude.ai. If the link asks for access, download <a href="docs/index.html">docs/index.html</a> and open the file in your browser: the same page works offline.</sub></p>
+<p><b><a href="#guide-clustering-step-by-step">▶ Start the guide</a></b> &nbsp;·&nbsp; <b><a href="https://bapimentel.github.io/Clustering-py/">Open the interactive tools</a></b></p>
+<p><sub>The tools are served by GitHub Pages from <a href="docs/index.html">docs/index.html</a>. You can also download that file and open it in your browser: the same page works offline.</sub></p>
 </td>
 </tr>
 </table>
@@ -375,19 +375,19 @@ This guide explains clustering from the beginning, for readers of any background
 School arithmetic is enough: adding, multiplying, dividing and squaring. The structure follows the lecture *Data Science: Unsupervised Learning* (B. Pimentel).
 
 > [!TIP]
-> **Learn by playing.** The guide has [nine interactive tools](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD) that run in the browser, with nothing to install. In them you drag customers, change the fuzzifier, step through the iterations and watch the memberships change right away. Each part of the text points to the matching tool in a box like this one. The page is hosted on claude.ai. If the link asks for access, download the file [`docs/index.html`](docs/index.html) from the repository and open it in your browser: it is the same page and it works offline.
+> **Learn by playing.** The guide has [nine interactive tools](https://bapimentel.github.io/Clustering-py/) that run in the browser, with nothing to install. In them you drag customers, change the fuzzifier, step through the iterations and watch the memberships change right away. Each part of the text points to the matching tool in a box like this one. The page is served by GitHub Pages from the [`docs/`](docs/index.html) folder of this repository. You can also download [`docs/index.html`](docs/index.html) and open it in your browser: it is the same page and it works offline.
 
 | | Tool | What you do | Part |
 | --- | --- | --- | --- |
-| 1 | [Distance and normalization](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#distancia) | change the scale of the variables and see who ends up closer to whom | 2 |
-| 2 | [K-means step by step](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans) | choose the start, step through assignment and update, drag customers | 3 |
-| 3 | [From hard to fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy) | drag a new customer and change the fuzzifier $m$ | 4 |
-| 4 | [FCM iteration by iteration](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm) | follow the membership pies and the criterion $J$ until it stops | 5 |
-| 5 | [GK: the distance that adapts](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk) | stretch and rotate a group and compare the GK distance with the Euclidean one | 6 |
-| 6 | [MFCM: weight and vote](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm) | move a customer and see through which variable the membership flows | 7 |
-| 7 | [Fuzzy Rand index](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fr) | adjust memberships and follow FR pair by pair | 8 |
-| 8 | [Where MFCM wins](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence) | change the data strips and run FCM, GK and MFCM live | 8 |
-| 9 | [MFCM on the Iris flowers](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris) | click a flower or a cell of the matrix A | 9 |
+| 1 | [Distance and normalization](https://bapimentel.github.io/Clustering-py/#distancia) | change the scale of the variables and see who ends up closer to whom | 2 |
+| 2 | [K-means step by step](https://bapimentel.github.io/Clustering-py/#kmeans) | choose the start, step through assignment and update, drag customers | 3 |
+| 3 | [From hard to fuzzy](https://bapimentel.github.io/Clustering-py/#fuzzy) | drag a new customer and change the fuzzifier $m$ | 4 |
+| 4 | [FCM iteration by iteration](https://bapimentel.github.io/Clustering-py/#fcm) | follow the membership pies and the criterion $J$ until it stops | 5 |
+| 5 | [GK: the distance that adapts](https://bapimentel.github.io/Clustering-py/#gk) | stretch and rotate a group and compare the GK distance with the Euclidean one | 6 |
+| 6 | [MFCM: weight and vote](https://bapimentel.github.io/Clustering-py/#mfcm) | move a customer and see through which variable the membership flows | 7 |
+| 7 | [Fuzzy Rand index](https://bapimentel.github.io/Clustering-py/#fr) | adjust memberships and follow FR pair by pair | 8 |
+| 8 | [Where MFCM wins](https://bapimentel.github.io/Clustering-py/#mfcm-vence) | change the data strips and run FCM, GK and MFCM live | 8 |
+| 9 | [MFCM on the Iris flowers](https://bapimentel.github.io/Clustering-py/#iris) | click a flower or a cell of the matrix A | 9 |
 
 ---
 
@@ -543,7 +543,7 @@ and B is the closest to A, which agrees with common sense.
 Another common choice is the z-score, $x'_{jv}=(x_{jv}-\bar{x}_v)/s_v$: subtract the mean of the variable and divide by its standard deviation. We use the z-score on the real data of part 9. The seven customers need neither, because their two variables already go from 1 to 7.
 
 > [!TIP]
-> **Try it** in [tool 1, distance and normalization](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#distancia). Switch between raw values, min-max and z-score, click a person to measure from them and edit the table. Try setting B's income to 1600 and watch the order change.
+> **Try it** in [tool 1, distance and normalization](https://bapimentel.github.io/Clustering-py/#distancia). Switch between raw values, min-max and z-score, click a person to measure from them and edit the table. Try setting B's income to 1600 and watch the order change.
 
 ### 2.3 Step 3: decide what a good group is
 
@@ -696,7 +696,7 @@ The prototypes become $(2,2)$, the mean of A, B and C, and $(6,5)$, the mean of 
 *Figure 10. The three iterations side by side. The hollow X marks are the prototypes used in the assignment, the filled X marks are the updated ones, and the gray line is the boundary between the two prototypes.*
 
 > [!TIP]
-> **Try it** in [tool 2, K-means step by step](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans). Choose the two starting customers, step through assignment and update with the button and follow the table of distances. Drag a customer and watch the whole partition rebuild itself.
+> **Try it** in [tool 2, K-means step by step](https://bapimentel.github.io/Clustering-py/#kmeans). Choose the two starting customers, step through assignment and update with the button and follow the table of distances. Drag a customer and watch the whole partition rebuild itself.
 
 ### 3.6 A larger example and three practical precautions
 
@@ -856,7 +856,7 @@ When $m$ approaches 1, the memberships become 0 or 1, as in K-means. When $m$ gr
 *Figure 18. The membership map of two groups while $m$ goes from 1.1 to 5 and back. Near $m=1$ the map has almost only two flat colors; with a large $m$ it fades to gray (0.5).*
 
 > [!TIP]
-> **Try it** in [tool 3, from hard to fuzzy](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy). Drag the new customer (the diamond) and the prototypes, change $m$ and compare the K-means bar with the fuzzy one. The tool shows $d_1$, $d_2$ and the computation of $u_1$ with the current numbers.
+> **Try it** in [tool 3, from hard to fuzzy](https://bapimentel.github.io/Clustering-py/#fuzzy). Drag the new customer (the diamond) and the prototypes, change $m$ and compare the K-means bar with the fuzzy one. The tool shows $d_1$, $d_2$ and the computation of $u_1$ with the current numbers.
 
 ### 4.7 K-means and FCM side by side
 
@@ -967,7 +967,7 @@ The final memberships are:
 The FCM prototypes, $(2.159, 2.160)$ and $(6.465, 5.227)$, are not those of K-means, $(2,2)$ and $(6,5)$. The reason is D: it now pulls both prototypes, with weights $0.528^2=0.28$ and $0.472^2=0.22$, instead of pulling only the second one with weight 1.
 
 > [!TIP]
-> **Try it** in [tool 4, FCM iteration by iteration](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm). Step through $t$ and check the table of iteration 1 against the one in the text. Then increase $m$ and watch the pies become more divided, or drag a customer and follow the new path of the prototypes.
+> **Try it** in [tool 4, FCM iteration by iteration](https://bapimentel.github.io/Clustering-py/#fcm). Step through $t$ and check the table of iteration 1 against the one in the text. Then increase $m$ and watch the pies become more divided, or drag a customer and follow the new path of the prototypes.
 
 ### 5.4 Reading a fuzzy result
 
@@ -1065,7 +1065,7 @@ Answer: $\mathbf{F}=\frac{1}{4}\begin{bmatrix}10 & 6\cr 6 & 10\end{bmatrix}=\beg
 </details>
 
 > [!TIP]
-> **Try it** in [tool 5, GK: the distance that adapts](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk). With stretch 4 and rotation 0 you see the numbers of this section. Stretch, rotate, switch to the Euclidean distance and drag the diamond: the table shows $u_1$ of FCM and of GK side by side, and the matrix $\mathbf{N}_1$ is recomputed right away.
+> **Try it** in [tool 5, GK: the distance that adapts](https://bapimentel.github.io/Clustering-py/#gk). With stretch 4 and rotation 0 you see the numbers of this section. Stretch, rotate, switch to the Euclidean distance and drag the diamond: the table shows $u_1$ of FCM and of GK side by side, and the matrix $\mathbf{N}_1$ is recomputed right away.
 
 ### 6.4 GK in action
 
@@ -1227,7 +1227,7 @@ A variable gets a large weight when the object is close to some prototype in tha
 Why does visits take everything in the case of D? The visits coordinate of prototype 2 settled at 4.004, right on D's 4 visits. A distance of almost zero gives an almost infinite inverse, so in (M3) that single pair of group and variable takes almost all of D's membership. The spending coordinate of prototype 2 settled at 5.30, among the spending of E, F and G, and that is why spending carries their memberships.
 
 > [!TIP]
-> **Try it** in [tool 6, MFCM: weight and vote](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm). Move the new customer across the plane and follow the four bars $u_{ijv}$ and the weight-times-vote block. Put the diamond on one of the thin lines that mark the coordinates of the prototypes: that variable takes almost all of the membership. Switch the background to FCM and compare circles with crosses, or go back to $t=1$ and check customer D.
+> **Try it** in [tool 6, MFCM: weight and vote](https://bapimentel.github.io/Clustering-py/#mfcm). Move the new customer across the plane and follow the four bars $u_{ijv}$ and the weight-times-vote block. Put the diamond on one of the thin lines that mark the coordinates of the prototypes: that variable takes almost all of the membership. Switch the background to FCM and compare circles with crosses, or go back to $t=1$ and check customer D.
 
 ### 7.6 Two summaries for each group: the matrices A and V
 
@@ -1292,7 +1292,7 @@ This follows the idea of Hüllermeier et al. (2012), and Clustering-py implement
 $FR=1-(0.04+0.51+0.75)/3=0.567$. Crisp and correct memberships, $(1,0)$, $(1,0)$ and $(0,1)$, would give 1. The answer that commits to nothing, $(0.5,0.5)$ for everyone, gives 0.333. Compare every FR with this uniform baseline: a method that does not beat it learned nothing about the classes.
 
 > [!TIP]
-> **Try it** in [tool 7, fuzzy Rand index](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fr). Change the memberships of the three objects and follow the table of pairs. The "correct but hesitant" example shows a case with ARI 1 and FR 0.573.
+> **Try it** in [tool 7, fuzzy Rand index](https://bapimentel.github.io/Clustering-py/#fr). Change the memberships of the three objects and follow the table of pairs. The "correct but hesitant" example shows a case with ARI 1 and FR 0.573.
 
 ### 8.2 The seven customers
 
@@ -1373,7 +1373,7 @@ FCM and GK put P1 with P3 (left) and P2 with P4 (right). MFCM puts P1 with P2 an
 *Figure 33. Left: maps of the four per-variable memberships $u_{ijv}$ (vertical axis stretched). Group 1 is recognized by variable 2 along its strip, group 2 by variable 2 along its own, and variable 1 only matters on two thin vertical lines. Right: where the membership of P1 to P4 comes from, and the participation matrix A.*
 
 > [!TIP]
-> **Try it** in [tool 8, where MFCM wins](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence). The three methods run in your browser with the same starts. Reduce the spread of variable 1 until FCM also gets it right, or thicken the strips until nobody can separate them, and follow the ARI, the FR and the matrix A of MFCM.
+> **Try it** in [tool 8, where MFCM wins](https://bapimentel.github.io/Clustering-py/#mfcm-vence). The three methods run in your browser with the same starts. Reduce the spread of variable 1 until FCM also gets it right, or thicken the strips until nobody can separate them, and follow the ARI, the FR and the matrix A of MFCM.
 
 **Three thin parallel strips.** The same idea with three groups of 200, 100 and 50 objects, widely spread in $x$ (standard deviations 2.8, 2.5 and 2.2), narrow in $y$ (0.05, 0.04 and 0.04) and separated only in $y$ (means 0, $-0.13$ and 0.11). On one sample, with 40 random starts:
 
@@ -1441,7 +1441,7 @@ The split into weight and vote of section 7.5 explains individual flowers (Figur
 Flower 1, a setosa with a petal width of 0.2 cm, has all of its membership on petal width, because the petal width coordinate of prototype 1 sits at 0.2 cm, the most common value among setosas. Flower 51, a versicolor, belongs to group 2 through petal length and petal width, both voting for group 2 with 0.97 or more. Flower 78, also a versicolor, is the interesting case: its petals vote for group 2 (0.98 for petal length), but its sepal width of 3.0 cm almost exactly matches the sepal width coordinate of prototype 3, so that single variable takes 100% of the membership and the flower goes to group 3. Flower 101, a virginica, belongs to group 3 through petal length and sepal length.
 
 > [!TIP]
-> **Try it** in [tool 9, MFCM on the Iris flowers](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris). Click any flower to see its weight-and-vote block, or click a cell of the matrix A to highlight the flowers whose membership flows through it. The cell of group 3 with sepal width shows where the mixed group comes from.
+> **Try it** in [tool 9, MFCM on the Iris flowers](https://bapimentel.github.io/Clustering-py/#iris). Click any flower to see its weight-and-vote block, or click a cell of the matrix A to highlight the flowers whose membership flows through it. The cell of group 3 with sepal width shows where the mixed group comes from.
 
 ### 9.2 Iris: two overlapping species
 
@@ -1679,7 +1679,7 @@ Answer: the first pair has distance 0 and disagreement 0. Each pair with the thi
 | suits groups that are | round, of similar size | round, of similar size | elongated, of any orientation | defined by single variables |
 | extra information | none | how ambiguous each object is | the shape of each group | weights, votes, matrices $A$ and $V$ |
 | code | `methods/KMeans.py` | `methods/FCM.py` | `methods/GK.py` | `methods/MFCM.py` |
-| interactive tool | [2](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#kmeans) | [3](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fuzzy), [4](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#fcm) | [5](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#gk) | [6](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm), [8](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#mfcm-vence), [9](https://claude.ai/artifact/LkHfLPvZk8ZSxBFfRrmCqD#iris) |
+| interactive tool | [2](https://bapimentel.github.io/Clustering-py/#kmeans) | [3](https://bapimentel.github.io/Clustering-py/#fuzzy), [4](https://bapimentel.github.io/Clustering-py/#fcm) | [5](https://bapimentel.github.io/Clustering-py/#gk) | [6](https://bapimentel.github.io/Clustering-py/#mfcm), [8](https://bapimentel.github.io/Clustering-py/#mfcm-vence), [9](https://bapimentel.github.io/Clustering-py/#iris) |
 
 ---
 
