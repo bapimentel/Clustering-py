@@ -34,7 +34,7 @@ h2 { font-size: 16.5pt; border-bottom: 1px solid #d1d9e0; padding-bottom: 4pt; m
      break-before: auto; margin-top: 22pt; }
 h3 { font-size: 12.5pt; margin: 16pt 0 6pt; }
 h2#-contents { break-before: auto; margin-top: 18pt; } h1 { break-before: page; } h1:first-of-type { break-before: auto; } td img { max-height: 60mm; } img[src*="shields.io"] { display: inline-block; margin: 0 3px; } table.banner td, td[width] { border: 0; }
-h2, h3 { break-after: avoid; }
+h2, h3, h4 { break-after: avoid; }
 p, li { orphans: 3; widows: 3; }
 a { color: #0969da; text-decoration: none; }
 hr { display: none; }
@@ -118,7 +118,9 @@ def convert(md_text):
         return "\n" + keep("code", (lang, body.rstrip("\n"))) + "\n"
     md_text = re.sub(r"^```([^\n]*)\n(.*?)\n```[ \t]*$", fenced, md_text, flags=re.S | re.M)
 
-    # 2) inline code, then inline math
+    # 2) inline math written as $`...`$ (the form GitHub never mixes with Markdown),
+    #    then inline code, then inline math written as $...$
+    md_text = re.sub(r"\$`([^`\n]+)`\$", lambda m: keep("inline", m.group(1)), md_text)
     md_text = re.sub(r"`([^`\n]+)`", lambda m: keep("icode", m.group(1)), md_text)
     md_text = re.sub(r"\$\$(.+?)\$\$", lambda m: keep("display", m.group(1)), md_text, flags=re.S)
     md_text = re.sub(r"(?<![\\$])\$(?=\S)((?:[^$\\\n]|\\.)+?)(?<=\S)\$", lambda m: keep("inline", m.group(1)), md_text)

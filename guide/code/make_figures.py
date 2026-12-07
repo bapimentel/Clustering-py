@@ -1443,6 +1443,309 @@ def replication_study(n_rep=20, starts=15):
     note()
 
 
+# ===========================================================================
+# Part 8 - ARI, NMI and FR on six objects
+# ===========================================================================
+def nmi(a, b):
+    """Normalized mutual information, arithmetic mean of the two entropies
+    (the same choice as metrics.py, which calls scikit-learn)."""
+    _, ai = np.unique(np.asarray(a), return_inverse=True)
+    _, bi = np.unique(np.asarray(b), return_inverse=True)
+    M = np.zeros((ai.max() + 1, bi.max() + 1))
+    np.add.at(M, (ai, bi), 1)
+    P = M / M.sum()
+    pa, pb = P.sum(1), P.sum(0)
+    nz = P > 0
+    info = np.sum(P[nz] * np.log(P[nz] / np.outer(pa, pb)[nz]))
+    ent = lambda p: -np.sum(p[p > 0] * np.log(p[p > 0]))  # noqa: E731
+    ha, hb = ent(pa), ent(pb)
+    if ha == 0 and hb == 0:
+        return 1.0
+    return info / ((ha + hb) / 2.0)
+
+
+def rand_index(a, b):
+    a, b = np.asarray(a), np.asarray(b)
+    same_a = a[:, None] == a[None, :]
+    same_b = b[:, None] == b[None, :]
+    iu = np.triu_indices(len(a), 1)
+    return float(np.mean(same_a[iu] == same_b[iu]))
+
+
+METRIC_CLASSES = np.array([0, 0, 0, 1, 1, 1])                 # objects 1-3 in class P, 4-6 in class Q
+METRIC_U1 = np.array([0.9, 0.8, 0.4, 0.3, 0.1, 0.2])          # membership in group 1
+METRIC_U = np.column_stack([METRIC_U1, 1 - METRIC_U1])
+METRIC_GROUPS = METRIC_U.argmax(1)                             # G1 = {1, 2}, G2 = {3, 4, 5, 6}
+
+
+def metrics_hand_example():
+    cls, grp, U = METRIC_CLASSES, METRIC_GROUPS, METRIC_U
+    n = len(cls)
+    M = np.zeros((2, 2), int)
+    np.add.at(M, (cls, grp), 1)
+    comb = lambda x: x * (x - 1) // 2  # noqa: E731
+    s_ij, s_a, s_b, tot = comb(M).sum(), comb(M.sum(1)).sum(), comb(M.sum(0)).sum(), comb(n)
+    expected = s_a * s_b / tot
+    note("## ARI, NMI and FR by hand (6 objects, classes P = 1-3, Q = 4-6; u_1 = 0.9 0.8 0.4 0.3 0.1 0.2)")
+    note(f"groups (largest membership) = {(grp + 1).tolist()}; contingency (rows P, Q; columns G1, G2) = {M.tolist()}")
+    note(f"pairs = {tot}; together in both = {s_ij}; together in classes = {s_a}; "
+         f"together in groups = {s_b}; apart in both = {tot - s_a - s_b + s_ij}")
+    note(f"RI = {rand_index(cls, grp):.4f}; expected index = {expected:.4f}; max index = {(s_a + s_b) / 2:.4f}; "
+         f"ARI = {ari(cls, grp):.4f}")
+    pa, pb = M.sum(1) / n, M.sum(0) / n
+    H = lambda p: -np.sum(p[p > 0] * np.log2(p[p > 0]))  # noqa: E731
+    P = M / n
+    terms = [[P[i, j] * np.log2(P[i, j] / (pa[i] * pb[j])) if P[i, j] > 0 else 0.0 for j in range(2)] for i in range(2)]
+    info = float(np.sum(terms))
+    note(f"H(classes) = {H(pa):.4f} bits; H(groups) = {H(pb):.4f} bits; "
+         f"terms of I = {np.round(terms, 4).tolist()}; I = {info:.4f} bits; NMI = {nmi(cls, grp):.4f}")
+    rows = []
+    for a, b in itertools.combinations(range(n), 2):
+        d = U[a, 0] - U[b, 0]
+        e_cl = 1 - d ** 2
+        e_ref = 1.0 if cls[a] == cls[b] else 0.0
+        rows.append([f"{a + 1},{b + 1}", "yes" if cls[a] == cls[b] else "no", f"{d:+.1f}", f"{e_cl:.2f}",
+                     f"{e_ref:.0f}", f"{abs(e_cl - e_ref):.2f}"])
+    note(md_table(["Pair", "Same class?", "u1a - u1b", "E clustering", "E classes", "Disagreement"], rows))
+    note(f"sum of disagreements = {sum(float(r[-1]) for r in rows):.2f}; FR = {fuzzy_rand(U, cls):.4f}; "
+         f"FR(hard memberships of the same groups) = {fuzzy_rand(np.eye(2)[grp], cls):.4f}; "
+         f"FR(uniform) = {fr_uniform(cls, 2):.4f}")
+    rnd = []
+    for g1 in itertools.combinations(range(n), 2):
+        g = np.ones(n, int)
+        g[list(g1)] = 0
+        rnd.append((rand_index(cls, g), ari(cls, g), nmi(cls, g)))
+    rnd = np.array(rnd)
+    note(f"random groups of sizes 2 and 4 (all {len(rnd)} choices): mean RI = {rnd[:, 0].mean():.4f}, "
+         f"mean ARI = {rnd[:, 1].mean():.4f}, mean NMI = {rnd[:, 2].mean():.4f}")
+    note()
+
+
+def fig_metrics_example():
+    cls, grp, U = METRIC_CLASSES, METRIC_GROUPS, METRIC_U
+    n = len(cls)
+    names = [f"{j + 1} ({'P' if c == 0 else 'Q'})" for j, c in enumerate(cls)]
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4.1), gridspec_kw=dict(width_ratios=[1.05, 1, 1], wspace=0.32))
+    stacked_bars(axes[0], U, names, "Memberships of the six objects")
+    axes[0].set_xlabel("group 1 (blue) | group 2 (orange)")
+    axes[0].set_ylabel("object (class)")
+    agree_col = {"both": blend(C["g1"], "#ffffff", 0.55), "apart": C["neutral"], "no": C["g2"]}
+    vals = np.zeros((n, n))
+    for ax, kind in ((axes[1], "pairs"), (axes[2], "fr")):
+        ax.set_xlim(0.5, n + 0.5); ax.set_ylim(n + 0.5, 0.5); ax.set_aspect("equal")
+        ax.set_xticks(range(1, n + 1)); ax.set_yticks(range(1, n + 1))
+        ax.grid(False)
+        for s in ("left", "bottom"):
+            ax.spines[s].set_visible(False)
+        ax.tick_params(length=0)
+        ax.xaxis.tick_top()
+        total = 0.0
+        for a, b in itertools.combinations(range(n), 2):
+            x, y = b + 1, a + 1
+            same_c, same_g = cls[a] == cls[b], grp[a] == grp[b]
+            if kind == "pairs":
+                key = ("both" if same_c else "apart") if same_c == same_g else "no"
+                ax.add_patch(plt.Rectangle((x - 0.46, y - 0.46), 0.92, 0.92, color=agree_col[key], lw=0))
+                ax.text(x, y, ("T" if same_c else "A") + "/" + ("T" if same_g else "A"), ha="center", va="center",
+                        fontsize=8.5, color="white" if key == "no" else C["ink"])
+            else:
+                e_cl = 1 - (U[a, 0] - U[b, 0]) ** 2
+                dis = abs(e_cl - (1.0 if same_c else 0.0))
+                total += dis
+                ax.add_patch(plt.Rectangle((x - 0.46, y - 0.46), 0.92, 0.92, color=SEQ_CMAP(dis), lw=0))
+                ax.text(x, y, f"{dis:.2f}", ha="center", va="center", fontsize=8.5,
+                        color="white" if dis > 0.55 else C["ink"])
+        if kind == "pairs":
+            ax.set_title("Pairs: class / group\n(T together, A apart)")
+            for i, (key, lab) in enumerate((("both", "agree: together in both"), ("apart", "agree: apart in both"),
+                                            ("no", "disagree"))):
+                ax.add_patch(plt.Rectangle((0.7, 4.3 + 0.62 * i), 0.4, 0.4, color=agree_col[key], lw=0))
+                ax.text(1.3, 4.5 + 0.62 * i, lab, va="center", fontsize=8.5, color=C["ink2"])
+            ax.text(0.7, 6.4, "RI = (4 + 6) / 15 = 0.667", fontsize=9, color=C["ink"])
+        else:
+            ax.set_title("FR: disagreement of each pair\n" + r"$|E^{\rm clustering}-E^{\rm classes}|$")
+            ax.text(0.7, 5.2, f"sum = {total:.2f}", fontsize=9, color=C["ink"])
+            ax.text(0.7, 5.8, f"FR = 1 - {total:.2f} / 15 = {1 - total / 15:.2f}", fontsize=9, color=C["ink"])
+    save(fig, "fig32_metrics_example")
+
+
+# ===========================================================================
+# Part 9 - repetitions and Monte Carlo
+# ===========================================================================
+MC_CENTERS = np.array([[0.0, 0.0], [2.6, 0.3], [6.5, 0.5], [1.0, 4.5], [5.5, 4.8]])
+MC_SIZES = [50, 50, 20, 30, 10]
+MC_SD = 0.7
+MC_COLORS = [C["g1"], C["g2"], C["g3"], C["fcm"], C["mfcm"]]
+MC_MARKS = ["o", "s", "^", "D", "v"]
+
+
+def mc_sample(rng):
+    """One Monte Carlo replication: a new sample of five Gaussian groups of different sizes."""
+    X = np.vstack([rng.normal(c, MC_SD, size=(n, 2)) for c, n in zip(MC_CENTERS, MC_SIZES)])
+    return X, np.repeat(np.arange(len(MC_SIZES)), MC_SIZES)
+
+
+def mc_study(mc=50, rep=10, seed=2024, m=2.0):
+    """mc replications x rep random starts, FCM, the run with the lowest J is kept."""
+    rng = np.random.default_rng(seed)
+    k = len(MC_SIZES)
+    out = []
+    for _ in range(mc):
+        X, y = mc_sample(rng)
+        runs = []
+        for _ in range(rep):
+            idx = rng.choice(len(X), size=k, replace=False)
+            runs.append(fcm(X, X[idx], m=m))
+        Js = np.array([r["J"] for r in runs])
+        best = int(np.argmin(Js))
+        score = lambda r: (ari(y, r["labels"]), nmi(y, r["labels"]), fuzzy_rand(r["U"], y))  # noqa: E731
+        scores = [score(r) for r in runs]
+        worst = int(np.argmax(Js))
+        out.append(dict(X=X, y=y, Js=Js, best=best, res=runs[best], kept=scores[best],
+                        worst=worst, worst_res=runs[worst], worst_scores=scores[worst],
+                        first=scores[0], by_ari=max(scores, key=lambda s: s[0])))
+    return out
+
+
+def fig_mc_flow(study):
+    fig, ax = plt.subplots(figsize=(12, 6.3))
+    blank(ax)
+    ax.set_xlim(0, 12); ax.set_ylim(0, 6.6)
+    frame = dict(boxstyle="round,pad=0.02,rounding_size=0.12", fc="none", lw=1.0, ls=(0, (4, 3)))
+    ax.add_patch(FancyBboxPatch((0.25, 1.45), 11.5, 5.0, ec=C["muted"], **frame))
+    ax.text(0.45, 6.2, "Monte Carlo: replication r = 1, 2, ..., mc", color=C["ink2"], fontsize=9.5, va="center")
+    ax.add_patch(FancyBboxPatch((3.45, 3.55), 8.05, 2.35, ec=C["muted"], **frame))
+    ax.text(3.65, 5.65, "repetitions: run s = 1, 2, ..., rep", color=C["ink2"], fontsize=9.5, va="center")
+    W, H = 2.3, 1.05
+    box(ax, (1.8, 4.55), "1  New sample $X^{(r)}$\nfrom the generator", W, H, fs=9.5)
+    box(ax, (4.95, 4.55), "2  Random start\n$k$ objects become\nthe prototypes", W, H, fs=9.5)
+    box(ax, (7.55, 4.55), "3  Run the algorithm\nuntil it stops", W, H, fs=9.5)
+    box(ax, (10.15, 4.55), "4  Criterion $J_s$ and\nmemberships $U_s$", W, H, fs=9.5)
+    arrow(ax, (2.95, 4.55), (3.8, 4.55))
+    arrow(ax, (6.1, 4.55), (6.4, 4.55))
+    arrow(ax, (8.7, 4.55), (9.0, 4.55))
+    arrow(ax, (10.15, 5.08), (4.95, 5.08), rad=0.06)
+    ax.text(7.55, 5.6, "next start, until s = rep", color=C["ink2"], fontsize=8.5, ha="center", va="center")
+    box(ax, (10.15, 2.35), "5  Keep the run with\nthe smallest criterion\n(E1)", W, 1.15, ec=C["g1"], lw=1.6,
+        weight="semibold", fs=9.5)
+    arrow(ax, (10.15, 3.55), (10.15, 2.93))
+    box(ax, (6.95, 2.35), "6  Compare it with\nthe classes: ARI, NMI\nand FR of replication r (E2)", 2.6, 1.15,
+        ec=C["g1"], lw=1.6, weight="semibold", fs=9.5)
+    arrow(ax, (9.0, 2.35), (8.25, 2.35))
+    box(ax, (3.55, 2.35), "7  Write row r of\nthe results table", W, 1.15, fs=9.5)
+    arrow(ax, (5.65, 2.35), (4.7, 2.35))
+    arrow(ax, (2.4, 2.35), (1.8, 2.35), style="-")
+    arrow(ax, (1.8, 2.35), (1.8, 4.07))
+    ax.text(1.68, 3.2, "next\nreplication", color=C["ink2"], fontsize=8.5, ha="right", va="center")
+    box(ax, (3.55, 0.6), "8  After r = mc: mean and\nstandard deviation of each score (E3)", 4.6, 0.85,
+        ec=C["g1"], lw=1.6, weight="semibold", fs=9.5)
+    arrow(ax, (3.55, 1.77), (3.55, 1.03))
+    # the results table, with the values of the example of section 9.5
+    rows = [("1", study[0]["kept"]), ("2", study[1]["kept"]), ("3", study[2]["kept"]), ("...", None),
+            (str(len(study)), study[-1]["kept"])]
+    tx, ty, cw, rh = 7.9, 0.04, 0.75, 0.19
+    ax.text(tx - 0.3, ty + 6.3 * rh, "results table", ha="left", va="center", fontsize=8.5, color=C["ink2"])
+    for j, h in enumerate(["r", "ARI", "NMI", "FR"]):
+        ax.text(tx + j * cw, ty + 5.1 * rh, h, ha="center", va="center", fontsize=8.5, color=C["ink"],
+                weight="semibold")
+        for i, (r, vals) in enumerate(rows):
+            txt = r if j == 0 else ("..." if vals is None else f"{vals[j - 1]:.3f}")
+            ax.text(tx + j * cw, ty + (4 - i) * rh, txt, ha="center", va="center", fontsize=8.5, color=C["ink2"])
+    ax.plot([tx - 0.3, tx + 3 * cw + 0.3], [ty + 4.6 * rh] * 2, color=C["axis"], lw=0.8)
+    ax.text(11.75, 6.72, "blue outline = steps that use the criterion or the classes", ha="right", fontsize=8,
+            color=C["ink2"])
+    save(fig, "fig33_mc_flow")
+
+
+def fig_mc_example(study, show=(0, 1, 2)):
+    k = len(MC_SIZES)
+    fig = plt.figure(figsize=(16, 9.4))
+    gs = fig.add_gridspec(len(show), 5, width_ratios=[1, 0.85, 1, 1, 1.25], wspace=0.3, hspace=0.42)
+    lim = dict(xlim=(-2.3, 8.8), ylim=(-2.3, 7.0))
+    for row, r in enumerate(show):
+        rec = study[r]
+        X, y = rec["X"], rec["y"]
+        ax = fig.add_subplot(gs[row, 0])
+        for c in range(k):
+            sel = y == c
+            ax.scatter(X[sel, 0], X[sel, 1], s=13, c=MC_COLORS[c], marker=MC_MARKS[c], edgecolors="white",
+                       linewidths=0.4)
+        ax.set(**lim); ax.set_aspect("equal")
+        ax.set_title(f"Replication {r + 1}: a new sample", fontsize=9.5)
+        ax.set_ylabel(f"r = {r + 1}", fontsize=10, color=C["g1"], weight="semibold", rotation=0, labelpad=22)
+        # J of the repetitions
+        ax = fig.add_subplot(gs[row, 1])
+        Js = rec["Js"]
+        s = np.arange(1, len(Js) + 1)
+        ax.scatter(s, Js, s=34, c=C["muted"], zorder=3)
+        ax.scatter(s[rec["best"]], Js[rec["best"]], s=90, facecolors="none", edgecolors=C["g2"], linewidths=1.8,
+                   zorder=4)
+        ax.annotate("kept", (s[rec["best"]], Js[rec["best"]]), xytext=(0, -16), textcoords="offset points",
+                    ha="center", fontsize=8, color=C["g2"])
+        span = Js.max() - Js.min()
+        pad = max(span * 0.25, Js.min() * 0.04)
+        ax.set_ylim(Js.min() - pad, Js.max() + pad)
+        ax.set_xticks(s)
+        ax.set_xlabel("start s", fontsize=8.5)
+        ax.set_title(f"$J$ of the {len(Js)} starts", fontsize=9.5)
+        # the run with the largest J and the kept run
+        for col, res, sc, name in ((2, rec["worst_res"], rec["worst_scores"], f"Run {rec['worst'] + 1}, J = {Js.max():.1f}"),
+                                   (3, rec["res"], rec["kept"], f"Kept run {rec['best'] + 1}, J = {Js.min():.1f}")):
+            ax = fig.add_subplot(gs[row, col])
+            perm = align(res["U"], y)
+            lab = np.argsort(perm)[res["labels"]]  # group index -> matching class index
+            for c in range(k):
+                sel = lab == c
+                ax.scatter(X[sel, 0], X[sel, 1], s=13, c=MC_COLORS[c], marker=MC_MARKS[c], edgecolors="white",
+                           linewidths=0.4)
+            wrong = lab != y
+            ax.scatter(X[wrong, 0], X[wrong, 1], s=46, facecolors="none", edgecolors=C["ink"], linewidths=0.9)
+            ax.scatter(res["Y"][:, 0], res["Y"][:, 1], marker="X", s=90, c=C["ink"], edgecolors="white",
+                       linewidths=1.0, zorder=6)
+            ax.set(**lim); ax.set_aspect("equal")
+            a_, n_, f_ = sc
+            ax.set_title(f"{name}\nARI {a_:.2f}, NMI {n_:.2f}, FR {f_:.2f}", fontsize=9.5)
+    # all replications
+    ax = fig.add_subplot(gs[:, 4])
+    kept = np.array([r_["kept"] for r_ in study])
+    first = np.array([r_["first"] for r_ in study])
+    rng = np.random.default_rng(0)
+    for j, name in enumerate(["ARI", "NMI", "FR"]):
+        for off, vals, col, lab in ((-0.2, first[:, j], C["muted"], "one start (rep = 1)"),
+                                    (0.2, kept[:, j], C["g1"], f"best of {len(study[0]['Js'])} starts")):
+            x = j + off + rng.uniform(-0.07, 0.07, len(vals))
+            ax.scatter(x, vals, s=12, c=col, alpha=0.75, label=lab if j == 0 else None, zorder=3)
+            mu, sd = vals.mean(), vals.std()
+            ax.errorbar(j + off + 0.12, mu, yerr=sd, fmt="_", color=C["ink"], ms=10, lw=1.2, capsize=3, zorder=4)
+            ax.text(j + off, 0.628, f"{mu:.2f}\n({sd:.2f})", ha="center", va="bottom", fontsize=7.5,
+                    color=C["ink2"])
+    ax.set_xticks(range(3)); ax.set_xticklabels(["ARI", "NMI", "FR"])
+    ax.set_xlim(-0.55, 2.55); ax.set_ylim(0.62, 1.02)
+    ax.set_title(f"All {len(study)} replications: the values\nand their mean $\\pm$ standard deviation", fontsize=9.5)
+    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 0.12), fontsize=8, scatterpoints=1)
+    ax.grid(axis="x", visible=False)
+    save(fig, "fig34_mc_example")
+
+
+def mc_numbers(study):
+    rep = len(study[0]["Js"])
+    note(f"## Monte Carlo example (FCM, m = 2, k = 5, sizes {MC_SIZES}, sd {MC_SD}; mc = {len(study)}, rep = {rep})")
+    above = np.mean([np.mean(r["Js"] > r["Js"].min() * 1.001) for r in study])
+    note(f"share of starts that ended above the smallest J of their replication = {above:.3f}")
+    for i in range(3):
+        r = study[i]
+        note(f"replication {i + 1}: J = {np.round(r['Js'], 1).tolist()}, kept s = {r['best'] + 1}, "
+             f"ARI/NMI/FR kept = {np.round(r['kept'], 3).tolist()}, first start = {np.round(r['first'], 3).tolist()}")
+    rows = []
+    for name, key in (("one start (rep = 1)", "first"), (f"best of {rep} by J", "kept"),
+                      (f"best of {rep} by ARI (uses the classes)", "by_ari")):
+        a = np.array([r[key] for r in study])
+        rows.append([name] + [f"{a[:, j].mean():.3f} ({a[:, j].std():.3f})" for j in range(3)])
+    note(md_table(["Choice", "ARI", "NMI", "FR"], rows))
+    note(f"FR of the uniform answer = {fr_uniform(study[0]['y'], len(MC_SIZES)):.3f}")
+    note()
+
+
 IRIS_VARS = ["sepal length", "sepal width", "petal length", "petal width"]
 IRIS_SPECIES = ["setosa", "versicolor", "virginica"]
 
@@ -1581,6 +1884,8 @@ def main():
     mres = fig_mfcm_toy()
     fig_compare_toy(km, fres, mres)
     fr_hand_example()
+    metrics_hand_example()
+    fig_metrics_example()
     datasets, results = fig_compare_maps()
     fig_compare_profiles(datasets, results)
     fig_mfcm_wins_rows()
@@ -1590,6 +1895,10 @@ def main():
     fig_iris_mfcm(iris_X, iris_y)
     fig_iris_two_groups(iris_X, iris_y)
     fig_wdbc(wdbc_X, wdbc_y)
+    study = mc_study()
+    fig_mc_flow(study)
+    fig_mc_example(study)
+    mc_numbers(study)
 
     (out / "numbers.md").write_text("# Numbers quoted in the guide (generated by make_figures.py)\n\n"
                                     + "\n".join(NUM) + "\n", encoding="utf-8")

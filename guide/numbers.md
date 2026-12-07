@@ -183,6 +183,31 @@ GK final covariances: [[[0.25, -0.25], [-0.25, 0.25]], [[2.6397, 1.5598], [1.559
 ## Fuzzy Rand index by hand (a, b in class 1; c in class 2)
 FR(fuzzy) = 0.5667; FR(crisp correct) = 1.0000; FR(uniform) = 0.3333
 
+## ARI, NMI and FR by hand (6 objects, classes P = 1-3, Q = 4-6; u_1 = 0.9 0.8 0.4 0.3 0.1 0.2)
+groups (largest membership) = [1, 1, 2, 2, 2, 2]; contingency (rows P, Q; columns G1, G2) = [[2, 1], [0, 3]]
+pairs = 15; together in both = 4; together in classes = 6; together in groups = 7; apart in both = 6
+RI = 0.6667; expected index = 2.8000; max index = 6.5000; ARI = 0.3243
+H(classes) = 1.0000 bits; H(groups) = 0.9183 bits; terms of I = [[0.3333, -0.1667], [0.0, 0.2925]]; I = 0.4591 bits; NMI = 0.4787
+| Pair | Same class? | u1a - u1b | E clustering | E classes | Disagreement |
+| --- | --- | --- | --- | --- | --- |
+| 1,2 | yes | +0.1 | 0.99 | 1 | 0.01 |
+| 1,3 | yes | +0.5 | 0.75 | 1 | 0.25 |
+| 1,4 | no | +0.6 | 0.64 | 0 | 0.64 |
+| 1,5 | no | +0.8 | 0.36 | 0 | 0.36 |
+| 1,6 | no | +0.7 | 0.51 | 0 | 0.51 |
+| 2,3 | yes | +0.4 | 0.84 | 1 | 0.16 |
+| 2,4 | no | +0.5 | 0.75 | 0 | 0.75 |
+| 2,5 | no | +0.7 | 0.51 | 0 | 0.51 |
+| 2,6 | no | +0.6 | 0.64 | 0 | 0.64 |
+| 3,4 | no | +0.1 | 0.99 | 0 | 0.99 |
+| 3,5 | no | +0.3 | 0.91 | 0 | 0.91 |
+| 3,6 | no | +0.2 | 0.96 | 0 | 0.96 |
+| 4,5 | yes | +0.2 | 0.96 | 1 | 0.04 |
+| 4,6 | yes | +0.1 | 0.99 | 1 | 0.01 |
+| 5,6 | yes | -0.1 | 0.99 | 1 | 0.01 |
+sum of disagreements = 6.75; FR = 0.5500; FR(hard memberships of the same groups) = 0.6667; FR(uniform) = 0.4000
+random groups of sizes 2 and 4 (all 15 choices): mean RI = 0.5067, mean ARI = 0.0000, mean NMI = 0.1915
+
 ## Synthetic comparison (best of 30 starts, m = 2)
 Parallel rows | FCM: ARI = 0.001, FR = 0.499, J = 515.454, prototypes = [[-2.182, 0.926], [1.343, 1.197]]
 Parallel rows | GK: ARI = 1.000, FR = 0.898, J = 286.337, prototypes = [[-0.337, -0.047], [-0.148, 2.181]]
@@ -271,3 +296,15 @@ FR of the uniform answer = 0.495
 FR of the uniform answer = 0.532
 
 PCA explained variance PC1, PC2: [0.443, 0.19]
+## Monte Carlo example (FCM, m = 2, k = 5, sizes [50, 50, 20, 30, 10], sd 0.7; mc = 50, rep = 10)
+share of starts that ended above the smallest J of their replication = 0.430
+replication 1: J = [98.5, 98.5, 98.5, 127.8, 127.8, 127.8, 127.8, 127.8, 127.8, 98.5], kept s = 1, ARI/NMI/FR kept = [0.899, 0.916, 0.899], first start = [0.899, 0.916, 0.899]
+replication 2: J = [121.8, 106.8, 121.8, 106.8, 106.8, 121.8, 106.8, 106.8, 106.8, 121.8], kept s = 9, ARI/NMI/FR kept = [0.918, 0.929, 0.887], first start = [0.723, 0.787, 0.856]
+replication 3: J = [110.6, 110.6, 135.4, 135.4, 110.6, 135.4, 110.6, 110.6, 110.6, 135.4], kept s = 8, ARI/NMI/FR kept = [0.918, 0.931, 0.888], first start = [0.918, 0.931, 0.888]
+| Choice | ARI | NMI | FR |
+| --- | --- | --- | --- |
+| one start (rep = 1) | 0.854 (0.101) | 0.885 (0.073) | 0.880 (0.019) |
+| best of 10 by J | 0.940 (0.034) | 0.947 (0.027) | 0.895 (0.007) |
+| best of 10 by ARI (uses the classes) | 0.940 (0.034) | 0.947 (0.027) | 0.895 (0.007) |
+FR of the uniform answer = 0.698
+
