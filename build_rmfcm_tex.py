@@ -126,24 +126,37 @@ def synthetic_section(df, S):
     for met, title, lower in [('ARI', 'Adjusted Rand Index (ARI)', False), ('FR', 'Rand difuso (FR)', False),
                               ('NMI', 'Informação mútua normalizada (NMI)', False),
                               ('EV', 'Erro de recuperação dos protótipos $E_V$', True)]:
+        # Bold: the best mean among the main methods and every main method statistically tied
+        # with it (Mann-Whitney two-sided against the best, Holm over the others, 5%).
         best = {}
         for s in SCENARIOS.values():
             vals = {m: cell(m, s, met)[0] for m in MAIN}
-            best[s] = (min if lower else max)(vals, key=vals.get)
+            top = (min if lower else max)(vals, key=vals.get)
+            sample = lambda m: df[(df.scenario == s) & (df.method == m)][met].dropna().values
+            others = [m for m in MAIN if m != top]
+            pv = []
+            for m in others:
+                try:
+                    pv.append(stats.mannwhitneyu(sample(top), sample(m), alternative='two-sided').pvalue)
+                except ValueError:
+                    pv.append(1.0)
+            adj = holm(pv)
+            best[s] = {top} | {m for m, q in zip(others, adj) if not q < 0.05}
         rows = []
         for m in configs:
             parts = [label(m)]
             for s in SCENARIOS.values():
                 mu, h = cell(m, s, met)
                 txt = f'{mu:.4f}$\\pm${h:.4f}'
-                if best[s] == m:
+                if m in best[s]:
                     txt = f'\\textbf{{{txt}}}'
                 if m == 'Auto_RMFCM' and met == 'ARI':
                     lam = df[(df.scenario == s) & (df.method == m)]['lambda'].mean()
                     txt = f'\\shortstack[r]{{{txt}\\\\({lam:.6f})}}'
                 parts.append(txt)
             rows.append(' & '.join(parts) + ' \\\\')
-        out.append(table(f'{title} nas {reps} réplicas (média $\\pm$ margem do IC 95\\%).', f'tab:s-{met}',
+        out.append(table(f'{title} nas {reps} réplicas (média $\\pm$ margem do IC 95\\%). Em negrito, o melhor '
+                         f'método principal e os que não diferem dele (Mann--Whitney bilateral, Holm, 5\\%).', f'tab:s-{met}',
                          'Método & S1 & S2 & S3 & S4', rows, 'lrrrr'))
         if met == 'FR':
             out.append('\\clearpage\n')
@@ -479,19 +492,24 @@ def real_section(df, conds, S):
                      'menos o maior ARI dos sete concorrentes (médias nas nove condições).', 'tab:assoc',
                      'Proposto & Descritor & $\\rho$ & $p$', rows, 'llrr', '\\small'))
 
-    # Appendix
+    # Appendix: the best value of each dataset (row) in bold; ties at three decimals are all bold.
+    def bold_row(values):
+        txt = [f'{v:.3f}' for v in values]
+        top = max(float(t) for t in txt)
+        return ' & '.join(f'\\textbf{{{t}}}' if float(t) == top else t for t in txt)
+
     app = []
     for c in conds:
         piv = d[(d.condition == c) & d.method.isin(MAIN)].pivot(index='id', columns='method', values='mean_ari')[MAIN]
         app.append(longtable(f'ARI por base na condição {COND_SHORT[c]} (\\texttt{{{c.replace("_", chr(92) + "_")}}}).',
                              f'tab:app-{COND_SHORT[c]}', 'Base & ' + ' & '.join(SHORT[m] for m in MAIN),
-                             [f'{names[i]} & ' + ' & '.join(f'{v:.3f}' for v in piv.loc[i]) + ' \\\\' for i in piv.index],
+                             [f'{names[i]} & ' + bold_row(piv.loc[i]) + ' \\\\' for i in piv.index],
                              'l' + 'r' * len(MAIN)))
     for met, col in [('ARI', 'mean_ari'), ('NMI', 'mean_nmi'), ('FR', 'mean_fr')]:
         piv = d.groupby(['id', 'method'])[col].mean().unstack()[grid + ['Auto_RMFCM']]
         app.append(longtable(f'Grade fixa de $\\lambda$: {met} médio nas nove condições.', f'tab:grid-{met}',
                              'Base & ' + ' & '.join(f'{l:g}' for l in GRID_REAL) + ' & Auto',
-                             [f'{names[i]} & ' + ' & '.join(f'{v:.3f}' for v in piv.loc[i]) + ' \\\\' for i in piv.index],
+                             [f'{names[i]} & ' + bold_row(piv.loc[i]) + ' \\\\' for i in piv.index],
                              'l' + 'r' * (len(grid) + 1)))
     keys = ['conds', 'data', 'ARI', 'NMI', 'FR', 'lambda', 'times', 'friedman', 'post', 'assoc']
     return dict(zip(keys, out)), '\n'.join(app)
@@ -719,8 +737,8 @@ Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão 
     if has_real:
         app = ('\\appendix\n\\section{Resultados por condição e grade em dados reais}\n\\label{app:real}\nAs tabelas '
                'registram o ARI de cada método em cada condição de pré-processamento e ARI, NMI e FR da grade fixa de '
-               '$\\lambda$ (média nas nove condições). Os valores completos, por condição e métrica, estão em '
-               '\\texttt{results\\_real/<MÉTODO>/sweep\\_full\\_id*.csv}.\n\n' + appendix + '\n')
+               '$\\lambda$ (média nas nove condições); em cada base, o melhor valor está em negrito. Os valores completos, '
+               'por condição e métrica, estão em \\texttt{results\\_real/<MÉTODO>/idXXX.txt}.\n\n' + appendix + '\n')
     repro = """\\section{Reprodutibilidade}
 Os sintéticos são executados com \\texttt{experiment\\_synthetic\\_parallel.py} (um processo por método e cenário, \\texttt{--dataset 47} a \\texttt{50}, \\texttt{--mc 100 --nrep 100}) e gravados em \\texttt{results/<id>/<método>.txt}; os reais, com \\texttt{experiment\\_real\\_datasets\\_parallel.py} (\\texttt{--nrep 200}, nove condições) e gravados em \\texttt{results\\_real/<MÉTODO>/}. Os métodos RMFCM, Auto\\_RMFCM e RMFCM\\_$\\langle\\lambda\\rangle$ estão registrados em \\texttt{methods/registry.py}. Este documento é gerado por \\texttt{build\\_rmfcm\\_tex.py}. A semente é 42 no início de cada execução. Os resultados podem variar em últimos dígitos e nos tempos em outras plataformas.
 
