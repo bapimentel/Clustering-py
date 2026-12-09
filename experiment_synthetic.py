@@ -103,7 +103,10 @@ def experiment(indexData, mc, nRep, method, temPCA=False, save_plot=True, save_r
         U = result['bestM']
 
         metrics = calculate_accuracy(L, ref, U, dataset)
-        metrics = metrics + [result['Jmin']] + [result['bestPar']]
+        # Population centers, when the generator gives them (ids 47-50): prototype error E_V.
+        centers = synthetic[4] if len(synthetic) > 4 and isinstance(synthetic[4], np.ndarray) else None
+        ev = prototype_error(centers, induced_prototypes(dataset, U)) if centers is not None else np.nan
+        metrics = metrics + [result['Jmin'], result['bestPar'], result['total_time'], result['lambda'], ev]
 
         ari_scores.append(metrics[0])
         nmi_scores.append(metrics[1])
@@ -303,14 +306,34 @@ def plot_scatter(synthetic, data_ref, save_path=None):
         return None
 
 
+def induced_prototypes(data, U, parM=2.0):
+    """Prototypes induced by the membership matrix: v_i = sum_k u_ik^m x_k / sum_k u_ik^m."""
+    W = np.asarray(U, dtype=float) ** parM
+    return (W.T @ np.asarray(data, dtype=float)) / W.sum(axis=0)[:, np.newaxis]
+
+
+def prototype_error(centers, prototypes):
+    """E_V: sum of the Euclidean distances between the population centers and the
+    prototypes, under the optimal matching of clusters."""
+    from scipy.optimize import linear_sum_assignment
+    cost = np.linalg.norm(centers[:, np.newaxis, :] - prototypes[np.newaxis, :, :], axis=2)
+    rows, cols = linear_sum_assignment(cost)
+    return float(cost[rows, cols].sum())
+
+
+METRIC_COLUMNS = ["ARI", "NMI", "Silhouette", "Davies-Bouldin", "FR", "J", "m", "time", "lambda", "EV"]
+
+
 def save_metrics_to_file(indexData, method, results_list, results_dir=None):
-    """Write one row per replication (ARI, NMI, Silhouette, Davies-Bouldin, FR, J, m) to
-    results/<indexData>/<method>.txt."""
+    """Write one row per replication to results/<indexData>/<method>.txt, with the columns
+    ARI, NMI, Silhouette, Davies-Bouldin, FR, J, m and, for experiment(), time (CPU seconds
+    of the nRep initializations), lambda (RMFCM / Auto_RMFCM) and EV (prototype error)."""
     results_dir = Path(results_dir) if results_dir is not None else RESULTS_DIR
     filename = results_dir / str(indexData) / f"{method}.txt"
     os.makedirs(os.path.dirname(filename), exist_ok=True)
+    n_columns = len(results_list[0]) if results_list else 7
     with open(filename, "w") as f:
-        f.write("ARI\tNMI\tSilhouette\tDavies-Bouldin\tFR\tJ\tm\n")
+        f.write("\t".join(METRIC_COLUMNS[:n_columns]) + "\n")
         for metrics in results_list:
             f.write("\t".join(map(str, metrics)) + "\n")
     print(f"Metrics saved to {filename}")
@@ -327,6 +350,8 @@ if __name__ == "__main__":
     indexData = 27    # dataset id (see datasets_synthetic.py)
     # Methods to run, chosen from AVAILABLE_METHODS (methods/registry.py). Examples:
     # methods = ['IMFCM', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
+    # methods = ['FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'RMFCM', 'Auto_RMFCM']
+    #   (scenarios S1-S4 of the RMFCM study are ids 47-50; the lambda grid is RMFCM_<lambda>)
     # methods = ['FCM_D', 'FCM_S', 'FCM_PFCV', 'GG', 'GK', 'FCM', 'MFCM', 'FCM_WD', 'FCM_Mahalanobis', 'FCM_CM', 'FCM_SM', 'FCM_MahalanobisFisher']
     methods = ['IMFCM2']
     save_plot = True       # save a scatter plot of the first sample as results/<id>.png

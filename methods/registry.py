@@ -20,6 +20,7 @@ execute() runs a method from several initializations and keeps the best run;
 it is the function used by the experiment scripts.
 """
 import importlib
+import time
 from pathlib import Path
 
 import numpy as np
@@ -95,7 +96,15 @@ METHODS = {
     'IMFCM_PSO': _imfcm_pso,
     'IMFCM_PSO2': _imfcm_pso2,
     'IMFCM_g': _imfcm_gpu,                     # needs CuPy and an NVIDIA GPU
+    'RMFCM': _standard('RMFCM'),               # regularized MFCM, lambda = 1e-3 (common fixed reference)
+    'Auto_RMFCM': _standard('Auto_RMFCM'),     # RMFCM with lambda from the marginal dispersions
 }
+
+# RMFCM with other fixed values of lambda (sensitivity grid), named RMFCM_<lambda>,
+# for example RMFCM_0.0001. RMFCM itself is lambda = 1e-3.
+RMFCM_LAMBDAS = [1e-5, 1e-4, 3e-4, 6e-4, 1.5e-3, 2e-3, 3e-3, 1e-2, 0.03, 0.05, 0.1, 0.3]
+for _lam in RMFCM_LAMBDAS:
+    METHODS[f'RMFCM_{_lam:g}'] = _standard('RMFCM', _lam)
 
 AVAILABLE_METHODS = sorted(METHODS)
 
@@ -127,9 +136,13 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
         exec_time  elapsed time reported by that run
         indices    interpretation indices (IMFCM variants) or None
         bestPar    fuzzifier of that run (parM, or the m selected by IMFCM_PSO)
+        total_time CPU time of the nRep runs (time.process_time)
+        lambda     regularization factor of RMFCM / Auto_RMFCM (NaN for the other methods)
+        n_iter     iterations of the kept run
     """
     Jmin = np.inf
     best = None
+    start = time.process_time()
 
     for r in range(nRep):
         print(f'Rep: {r+1}/{nRep}')
@@ -140,11 +153,15 @@ def execute(nRep, dataset, centersAll, exec_time, method, parM=2):
             Jmin = resp[0]
             best = resp
 
+    total_time = time.process_time() - start
+
     if best is None:
         raise RuntimeError(f'{method}: none of the {nRep} runs returned a finite objective function J.')
 
     indices = best[5] if len(best) > 5 and isinstance(best[5], dict) else None
     bestPar = best[6] if method == 'IMFCM_PSO' else parM
+    lam = indices.get('lambda', np.nan) if indices is not None else np.nan
 
     return {'Jmin': best[0], 'bestL': best[1], 'bestM': best[2], 'exec_time': best[4],
-            'indices': indices, 'bestPar': bestPar}
+            'indices': indices, 'bestPar': bestPar, 'total_time': total_time, 'lambda': lam,
+            'n_iter': best[3]}

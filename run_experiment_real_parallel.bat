@@ -17,6 +17,7 @@ set "SCRIPT=experiment_real_parallel.py"
 REM Methods to run, one window each. Available methods (methods/registry.py):
 REM FCM FCM_CM FCM_D FCM_MFCM FCM_Mahalanobis FCM_MahalanobisFisher FCM_PFCV FCM_S
 REM FCM_SM FCM_WD GG GK IMFCM IMFCM2 IMFCM3 IMFCM4 IMFCM_PSO IMFCM_PSO2 IMFCM_g KMeans MFCM
+REM RMFCM (lambda = 1e-3) Auto_RMFCM and the lambda grid RMFCM_1e-05 RMFCM_0.0001 RMFCM_0.01 RMFCM_0.1 ...
 
 echo ============================================================
 echo Starting the methods in independent Python processes...

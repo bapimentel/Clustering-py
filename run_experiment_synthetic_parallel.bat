@@ -16,6 +16,8 @@ set NREP=100
 REM One window per method. Available methods (methods/registry.py):
 REM FCM FCM_CM FCM_D FCM_MFCM FCM_Mahalanobis FCM_MahalanobisFisher FCM_PFCV FCM_S
 REM FCM_SM FCM_WD GG GK IMFCM IMFCM2 IMFCM3 IMFCM4 IMFCM_PSO IMFCM_PSO2 IMFCM_g KMeans MFCM
+REM RMFCM (lambda = 1e-3) Auto_RMFCM and the lambda grid RMFCM_0.0001 ... RMFCM_0.3
+REM Datasets 47-50 are the scenarios S1-S4 of the RMFCM study.
 
 echo Starting the methods in parallel...
 

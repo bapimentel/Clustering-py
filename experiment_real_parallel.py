@@ -2,12 +2,11 @@
 
 run_experiment_real_parallel.bat opens one window per method, each running this
 script, so the methods share the CPU cores. Every process sweeps the datasets
---first-dataset .. --last-dataset under the 8 preprocessing conditions of the study
+--first-dataset .. --last-dataset under the 9 preprocessing conditions of the study
 (experiment_real.study_conditions) and writes to results_real/<METHOD>/, one folder
-per method, so parallel processes never write the same CSV files:
-    sweep_full_id<id>.csv     one row per condition (read by analysis_real.py)
-    sweep_summary_id<id>.csv  best condition of the method
-    sweep_pivot_id<id>.csv    mean ARI per condition
+per method, so parallel processes never write the same files:
+    idXXX.txt     one per dataset, tab-separated, one row per condition
+                  (read by analysis_real.py)
 
 Example:
     python experiment_real_parallel.py --method FCM --first-dataset 1 --last-dataset 49
@@ -28,7 +27,7 @@ if __name__ == "__main__":
     # Each Python process receives exactly one method through --method.
     # The .bat file opens an independent process for each method.
     # The outputs go to results_real/<METHOD>/ so that parallel processes
-    # never overwrite the same CSV files.
+    # never overwrite the same files.
     # =======================================================================
 
     parser = argparse.ArgumentParser(
@@ -77,7 +76,7 @@ if __name__ == "__main__":
     mc = args.mc
     nRep = args.nrep
 
-    # The 8 conditions of the real-data study.
+    # The 9 conditions of the real-data study.
     CONDITIONS = study_conditions()
 
     # Folder of this method only: no collision between processes.

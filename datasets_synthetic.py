@@ -18,6 +18,8 @@ IDs
             27-38  Beta, arcsine, Gumbel and Gaussian mixtures, in 2-D and 3-D
             39-42  three vertical groups with correlated variables (standardized)
             43-46  the same model without standardization
+            47-50  scenarios S1-S4 of the RMFCM study (two diagonal Gaussian groups);
+                   they add a fifth item with the population centers
     26      AT&T faces (returns only [data, name])
 """
 import os
@@ -1235,6 +1237,34 @@ def selectDataset(id, temPCA=False):
     elif id == 46:  # Based on 42: identical groups, weak correlation
         return _raw_vertical_groups(delta=2, rho=0.50, scales=(1.0, 1.0, 1.0), neg3=False,
                                     name="3 equal vertical groups, rho=0.50 (not standardized)")
+
+    # ------------------------------------------------------------------
+    # 47-50: scenarios S1-S4 of the RMFCM / Auto-RMFCM study. Two diagonal
+    # bivariate Gaussian groups, first center (0, 0), no standardization.
+    # A fifth item returns the population centers (for the prototype error E_V).
+    # ------------------------------------------------------------------
+    elif id in RMFCM_SCENARIOS:
+        return rmfcm_scenario(id)
+
+
+# id -> (name, (n1, n2), mu2, diag(Sigma1), diag(Sigma2))
+RMFCM_SCENARIOS = {
+    47: ('S1', (182, 18), (8.5, 1.2), (20.0, 0.05), (7.0, 0.2)),
+    48: ('S2', (180, 20), (10.0, 2.0), (40.0, 0.1), (8.0, 0.4)),
+    49: ('S3', (100, 100), (0.0, 3.0), (20.0, 0.5), (20.0, 0.5)),
+    50: ('S4', (180, 20), (12.0, 3.5), (20.0, 0.5), (30.0, 1.0)),
+}
+
+
+def rmfcm_scenario(id):
+    """Scenario S1-S4 of the RMFCM study: [X, ref, 2, name, centers]."""
+    name, (n1, n2), mu2, var1, var2 = RMFCM_SCENARIOS[id]
+    X1 = np.random.normal(0.0, 1.0, (n1, 2)) * np.sqrt(var1)
+    X2 = np.random.normal(0.0, 1.0, (n2, 2)) * np.sqrt(var2) + np.asarray(mu2)
+    X = np.vstack((X1, X2))
+    ref = np.concatenate([np.zeros(n1, int), np.ones(n2, int)])
+    centers = np.array([[0.0, 0.0], list(mu2)])
+    return [X, ref, 2, name, centers]
 
 
 def _raw_vertical_groups(delta, rho, scales, neg3, name, n=(100, 100, 100)):

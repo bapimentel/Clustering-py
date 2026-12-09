@@ -40,6 +40,26 @@ RESULTS_DIR = SCRIPT_DIR / "results_real"
 
 
 # ---------------------------------------------------------------------------
+# Results files: one text file per dataset, results_real/<METHOD>/idXXX.txt
+# (tab-separated, header line, one row per condition and method), like the
+# results/<id>/<METHOD>.txt of the synthetic data. The summaries per method
+# (summarize_sweep) are computed from it when needed and not stored.
+# ---------------------------------------------------------------------------
+
+def results_path(out_dir, indexData):
+    return Path(out_dir) / f'id{int(indexData):03d}.txt'
+
+
+def save_results(df, out_dir, indexData):
+    os.makedirs(out_dir, exist_ok=True)
+    df.to_csv(results_path(out_dir, indexData), sep='\t', index=False)
+
+
+def load_results(path):
+    return pd.read_csv(path, sep='\t')
+
+
+# ---------------------------------------------------------------------------
 # run_once: one method on one dataset under one preprocessing condition (prep).
 # Returns a summary with means and standard deviations instead of only printing
 # them. The real data are fixed; the variability comes from the initialization
@@ -57,6 +77,7 @@ def run_once(indexData, mc, nRep, method, prep=None, verbose=True):
     ari_scores, nmi_scores = [], []
     silhouette_scores, db_scores, fr_scores = [], [], []
     J_scores, m_scores = [], []
+    time_scores, lambda_scores = [], []
 
     dataName = None
 
@@ -96,6 +117,8 @@ def run_once(indexData, mc, nRep, method, prep=None, verbose=True):
         fr_scores.append(metrics[4])
         J_scores.append(result['Jmin'])
         m_scores.append(result['bestPar'])
+        time_scores.append(result['total_time'])
+        lambda_scores.append(result['lambda'])
 
         if verbose:
             print(f'MC: {i+1}/{mc}')
@@ -114,6 +137,9 @@ def run_once(indexData, mc, nRep, method, prep=None, verbose=True):
         'mean_db': np.nanmean(db_scores), 'sd_db': np.nanstd(db_scores),
         'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
         'mean_J': np.nanmean(J_scores), 'sd_J': np.nanstd(J_scores),
+        # CPU seconds of the nRep initializations, and lambda of RMFCM / Auto_RMFCM (NaN otherwise)
+        'mean_time': np.mean(time_scores),
+        'lambda': np.nan if np.all(np.isnan(lambda_scores)) else np.nanmean(lambda_scores),
     }
 
     if verbose:
@@ -179,14 +205,19 @@ def preprocessing_conditions(scalers=('standard', 'robust', 'yeojohnson'),
 
 
 def study_conditions():
-    # The 8 conditions of the real-data study, used by experiment_real_parallel.py and
-    # experiment_real_datasets_parallel.py (and expected by analysis_real.py):
-    # scaler (standard, Yeo-Johnson) x PCA with 2 or 5 components x whitening (no, yes).
-    return preprocessing_conditions(
+    # The 9 conditions of the real-data study, used by experiment_real_parallel.py and
+    # experiment_real_datasets_parallel.py:
+    #   1-8: scaler (standard, Yeo-Johnson) x PCA with 2 or 5 components x whitening
+    #        (no, yes) (the 8 conditions expected by analysis_real.py);
+    #   9:   z-score (standard) on all the variables, without PCA.
+    # Condition 9 is last, so the numbers of conditions 1-8 (and their logs) keep.
+    conds = preprocessing_conditions(
         scalers=('standard', 'yeojohnson'),
         variances=([2, 5]),
         whitens=(False, True),
     )
+    conds += preprocessing_conditions(scalers=('standard',), variances=(None,), whitens=(False,))
+    return conds
 
 
 # ---------------------------------------------------------------------------
@@ -322,8 +353,8 @@ def summarize_sweep(df):
 def sweep_and_summarize(indexData, methods, mc, nRep, conditions=None, out_dir=None):
     """Run every condition x every method on one dataset and print the summary per method.
 
-    With out_dir, also writes sweep_full_id<id>.csv (one row per condition and method,
-    read by analysis_real.py), sweep_summary_id<id>.csv and sweep_pivot_id<id>.csv.
+    With out_dir, also writes <out_dir>/idXXX.txt (one row per condition and method,
+    read by analysis_real.py; see save_results).
     """
     conditions = preprocessing_conditions() if conditions is None else conditions
 
@@ -349,11 +380,8 @@ def sweep_and_summarize(indexData, methods, mc, nRep, conditions=None, out_dir=N
     print(pivot.to_string())
 
     if out_dir is not None:
-        os.makedirs(out_dir, exist_ok=True)
-        df.to_csv(os.path.join(out_dir, f'sweep_full_id{indexData}.csv'), index=False)
-        summary.to_csv(os.path.join(out_dir, f'sweep_summary_id{indexData}.csv'), index=False)
-        pivot.to_csv(os.path.join(out_dir, f'sweep_pivot_id{indexData}.csv'))
-        print(f'\nResults saved to {out_dir}')
+        save_results(df, out_dir, indexData)
+        print(f'\nResults saved to {results_path(out_dir, indexData)}')
 
     return df, summary, pivot
 
@@ -366,7 +394,8 @@ if __name__ == "__main__":
     # 1) Methods to compare, chosen from AVAILABLE_METHODS (methods/registry.py):
     #    FCM, FCM_CM, FCM_D, FCM_MFCM, FCM_Mahalanobis, FCM_MahalanobisFisher,
     #    FCM_PFCV, FCM_S, FCM_SM, FCM_WD, GG, GK, IMFCM, IMFCM2, IMFCM3, IMFCM4,
-    #    IMFCM_PSO, IMFCM_PSO2, IMFCM_g (GPU), KMeans, MFCM
+    #    IMFCM_PSO, IMFCM_PSO2, IMFCM_g (GPU), KMeans, MFCM, RMFCM (lambda = 1e-3),
+    #    Auto_RMFCM and RMFCM_<lambda> (grid, e.g. RMFCM_0.0001)
     #METHODS = ['IMFCM', 'IMFCM2', 'IMFCM3', 'FCM_D', 'FCM_S', 'GK', 'FCM', 'MFCM', 'FCM_MFCM', 'FCM_WD']
     METHODS = ['IMFCM2']
 
@@ -391,7 +420,7 @@ if __name__ == "__main__":
         whitens=([False]),
     )
 
-    # 5) True writes the CSV tables (sweep_full/summary/pivot) to results_real/.
+    # 5) True writes the results (results_real/idXXX.txt) to results_real/.
     SAVE_CSV = False
 
     # =======================================================================

@@ -1,0 +1,2154 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\floatname{algorithm}{Algoritmo}
+\algrenewcommand\algorithmicrequire{\textbf{Entrada:}}
+\algrenewcommand\algorithmicensure{\textbf{Saída:}}
+\algrenewcommand\algorithmicrepeat{\textbf{Repita}}
+\algrenewcommand\algorithmicuntil{\textbf{Até que}}
+\algrenewcommand\algorithmicreturn{\textbf{Retornar}}
+\usepackage{booktabs,longtable,graphicx,microtype}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{2em}
+\title{Regularização de pertinências multivariadas no Fuzzy C-Means e calibração automática baseada em dispersão}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+O Multivariate Fuzzy C-Means (MFCM) atribui pertinências a combinações de grupos e variáveis, mas o custo reduzido pode se anular quando apenas uma coordenada coincide com o protótipo. Propõe-se o Regularized Multivariate Fuzzy C-Means (RMFCM), que combina a pertinência multivariada e a pertinência agregada em um critério de dissimilaridades euclidianas por variável, e sua variante automática Auto-RMFCM, cuja regularização é calibrada pela heterogeneidade das dispersões marginais. São deduzidas atualizações analíticas, propriedades de normalização, casos-limite, não degenerescência e convergência dos valores do critério. A avaliação compara RMFCM e Auto-RMFCM com sete concorrentes (FCM-D, FCM-S, GK, FCM, MFCM, FCM-MFCM, FCM-WD) em quatro cenários gaussianos de Monte Carlo (100 réplicas) e em 43 bases reais da UCI sob nove condições de pré-processamento. Nos cenários favoráveis, o Auto-RMFCM apresenta ARI médio próximo ao do RMFCM com a referência fixa comum, sem busca de hiperparâmetro; nos controles, distâncias adaptativas convencionais são superiores. A avaliação também evidencia sensibilidade a unidades de medida, dimensionalidade e MAD nulo. A contribuição é delimitada a uma hipótese de adequação, não a uma superioridade universal.
+\end{abstract}
+\noindent\textbf{Palavras-chave:} agrupamento fuzzy; pertinências multivariadas; regularização; heterogeneidade; Rand difuso.
+
+\section{Introdução}
+Métodos fuzzy baseados em protótipos atribuem graus de pertinência aos grupos e minimizam critérios de adequação~\cite{bezdek1981}. O FCM euclidiano utiliza a mesma pertinência em todas as coordenadas, enquanto métodos adaptativos podem aprender métricas globais ou específicas por grupo, como o GK~\cite{gk1978}. O MFCM~\cite{pimentel2013} utiliza uma representação mais fina, na qual a pertinência de um indivíduo depende simultaneamente do grupo e da variável. Extensões ponderadas dessa representação também foram estudadas~\cite{pimentel2016}.
+
+A questão abordada neste trabalho é se a flexibilidade multivariada pode ser preservada e, simultaneamente, condicionada à coerência euclidiana do indivíduo em relação ao protótipo, sem aprendizagem de uma distância adaptativa. Propõem-se duas contribuições: (i) uma regularização da função objetivo do MFCM por meio da soma das próprias pertinências multivariadas, com soluções fechadas para os subproblemas; (ii) uma regra de calibração geométrica que elimina a busca por $\lambda$ e cuja escala é motivada por uma desigualdade do critério. A avaliação inclui concorrentes com pesos globais e por grupo e explicita tanto os regimes favoráveis como os desfavoráveis. Não se afirma que a calibração maximize o ARI, que o método seja robusto a contaminação ou que suas regiões de decisão sejam necessariamente conexas.
+
+\section{Regularized Multivariate Fuzzy C-Means (RMFCM)}
+\label{sec:rmfcm}
+
+Seja $X=\{\mathbf{x}_1,\ldots,\mathbf{x}_n\}$ um conjunto de $n$
+indivíduos descritos por $p$ variáveis quantitativas, a serem
+particionados em $c$ grupos. Sejam $U=(u_{ijk})$ o tensor de graus de
+pertinência multivariados e $V=(v_{ij})$ a matriz de protótipos, em que
+$u_{ijk}$ representa a pertinência do indivíduo $k$ ao grupo $i$ segundo
+a variável $j$, e $v_{ij}$ representa a coordenada $j$ do protótipo do
+grupo $i$.
+
+O RMFCM consiste na minimização da seguinte função objetivo:
+\begin{equation}
+\label{eq:rmfcm-objetivo}
+J(U,V)=\sum_{i=1}^{c}\sum_{k=1}^{n}\sum_{j=1}^{p}
+\left[u_{ijk}^{m}+\lambda\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^m\right]d_{ijk},
+\end{equation}
+em que
+\begin{equation}
+\label{eq:rmfcm-distancia}
+d_{ijk}=(x_{kj}-v_{ij})^2,
+\end{equation}
+sujeita às restrições
+\begin{align}
+\label{eq:rmfcm-normalizacao}
+\sum_{i=1}^{c}\sum_{j=1}^{p}u_{ijk}&=1,\quad k=1,\ldots,n,\\
+\label{eq:rmfcm-naonegatividade}
+u_{ijk}&\geq 0,
+\end{align}
+com $m>1$ e $\lambda\geq 0$. O primeiro termo da função objetivo
+corresponde ao critério do MFCM, enquanto o segundo introduz uma
+regularização baseada na soma das pertinências multivariadas do
+indivíduo ao grupo. Dessa forma, a regularização incorpora a influência
+conjunta das variáveis sem introduzir parâmetros adaptativos de distância.
+
+\subsection{Atualização dos graus de pertinência multivariados}
+\label{subsec:rmfcm-pertinencias}
+
+\noindent\textbf{Proposição 1.}
+Para protótipos fixos e $d_{ijk}>0$ para todos os índices, a função
+objetivo~\eqref{eq:rmfcm-objetivo}, sujeita às restrições
+\eqref{eq:rmfcm-normalizacao} e \eqref{eq:rmfcm-naonegatividade},
+é minimizada em relação a $u_{ijk}$ por
+\begin{equation}
+\label{eq:rmfcm-u}
+u_{ijk}=\frac{
+\left[d_{ijk}\left(1+\lambda\displaystyle\sum_{\ell=1}^{p}d_{i\ell k}
+\left(\displaystyle\sum_{\ell=1}^{p}d_{i\ell k}^{-\frac{1}{m-1}}\right)^{m-1}
+\right)\right]^{-\frac{1}{m-1}}
+}{
+\displaystyle\sum_{h=1}^{c}\sum_{r=1}^{p}
+\left[d_{hrk}\left(1+\lambda\sum_{\ell=1}^{p}d_{h\ell k}
+\left(\sum_{\ell=1}^{p}d_{h\ell k}^{-\frac{1}{m-1}}\right)^{m-1}
+\right)\right]^{-\frac{1}{m-1}}
+}.
+\end{equation}
+
+\noindent\textit{Demonstração.}
+Utilizando o método dos multiplicadores de Lagrange, consideramos
+\begin{equation}
+\begin{aligned}
+\mathcal{L}={}&\sum_{i=1}^{c}\sum_{k=1}^{n}\sum_{j=1}^{p}u_{ijk}^{m}d_{ijk}\\
+&+\lambda\sum_{i=1}^{c}\sum_{k=1}^{n}
+\left(\sum_{j=1}^{p}u_{ijk}\right)^m\sum_{j=1}^{p}d_{ijk}\\
+&-\sum_{k=1}^{n}\gamma_k\left(\sum_{i=1}^{c}\sum_{j=1}^{p}u_{ijk}-1\right).
+\end{aligned}
+\end{equation}
+Derivando $\mathcal{L}$ em relação a $u_{ijk}$ e igualando a zero,
+obtemos
+\begin{equation}
+\begin{aligned}
+\frac{\partial\mathcal{L}}{\partial u_{ijk}}
+={}&m u_{ijk}^{m-1}d_{ijk}\\
+&+m\lambda\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^{m-1}
+\sum_{\ell=1}^{p}d_{i\ell k}-\gamma_k=0.
+\end{aligned}
+\end{equation}
+Consequentemente,
+\begin{equation}
+\label{eq:rmfcm-estacionariedade}
+u_{ijk}^{m-1}d_{ijk}=
+\frac{\gamma_k}{m}-\lambda\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^{m-1}
+\sum_{\ell=1}^{p}d_{i\ell k}.
+\end{equation}
+Como o lado direito de~\eqref{eq:rmfcm-estacionariedade} independe do
+índice $j$, para quaisquer variáveis $j$ e $r$ de um mesmo indivíduo e
+grupo, temos
+\begin{equation}
+\label{eq:rmfcm-proporcionalidade}
+u_{ijk}^{m-1}d_{ijk}=u_{irk}^{m-1}d_{irk},
+\end{equation}
+de modo que
+\begin{equation}
+u_{irk}=u_{ijk}\left(\frac{d_{ijk}}{d_{irk}}\right)^{\frac{1}{m-1}}.
+\end{equation}
+Somando em relação a $r$ e elevando ambos os lados a $m-1$, segue que
+\begin{align}
+\sum_{r=1}^{p}u_{irk}
+&=u_{ijk}d_{ijk}^{\frac{1}{m-1}}
+\sum_{r=1}^{p}d_{irk}^{-\frac{1}{m-1}},\\
+\label{eq:rmfcm-soma-potencia}
+\left(\sum_{r=1}^{p}u_{irk}\right)^{m-1}
+&=u_{ijk}^{m-1}d_{ijk}
+\left(\sum_{r=1}^{p}d_{irk}^{-\frac{1}{m-1}}\right)^{m-1}.
+\end{align}
+Substituindo~\eqref{eq:rmfcm-soma-potencia}
+em~\eqref{eq:rmfcm-estacionariedade} e reorganizando os termos, obtemos
+\begin{equation}
+\begin{aligned}
+&u_{ijk}^{m-1}d_{ijk}\left[1+\lambda\sum_{\ell=1}^{p}d_{i\ell k}
+\left(\sum_{\ell=1}^{p}d_{i\ell k}^{-\frac{1}{m-1}}\right)^{m-1}\right]
+=\frac{\gamma_k}{m}.
+\end{aligned}
+\end{equation}
+Isolando $u_{ijk}$, segue que
+\begin{equation}
+\label{eq:rmfcm-u-gamma}
+\begin{aligned}
+u_{ijk}={}&\left(\frac{\gamma_k}{m}\right)^{\frac{1}{m-1}}\\
+&\times\left[d_{ijk}\left(1+\lambda\sum_{\ell=1}^{p}d_{i\ell k}
+\left(\sum_{\ell=1}^{p}d_{i\ell k}^{-\frac{1}{m-1}}\right)^{m-1}\right)\right]^{-\frac{1}{m-1}}.
+\end{aligned}
+\end{equation}
+Aplicando a restrição~\eqref{eq:rmfcm-normalizacao}
+a~\eqref{eq:rmfcm-u-gamma}, temos
+\begin{equation}
+\begin{aligned}
+\left(\frac{\gamma_k}{m}\right)^{\frac{1}{m-1}}
+={}&\left\{\sum_{h=1}^{c}\sum_{r=1}^{p}\left[d_{hrk}
+\left(1+\lambda\sum_{\ell=1}^{p}d_{h\ell k}
+\left(\sum_{\ell=1}^{p}d_{h\ell k}^{-\frac{1}{m-1}}\right)^{m-1}\right)\right]^{-\frac{1}{m-1}}\right\}^{-1}.
+\end{aligned}
+\end{equation}
+Finalmente, substituindo esta expressão em~\eqref{eq:rmfcm-u-gamma},
+obtemos~\eqref{eq:rmfcm-u}. Como $m>1$, $\lambda\geq 0$ e todas as
+dissimilaridades são estritamente positivas, o critério é estritamente
+convexo em relação a $U$ para $V$ fixo. A solução obtida é estritamente
+positiva, satisfaz a restrição de normalização e as condições de
+estacionariedade, constituindo, portanto, o único mínimo global desse
+subproblema.\hfill$\square$
+
+\subsection{Atualização dos protótipos}
+\label{subsec:rmfcm-prototipos}
+
+\noindent\textbf{Proposição 2.}
+Para graus de pertinência fixos, a função
+objetivo~\eqref{eq:rmfcm-objetivo} é minimizada em relação aos protótipos
+por
+\begin{equation}
+\label{eq:rmfcm-v}
+v_{ij}=\frac{\displaystyle\sum_{k=1}^{n}
+\left[u_{ijk}^{m}+\lambda\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^m\right]x_{kj}}
+{\displaystyle\sum_{k=1}^{n}
+\left[u_{ijk}^{m}+\lambda\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^m\right]},
+\end{equation}
+quando o denominador é positivo.
+
+\noindent\textit{Demonstração.}
+Substituindo~\eqref{eq:rmfcm-distancia} em~\eqref{eq:rmfcm-objetivo},
+derivando em relação a $v_{ij}$ e igualando a zero, obtemos
+\begin{equation}
+\begin{aligned}
+\frac{\partial J}{\partial v_{ij}}
+=-2\sum_{k=1}^{n}\left[u_{ijk}^{m}+\lambda\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^m\right]
+(x_{kj}-v_{ij})=0.
+\end{aligned}
+\end{equation}
+Reorganizando os termos, segue que
+\begin{equation}
+\begin{aligned}
+&\sum_{k=1}^{n}\left[u_{ijk}^{m}+\lambda\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^m\right]x_{kj}\\
+&\qquad=v_{ij}\sum_{k=1}^{n}\left[u_{ijk}^{m}+\lambda\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^m\right].
+\end{aligned}
+\end{equation}
+Isolando $v_{ij}$, obtemos~\eqref{eq:rmfcm-v}. Além disso,
+\begin{equation}
+\frac{\partial^2 J}{\partial v_{ij}^2}=2\sum_{k=1}^{n}
+\left[u_{ijk}^{m}+\lambda\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^m\right]>0
+\end{equation}
+quando o denominador de~\eqref{eq:rmfcm-v} é positivo. Logo, a solução
+corresponde ao mínimo global em relação a essa coordenada, mantendo
+$U$ fixo. Se o denominador é nulo, o critério independe dessa coordenada,
+podendo-se manter seu valor anterior.\hfill$\square$
+
+\subsection{Propriedades do RMFCM}
+
+\noindent\textbf{Proposição 3.}
+O RMFCM recupera o MFCM quando $\lambda=0$.
+
+\noindent\textit{Demonstração.}
+Fazendo $\lambda=0$ em~\eqref{eq:rmfcm-objetivo},
+\eqref{eq:rmfcm-u} e~\eqref{eq:rmfcm-v}, obtemos, respectivamente,
+\begin{align}
+J(U,V)&=\sum_{i=1}^{c}\sum_{k=1}^{n}\sum_{j=1}^{p}u_{ijk}^{m}d_{ijk},\\
+u_{ijk}&=\left[\sum_{h=1}^{c}\sum_{r=1}^{p}
+\left(\frac{d_{ijk}}{d_{hrk}}\right)^{\frac{1}{m-1}}\right]^{-1},\\
+v_{ij}&=\frac{\sum_{k=1}^{n}u_{ijk}^{m}x_{kj}}{\sum_{k=1}^{n}u_{ijk}^{m}}.
+\end{align}
+Essas expressões correspondem à função objetivo e às equações de
+atualização do MFCM, sob as mesmas condições de regularidade.
+\hfill$\square$
+
+\medskip
+\noindent\textbf{Proposição 4.}
+Para protótipos fixos e dissimilaridades positivas, a razão entre as
+pertinências relativas a duas variáveis de um mesmo indivíduo e grupo
+independe de $\lambda$.
+
+\noindent\textit{Demonstração.}
+De~\eqref{eq:rmfcm-proporcionalidade}, segue diretamente que
+\begin{equation}
+\label{eq:rmfcm-razao}
+\frac{u_{ijk}}{u_{irk}}=\left(\frac{d_{irk}}{d_{ijk}}\right)^{\frac{1}{m-1}}.
+\end{equation}
+Portanto, para protótipos fixos, a regularização preserva a
+proporcionalidade das pertinências multivariadas intragrupo característica
+do MFCM.\hfill$\square$
+
+\medskip
+\noindent\textbf{Proposição 5.}
+Quando $\lambda\to\infty$, a função objetivo normalizada do RMFCM
+converge para o critério do FCM, considerando a soma das pertinências
+multivariadas como a pertinência do indivíduo ao grupo.
+
+\noindent\textit{Demonstração.}
+Para $U$ e $V$ fixos, dividindo~\eqref{eq:rmfcm-objetivo} por
+$\lambda>0$ e tomando o limite, obtemos
+\begin{align}
+\lim_{\lambda\to\infty}\frac{J(U,V)}{\lambda}
+&=\sum_{i=1}^{c}\sum_{k=1}^{n}\sum_{j=1}^{p}
+\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^m d_{ijk}\\
+&=\sum_{i=1}^{c}\sum_{k=1}^{n}
+\left(\sum_{j=1}^{p}u_{ijk}\right)^m
+\lVert\mathbf{x}_k-\mathbf{v}_i\rVert_2^2.
+\end{align}
+Analogamente, para $U$ fixo, dividindo o numerador e o denominador
+de~\eqref{eq:rmfcm-v} por $\lambda$ e tomando o limite, temos
+\begin{equation}
+\lim_{\lambda\to\infty}v_{ij}=
+\frac{\displaystyle\sum_{k=1}^{n}\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^m x_{kj}}
+{\displaystyle\sum_{k=1}^{n}\left(\sum_{\ell=1}^{p}u_{i\ell k}\right)^m},
+\end{equation}
+quando o denominador do limite é positivo. Essa expressão corresponde à
+atualização dos protótipos do FCM.\hfill$\square$
+
+A propriedade anterior não implica que execuções independentes dos dois
+algoritmos produzam necessariamente o mesmo mínimo local.
+
+\subsection{Algoritmo de otimização}
+\label{subsec:rmfcm-algoritmo}
+
+O Algoritmo~\ref{alg:rmfcm} descreve o procedimento de minimização
+alternada do RMFCM. A partição rígida é obtida atribuindo cada indivíduo
+ao grupo que apresenta a maior soma de pertinências multivariadas:
+\begin{equation}
+\label{eq:rmfcm-particao}
+y_k=\operatorname*{arg\,max}_{1\leq i\leq c}\sum_{j=1}^{p}u_{ijk}.
+\end{equation}
+
+\begin{algorithm}[htbp]
+\caption{Regularized Multivariate Fuzzy C-Means (RMFCM)}
+\label{alg:rmfcm}
+\begin{algorithmic}[1]
+\Require Dados $X$, número de grupos $c$, parâmetros $m$ e $\lambda$,
+ tolerância $\varepsilon$, máximo de iterações $T$.
+\Ensure Tensor $U$, protótipos $V$, critério $J$.
+\State Inicializar aleatoriamente $V^{(0)}$.
+\State $t\gets 0$.
+\State Calcular $d_{ijk}^{(0)}$ por~\eqref{eq:rmfcm-distancia}.
+\State Calcular $U^{(0)}$ por~\eqref{eq:rmfcm-u}.
+\State Calcular $J^{(0)}$ por~\eqref{eq:rmfcm-objetivo}.
+\Repeat
+    \State Atualizar $V^{(t+1)}$ por~\eqref{eq:rmfcm-v}.
+    \State Calcular $d_{ijk}^{(t+1)}$ por~\eqref{eq:rmfcm-distancia}.
+    \State Atualizar $U^{(t+1)}$ por~\eqref{eq:rmfcm-u}.
+    \State Calcular $J^{(t+1)}$ por~\eqref{eq:rmfcm-objetivo}.
+    \State $t\gets t+1$.
+\Until{$\lvert J^{(t)}-J^{(t-1)}\rvert\leq\varepsilon\max(10^{-12},|J^{(t-1)}|)$ ou $t\geq T$}
+\State \Return $U^{(t)},V^{(t)},J^{(t)}$.
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Tratamento de dissimilaridades nulas.}
+A Equação~\eqref{eq:rmfcm-u} foi deduzida para dissimilaridades positivas.
+Quando uma ou mais coordenadas apresentam dissimilaridade nula, a
+pertinência dentro do grupo deve ser concentrada nessas coordenadas,
+podendo ser distribuída uniformemente entre elas. Para determinar a massa
+de pertinência de cada grupo, utiliza-se o custo mínimo para massa unitária,
+que é
+\begin{equation}
+\left(\sum_{j=1}^{p}d_{ijk}^{-\frac{1}{m-1}}\right)^{1-m}
++\lambda\sum_{j=1}^{p}d_{ijk},
+\end{equation}
+interpretando o primeiro termo como zero se alguma dissimilaridade por
+variável for nula. Quando todos os custos de massa unitária forem
+positivos, as massas dos grupos são obtidas normalizando suas potências de
+expoente $-1/(m-1)$ entre os grupos. Se houver custos nulos, toda a massa
+é atribuída aos grupos de custo nulo, podendo ser dividida igualmente
+entre eles. Em cada grupo com dissimilaridades estritamente positivas,
+a massa é distribuída entre as coordenadas proporcionalmente a
+$d_{ijk}^{-1/(m-1)}$. Esse tratamento fornece uma solução exata do
+subproblema de pertinências, inclusive nos casos não únicos.
+
+\subsection{Convergência}
+
+\noindent\textbf{Proposição 6.}
+A sequência de valores da função objetivo produzida pelo RMFCM é
+convergente quando cada bloco de variáveis é minimizado exatamente.
+
+\noindent\textit{Demonstração.}
+De acordo com a Proposição 2, a atualização dos protótipos minimiza o
+critério para pertinências fixas. Assim,
+\begin{equation}
+J(U^{(t)},V^{(t+1)})\leq J(U^{(t)},V^{(t)}).
+\end{equation}
+Analogamente, pela Proposição 1 e pelo tratamento das dissimilaridades
+nulas, a atualização das pertinências minimiza o critério para protótipos
+fixos. Logo,
+\begin{equation}
+J(U^{(t+1)},V^{(t+1)})\leq J(U^{(t)},V^{(t+1)}).
+\end{equation}
+Combinando as duas desigualdades, obtemos
+\begin{equation}
+J(U^{(t+1)},V^{(t+1)})\leq J(U^{(t)},V^{(t)}).
+\end{equation}
+Como $J(U,V)\geq0$, a sequência dos valores da função objetivo é
+monotonicamente não crescente e limitada inferiormente. Portanto, é
+convergente.\hfill$\square$
+
+Essa propriedade estabelece a convergência dos valores da função objetivo,
+mas não garante a obtenção do mínimo global do problema conjunto. Para
+cada configuração de hiperparâmetros, pode-se executar o algoritmo com
+múltiplas inicializações e selecionar a partição associada ao menor
+valor do critério.
+
+
+
+\subsection{Motivação e interpretação da regularização}
+
+O MFCM~\cite{pimentel2013} atribui pertinências a pares grupo--variável, em contraste com o FCM~\cite{bezdek1981}, que atribui uma pertinência a cada grupo. A flexibilidade do MFCM permite diferenciar, para um mesmo indivíduo, as contribuições de suas coordenadas, mas também permite que a proximidade em uma única coordenada domine a associação a um grupo. De fato, se $x_{kj}=v_{ij}$ para alguma variável, existe uma distribuição de pertinências concentrada nessa coordenada com custo multivariado nulo, ainda que as demais coordenadas estejam distantes do protótipo.
+
+A regularização em~\eqref{eq:rmfcm-objetivo} incorpora a coerência conjunta das coordenadas sem substituir a distância euclidiana quadrática por uma métrica aprendida. Para explicitar os dois mecanismos, escreve-se o critério como
+\begin{equation}
+\label{eq:sumcriteria}
+\begin{aligned}
+J(U,V)={}&\underbrace{\sum_{i,k,j}u_{ijk}^m d_{ijk}}_{\text{componente multivariada}}\\
+&+\lambda\underbrace{\sum_{i,k}\left(\sum_j u_{ijk}\right)^m
+\sum_j d_{ijk}}_{\text{componente euclidiana agregada}}.
+\end{aligned}
+\end{equation}
+O expoente $m$ preserva o mecanismo de fuzzificação nos dois componentes. O somatório interno das pertinências representa a associação global do indivíduo ao grupo, enquanto o somatório das distâncias quadráticas considera todas as coordenadas do protótipo. O escalar $\lambda$ controla a contribuição do segundo componente; não é um peso de variável ou de grupo. Em particular, um mesmo valor de $\lambda$ é compartilhado por todos os índices $i,j,k$.
+
+\noindent\textbf{Proposição 7 (limite de escala do componente multivariado).}
+Se $U$ minimiza~\eqref{eq:rmfcm-objetivo} para $V$ fixo, então
+\begin{equation}
+\label{eq:scale-bound}
+0\leq \sum_{i,k,j}u_{ijk}^m d_{ijk}
+\leq \frac{1}{p^m}\sum_{i,k,j}\left(\sum_\ell u_{i\ell k}\right)^m d_{ijk}.
+\end{equation}
+\noindent\textit{Demonstração.}
+Fixe a soma das pertinências de um indivíduo a um grupo. O termo de regularização independe da distribuição dessa soma entre as variáveis. A distribuição uniforme $u_{ijk}=p^{-1}\sum_\ell u_{i\ell k}$ é admissível. O custo multivariado mínimo não pode exceder o custo dessa distribuição. Logo,
+\begin{equation}
+\sum_j u_{ijk}^m d_{ijk}\leq\frac{1}{p^m}\left(\sum_\ell u_{i\ell k}\right)^m\sum_j d_{ijk}.
+\end{equation}
+Somando em $i,k$, obtém-se~\eqref{eq:scale-bound}. Se as dissimilaridades de um par $(i,k)$ forem iguais e positivas, a distribuição uniforme será ótima e haverá igualdade para esse par.\hfill$\square$
+
+Esse limite explica por que valores pequenos de $\lambda$ não representam necessariamente regularização desprezível: a escala do componente multivariado pode ser muito menor que a do componente agregado. A normalização $p^{-m}$ empregada a seguir é motivada por essa propriedade. Trata-se de uma referência superior natural, não de uma identidade que determine o melhor fator de regularização para qualquer distribuição.
+
+\subsection{Geometria da decisão e não degenerescência}
+\label{sec:geometry}
+Para uma massa unitária de pertinência de um indivíduo a um grupo, a minimização intragrupo, deduzida na Proposição 1, fornece a dissimilaridade efetiva
+\begin{equation}
+\label{eq:effective}
+\begin{split}
+D_\lambda(\mathbf{x},\mathbf{v})={}&\left(\sum_j |x_j-v_j|^{-2/(m-1)}\right)^{1-m}\\
+&+\lambda\lVert\mathbf{x}-\mathbf{v}\rVert_2^2,
+\end{split}
+\end{equation}
+com o primeiro termo interpretado por continuidade quando alguma coordenada coincide com o protótipo. Se todas as dissimilaridades efetivas são positivas, a soma das pertinências ao grupo é proporcional a $D_\lambda^{-1/(m-1)}$, normalizada entre os grupos. Portanto, a decisão rígida de~\eqref{eq:rmfcm-particao} equivale a selecionar o protótipo de menor $D_\lambda$. Não há uma matriz de distâncias adaptativa na formulação original; a geometria não linear resulta da eliminação analítica das pertinências.
+
+\noindent\textbf{Proposição 8 (controle da degenerescência).}
+Para $\lambda>0$, $D_\lambda(\mathbf{x},\mathbf{v})=0$ se e somente se $\mathbf{x}=\mathbf{v}$. Além disso,
+\begin{equation}
+\label{eq:metric-bound}
+\lambda\lVert\mathbf{x}-\mathbf{v}\rVert_2^2\leq D_\lambda(\mathbf{x},\mathbf{v})\leq(\lambda+p^{-m})\lVert\mathbf{x}-\mathbf{v}\rVert_2^2.
+\end{equation}
+\noindent\textit{Demonstração.}
+O primeiro termo de~\eqref{eq:effective} é não negativo. Pela Proposição 7 aplicada a uma massa unitária, ele não excede $p^{-m}\sum_j(x_j-v_j)^2$. Isso demonstra os limites. A primeira desigualdade e $\lambda>0$ implicam a propriedade de não degenerescência.\hfill$\square$
+
+O resultado elimina o custo nulo associado exclusivamente à coincidência em uma coordenada. Não implica, contudo, convexidade das regiões de decisão ou conexidade topológica. Por exemplo, para $m=2$, $p=2$ e $\lambda<1/4$, a raiz quadrada de~\eqref{eq:effective}, avaliada nos deslocamentos $(1,0)$, $(0,1)$ e $(1,1)$, tem valores $\sqrt{\lambda}$, $\sqrt{\lambda}$ e $\sqrt{1/2+2\lambda}$, respectivamente. Como $\sqrt{1/2+2\lambda}>2\sqrt{\lambda}$, a desigualdade triangular é violada. Assim, não se deve invocar propriedades de diagramas de Voronoi de uma norma para demonstrar conexidade no regime de interesse. O método não se propõe como estimador robusto a ruído ou contaminação nem como solução para estruturas correlacionadas.
+
+\section{Automatic Regularized Multivariate Fuzzy C-Means (Auto-RMFCM)}
+\label{sec:auto}
+
+O RMFCM requer a escolha de $\lambda$. Selecioná-lo pelo melhor ARI ou FR exige acesso à partição de referência e não é um procedimento não supervisionado. Além disso, para cada valor candidato seriam necessárias novas inicializações. O Auto-RMFCM visa evitar essa busca, preservando o mesmo problema de agrupamento e determinando a regularização exclusivamente a partir das dispersões marginais das variáveis.
+
+Não é possível obter um valor positivo de $\lambda$ simplesmente minimizando~\eqref{eq:rmfcm-objetivo} em relação a esse parâmetro. Para $U,V$ fixos,
+\begin{equation}
+\frac{\partial J}{\partial\lambda}=\sum_{i,k,j}\left(\sum_\ell u_{i\ell k}\right)^m d_{ijk}\geq0.
+\end{equation}
+Assim, o mínimo em $\lambda\geq0$ é atingido em $\lambda=0$ (ou todos os valores são equivalentes se a derivada for nula). Isso motiva a introdução de um critério auxiliar de calibração, separado da função objetivo de agrupamento. O Auto-RMFCM não é apresentado como minimização conjunta de $U,V,\lambda$.
+
+\subsection{Calibração geométrica baseada na dispersão}
+Considere as medidas de dispersão marginal
+\begin{align}
+\bar{x}_j&=\frac{1}{n}\sum_{k=1}^n x_{kj},\\
+\sigma_j&=\sqrt{\frac{1}{n}\sum_{k=1}^n(x_{kj}-\bar{x}_j)^2},\label{eq:sigma}\\
+MAD_j&=\operatorname{med}_{k}\left|x_{kj}-\operatorname{med}_{\ell}x_{\ell j}\right|.\label{eq:mad}
+\end{align}
+A média geométrica das duas dispersões quadráticas $\sigma_j^2$ e $MAD_j^2$ é $\sqrt{\sigma_j^2 MAD_j^2}=\sigma_j MAD_j$. Ela possui unidades quadráticas, como $d_{ijk}$. O desvio-padrão incorpora a dispersão global, inclusive a separação entre componentes de uma mistura; o MAD caracteriza a dispersão central, em torno da mediana, sem empregar informação de classe. Em uma distribuição normal univariada, o MAD populacional é $\Phi^{-1}(0.75)\sigma_j\approx0.67449\sigma_j$, de modo que o produto é proporcional à variância. Em misturas, a combinação contém informação distinta da variância. O MAD não é usado para remover observações, estimar ruído ou declarar robustez do algoritmo.
+
+Propõe-se minimizar o seguinte critério auxiliar, para $\lambda>0$:
+\begin{equation}
+\boxed{J_\lambda=\frac{1}{\sqrt{\lambda}}\left[\frac{\min_j(\sigma_j MAD_j)}{p^m}+\lambda\max_j(\sigma_j MAD_j)\right].}
+\label{eq:calibration}
+\end{equation}
+A construção é motivada pelos seguintes elementos:
+\begin{itemize}
+\item $\min_j(\sigma_j MAD_j)$ representa a menor escala de dispersão marginal observada. Sua presença no termo associado à parte multivariada favorece a preservação de variáveis de menor dispersão, nas quais pequenas diferenças podem ser discriminantes.
+\item $\max_j(\sigma_j MAD_j)$ representa a maior escala de dispersão. Se ela é grande em relação à menor, a regularização euclidiana deve ser cautelosa, pois a soma das distâncias quadráticas pode ser dominada pela variável de maior escala.
+\item $p^{-m}$ incorpora a diferença de escala entre as contribuições multivariada e agregada estabelecida em~\eqref{eq:scale-bound}. Em uma distribuição uniforme de massa por variável, elevar as pertinências à potência $m$ reduz o custo exatamente por esse fator. Ele também evita que a referência de regularização permaneça constante quando $p$ cresce.
+\item $\lambda$ multiplica a maior dispersão, seguindo a estrutura aditiva $J_{MFCM}+\lambda J_{FCM}$ do RMFCM. Sem normalização, o critério de calibração seria minimizado em zero.
+\item $\lambda^{-1/2}$ torna os dois componentes proporcionais a $\lambda^{-1/2}$ e $\lambda^{1/2}$. Essa simetria na escala logarítmica penaliza valores excessivamente pequenos ou grandes de $\lambda$ e permite uma solução analítica sem parâmetro adicional. Ela é uma escolha de modelagem; outros critérios auxiliares seriam possíveis.
+\end{itemize}
+O uso dos extremos é deliberadamente conservador: quando há forte heterogeneidade, a regra diminui a contribuição euclidiana. Entretanto, esses extremos podem ser dominados por uma única variável pouco informativa, e as dispersões marginais não distinguem de forma geral a variabilidade intra e intergrupo.
+
+\noindent\textbf{Proposição 9 (minimizador da calibração geométrica).}
+Se $\min_j(\sigma_j MAD_j)>0$, o único mínimo global de~\eqref{eq:calibration} é
+\begin{equation}
+\boxed{\lambda=\frac{\min_j(\sigma_j MAD_j)}{p^m\max_j(\sigma_j MAD_j)}.}
+\label{eq:auto-lambda}
+\end{equation}
+\noindent\textit{Demonstração.}
+Derivando~\eqref{eq:calibration} em relação a $\lambda$ e igualando a zero, obtém-se
+\begin{equation}
+-\frac{\min_j(\sigma_j MAD_j)}{2p^m\lambda^{3/2}}+\frac{\max_j(\sigma_j MAD_j)}{2\sqrt{\lambda}}=0.
+\end{equation}
+Multiplicando por $2\lambda^{3/2}$, tem-se
+\begin{equation}
+\lambda\max_j(\sigma_j MAD_j)=\frac{\min_j(\sigma_j MAD_j)}{p^m},
+\end{equation}
+o que fornece~\eqref{eq:auto-lambda}. No ponto estacionário, a segunda derivada é
+\begin{equation}
+\frac{\partial^2J_\lambda}{\partial\lambda^2}=\frac{\max_j(\sigma_j MAD_j)}{2\lambda^{3/2}}>0.
+\end{equation}
+Como o critério diverge nos limites $\lambda\to0^+$ e $\lambda\to\infty$, e existe um único ponto estacionário, ele é o mínimo global. Equivalentemente, a desigualdade entre as médias aritmética e geométrica fornece $J_\lambda\geq2\sqrt{\min_j(\sigma_j MAD_j)\max_j(\sigma_j MAD_j)/p^m}$, com igualdade exatamente em~\eqref{eq:auto-lambda}.\hfill$\square$
+
+Essa demonstração justifica o cálculo de $\lambda$ para o critério auxiliar proposto, não garante a maximização de índices externos de agrupamento. A regra foi concebida para a heterogeneidade marginal observada nos problemas sintéticos difíceis e deve ser avaliada também fora desse domínio.
+
+\subsection{Propriedades e limitações da calibração}
+\noindent\textbf{Proposição 10 (limites, escala e simetria).}
+Para dispersões positivas, $0<\lambda\leq p^{-m}$. O valor de $\lambda$ é invariante à translação dos dados, à permutação de indivíduos e variáveis e à multiplicação de todas as variáveis pelo mesmo escalar não nulo.
+
+\noindent\textit{Demonstração.}
+O quociente de mínimo e máximo em~\eqref{eq:auto-lambda} pertence a $(0,1]$, com igualdade superior se todos os produtos $\sigma_j MAD_j$ coincidirem. Translações não modificam as medidas de dispersão. Permutações não modificam seus extremos. Uma transformação $x'_{kj}=a x_{kj}+b_j$, com $a\ne0$ comum a todas as coordenadas, multiplica tanto $\sigma_j$ quanto $MAD_j$ por $|a|$; os produtos são multiplicados por $a^2$, que se cancela no quociente.\hfill$\square$
+
+Consequentemente, quando a razão entre a menor e a maior dispersão tende a zero, $\lambda$ tende a zero. Se as dispersões forem semelhantes, $\lambda$ se aproxima de $p^{-m}$, mas esse valor não corresponde necessariamente ao FCM. Aumentar $p$ ou $m$, mantendo o quociente fixo, diminui a regularização absoluta. Por exemplo, para $m=2$, os limites superiores são $0.25$, $0.01$ e $0.0004$ em $p=2$, $10$ e $50$, respectivamente. Essa redução pode ser excessiva em alta dimensionalidade.
+
+A invariância não se estende a mudanças independentes de unidades em cada variável. Se $x'_{kj}=a_j x_{kj}+b_j$, o produto de dispersões se torna $a_j^2\sigma_j MAD_j$; a regra pode então gerar valores muito diferentes. Em dados padronizados por desvio-padrão, o quociente passa a depender somente dos MADs relativos. A comparação entre escala original e padronização deve, portanto, ser parte integrante da avaliação empírica. Em aplicações com unidades físicas incomparáveis, não se deve interpretar a heterogeneidade de escala como relevância intrínseca sem justificativa substantiva.
+
+\paragraph{Dispersões nulas.} Uma variável constante deve ser removida antes do cálculo de $p$. Uma variável não constante também pode ter $MAD_j=0$, por exemplo, quando muitos indivíduos apresentam o mesmo valor. Se o menor produto é zero e o maior é positivo, o ínfimo de~\eqref{eq:calibration} é alcançado no limite $\lambda\to0^+$, e adotamos $\lambda=0$. Se todos os produtos forem nulos, o critério auxiliar é identicamente zero para $\lambda>0$; adota-se igualmente $\lambda=0$ como convenção. Nesses casos, o Auto-RMFCM recupera o MFCM. Não se introduz um piso de regularização arbitrário nem se eliminam variáveis não constantes apenas por terem MAD nulo. O caso será explicitamente registrado nos resultados. Se não restarem variáveis não constantes, o problema de agrupamento é degenerado e não deve ser executado.
+
+\subsection{Algoritmo e complexidade}
+Após a calibração, o Auto-RMFCM minimiza~\eqref{eq:rmfcm-objetivo}, exatamente com as atualizações~\eqref{eq:rmfcm-u} e~\eqref{eq:rmfcm-v}. O Algoritmo~\ref{alg:auto} explicita as duas fases. O valor de $\lambda$ é calculado uma vez por base e condição de pré-processamento, antes de todas as inicializações. Ele não muda com $U$ ou $V$.
+
+\begin{algorithm}[htbp]
+\caption{Automatic Regularized Multivariate Fuzzy C-Means (Auto-RMFCM)}
+\label{alg:auto}
+\begin{algorithmic}[1]
+\Require Dados $X$, número de grupos $c$, fuzzificação $m>1$, tolerância $\varepsilon$, máximo de iterações $T$, número de inicializações $R$.
+\Ensure Melhor $U,V,J$ e fator $\lambda$.
+\For{$j=1,\ldots,p$}
+  \State Calcular $\sigma_j$ e $MAD_j$ por~\eqref{eq:sigma}--\eqref{eq:mad}.
+\EndFor
+\State Calcular $\lambda$ por~\eqref{eq:auto-lambda}, com o tratamento das dispersões nulas.
+\State $J_{\min}\gets+\infty$.
+\For{$r=1,\ldots,R$}
+  \State Inicializar $V^{(0)}$; calcular $d^{(0)}, U^{(0)}, J^{(0)}$; $t\gets0$.
+  \Repeat
+    \State Atualizar $V^{(t+1)}$ por~\eqref{eq:rmfcm-v}.
+    \State Atualizar $d^{(t+1)}$ por~\eqref{eq:rmfcm-distancia}.
+    \State Atualizar $U^{(t+1)}$ por~\eqref{eq:rmfcm-u} (incluindo distâncias nulas).
+    \State Calcular $J^{(t+1)}$ por~\eqref{eq:rmfcm-objetivo}.
+    \State $t\gets t+1$.
+  \Until{$|J^{(t)}-J^{(t-1)}|\leq\varepsilon\max(10^{-12},|J^{(t-1)}|)$ ou $t\geq T$}
+  \If{$J^{(t)}<J_{\min}$}
+    \State $(U_{\min},V_{\min},J_{\min})\gets(U^{(t)},V^{(t)},J^{(t)})$.
+  \EndIf
+\EndFor
+\State \Return $U_{\min},V_{\min},J_{\min},\lambda$.
+\end{algorithmic}
+\end{algorithm}
+
+Como $\lambda$ é constante durante o agrupamento, a Proposição 6 permanece válida, inclusive para a convenção $\lambda=0$. O armazenamento explícito das pertinências requer $O(ncp)$ de memória. As somas comuns de~\eqref{eq:rmfcm-u} devem ser calculadas uma vez por par indivíduo--grupo, permitindo atualizar todos os graus de pertinência em $O(ncp)$, sem calcular novamente o denominador para cada elemento. Com $T$ iterações, o custo de uma execução é $O(Tncp)$. A calibração requer $O(np)$ para desvios-padrão e $O(pn\log n)$ com cálculo de medianas por ordenação (ou $O(np)$ esperado com seleção linear). Em $R$ inicializações, o custo total é $O(pn\log n+RTncp)$, em comparação a $O(LRTncp)$ para uma busca de $L$ valores fixos com número de iterações semelhante. O ganho empírico depende das iterações de cada configuração e da implementação. A calibração não implica que uma execução seja mais rápida do que o RMFCM quando o valor adequado de $\lambda$ já é conhecido.
+
+\section{Protocolo experimental}
+\label{sec:experiments}
+
+O estudo investiga quatro questões: (i) em quais configurações de dispersão o RMFCM melhora o agrupamento em relação ao MFCM e a distâncias adaptativas; (ii) em quais configurações os métodos propostos perdem; (iii) em que medida a calibração geométrica se aproxima de uma referência fixa comum de $\lambda$; e (iv) qual é o custo dessa calibração comparado à busca por valores fixos. RMFCM e Auto-RMFCM são avaliados como métodos distintos em todas as tabelas: o RMFCM usa a referência fixa $\lambda=10^{-3}$, e o Auto-RMFCM calcula $\lambda$ por~\eqref{eq:auto-lambda}. Ambos são executados pelo mesmo protocolo e pelos mesmos programas que os concorrentes. Os cenários sintéticos foram construídos exploratoriamente para ilustrar mecanismos de sucesso e de falha, e não constituem uma amostra aleatória de todos os possíveis problemas de agrupamento.
+
+\subsection{Métodos de comparação}
+Os sete concorrentes são os do repositório de experimentos, executados com $m=2$:
+\begin{itemize}
+\item FCM: Fuzzy C-Means euclidiano~\cite{bezdek1981};
+\item FCM-S: FCM com distância quadrática adaptativa global, com um peso por variável e produto unitário~\cite{decarvalho2006};
+\item FCM-D: FCM com distância quadrática adaptativa por grupo e variável~\cite{decarvalho2006};
+\item GK: Gustafson--Kessel, com matriz de covariância fuzzy normalizada pelo determinante~\cite{gk1978};
+\item MFCM: Multivariate Fuzzy C-Means~\cite{pimentel2013};
+\item FCM-MFCM: algoritmo híbrido com pertinências globais e locais, com $\eta=0.5$~\cite{fcmmfcm2022};
+\item FCM-WD: FCM com pertinência e distância ponderadas~\cite{fcmwd2022}.
+\end{itemize}
+Os concorrentes mantêm os critérios de parada e as estabilizações numéricas de suas implementações. O RMFCM e o Auto-RMFCM seguem os Algoritmos~\ref{alg:rmfcm} e~\ref{alg:auto}, com tolerância relativa $10^{-6}$, limite de 300 atualizações e o tratamento exato de dissimilaridades nulas. A implementação segue a do MFCM do repositório: as pertinências são armazenadas como um tensor $p\times n\times c$ e as somas comuns de~\eqref{eq:rmfcm-u} são calculadas uma vez por par indivíduo--grupo, em $O(ncp)$ por iteração. No Auto-RMFCM, $\lambda$ é calculado uma vez por base e condição, antes de todas as inicializações. Os valores da grade de sensibilidade são executados como métodos separados, RMFCM com cada $\lambda$ fixo.
+
+\subsection{Configuração das execuções e seleção das partições}
+Para cada base, todos os métodos utilizam o número de grupos $c$ igual ao número de classes e $m=2$. Os protótipos iniciais são indivíduos amostrados sem reposição, e todos os métodos recebem as mesmas inicializações: cada execução de um método parte da semente 42. Não se utilizam rótulos para inicializar protótipos, estimar $\lambda$ automático ou escolher reinicializações. Para cada método, a partição selecionada é
+\begin{equation}
+ r^*=\operatorname*{arg\,min}_{1\leq r\leq R}J^{(r)},
+\end{equation}
+e as métricas externas são calculadas somente sobre ela.
+
+Nos sintéticos, cada cenário tem $B=100$ réplicas de Monte Carlo, cada uma com uma nova amostra e $R=100$ inicializações. As amostras são as mesmas para todos os métodos, exceto para o GK, cuja inicialização aleatória das pertinências consome o gerador que produz as amostras; por isso, as comparações com os concorrentes usam testes para amostras independentes, e somente a comparação entre Auto-RMFCM e RMFCM é pareada pela réplica. Os IC bilaterais de 95\% usam a distribuição $t$ de Student entre as réplicas. Nas bases reais, utilizam-se $R=200$ inicializações por base e condição; elas são buscas de otimização, não réplicas amostrais, e por isso não se calculam IC entre elas.
+
+A grade sintética de sensibilidade é $\Lambda_s=\{0.0001, 0.0003, 0.0006, 0.001, 0.0015, 0.002, 0.003, 0.01, 0.03, 0.05, 0.1, 0.3\}$ e a grade real é $\Lambda_r=\{1e-05, 0.0001, 0.001, 0.01, 0.1\}$. A configuração $\lambda=10^{-3}$ é a referência fixa comum a todos os cenários e bases; a grade é apresentada exclusivamente como análise de sensibilidade e custo, e não se seleciona um valor diferente por cenário ou base. Não se comparam valores de $J$ entre fatores de regularização diferentes.
+
+\subsection{Métricas de avaliação}
+Para os métodos multivariados, a pertinência ao grupo usada nas métricas é $z_{ik}=\sum_j u_{ijk}$; para os demais, a pertinência convencional. A partição rígida é $\hat{y}_k=\operatorname*{arg\,max}_i z_{ik}$. Calculam-se o ARI~\cite{hubert1985}, a NMI com normalização aritmética e o Rand difuso (FR) do repositório, que compara as relações de equivalência fuzzy dos pares de indivíduos,
+\begin{equation}
+FR=1-\frac{2}{n(n-1)}\sum_{k<l}\left|E_{kl}(Z)-E_{kl}(Y)\right|,\qquad E_{kl}(Z)=1-\frac{1}{c}\lVert\mathbf{z}_k-\mathbf{z}_l\rVert_2^2,
+\end{equation}
+em que $E_{kl}(Y)$ é obtido da partição de referência na mesma forma. O FR utiliza todas as pertinências agregadas, sem defuzzificação, e não é ajustado pelo acaso.
+
+Nos sintéticos, os centros populacionais são conhecidos e utiliza-se o erro de recuperação dos protótipos
+\begin{equation}
+E_V=\min_{\pi\in\mathfrak{S}_c}\sum_{i=1}^c\lVert\boldsymbol{\mu}_i-\mathbf{v}_{\pi(i)}\rVert_2,
+\end{equation}
+com os protótipos induzidos pelas pertinências agregadas, $\mathbf{v}_i=\sum_k z_{ik}^m\mathbf{x}_k/\sum_k z_{ik}^m$, a mesma definição para todos os métodos. Para FCM, FCM-S, FCM-D e GK, ela coincide com os protótipos do próprio método; para os métodos multivariados e para o FCM-WD, é uma aproximação comum.
+
+\subsection{Tempo de execução}
+O tempo de CPU corresponde à execução de todas as inicializações de um método e à seleção da de menor critério; no Auto-RMFCM, inclui o cálculo de $\lambda$. Cada método é executado em um processo próprio, com uma única thread de BLAS. A busca sequencial tem custo
+\begin{equation}
+T_{\mathrm{grade}}=\sum_{\lambda\in\Lambda} T_{RMFCM}(\lambda),\qquad
+S=\frac{T_{\mathrm{grade}}}{T_{Auto-RMFCM}}.
+\end{equation}
+
+\section{Experimentos com dados sintéticos}
+\label{sec:synthetic}
+Cada cenário contém dois grupos gaussianos bivariados de tamanhos fixos, com matriz de covariância diagonal (ids 47 a 50 de \texttt{datasets\_synthetic.py}). As amostras são geradas sem contaminação, variáveis irrelevantes artificiais ou rotação. Não se aplica padronização, pois o objetivo é investigar explicitamente a heterogeneidade entre as escalas das variáveis.
+
+\subsection{Configurações populacionais e hipótese de adequação}
+Os cenários S1 e S2 apresentam forte desbalanceamento, uma variável com variância muito maior que a outra e inversão da ordenação das dispersões entre grupos. Os controles S3 e S4 não foram escolhidos para favorecer a proposta: S3 tem grupos balanceados, covariâncias idênticas e separação somente na variável de menor variância; S4 mantém desbalanceamento, mas possui heterogeneidade menos extrema e dispersões crescentes em ambas as variáveis no segundo grupo. O centro do primeiro grupo é sempre $(0,0)$.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Parâmetros populacionais. Variâncias apresentadas na ordem das variáveis $X$ e $Y$; $h_i$ é a razão entre maior e menor variância intragrupo.}
+\label{tab:synthetic-cfg}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Cenário & Id & $n_1/n_2$ & $\mu_2$ & $\mathrm{diag}(\Sigma_1)$ & $\mathrm{diag}(\Sigma_2)$ & $h_1$ & $h_2$ \\
+\midrule
+S1 & 47 & 182/18 & (8.5; 1.2) & (20; 0.05) & (7; 0.2) & 400.0 & 35.0 \\
+S2 & 48 & 180/20 & (10; 2) & (40; 0.1) & (8; 0.4) & 400.0 & 20.0 \\
+S3 & 49 & 100/100 & (0; 3) & (20; 0.5) & (20; 0.5) & 40.0 & 40.0 \\
+S4 & 50 & 180/20 & (12; 3.5) & (20; 0.5) & (30; 1) & 40.0 & 30.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 2,horizontal sep=1.1cm,vertical sep=1.5cm,x descriptions at=edge bottom},width=.46\textwidth,height=3.65cm,xmin=-24,xmax=25,ymin=-4,ymax=8,grid=major,grid style={gray!15},xlabel={$x_1$},ylabel={$x_2$},tick label style={font=\scriptsize},title style={font=\small},label style={font=\small}]
+\nextgroupplot[title={S1}]
+\addplot+[only marks,mark=*,mark size=.85pt,color=blue!65!black,opacity=.65] coordinates {(2.22137,-0.03092) (2.89655,0.34056) (-1.04717,-0.05235) (7.06245,0.17160) (-2.09955,0.12132) (-2.07247,-0.10414) (1.08209,-0.42782) (-7.71407,-0.12573) (-4.52952,0.07027) (-4.06081,-0.31580) (6.55458,-0.05049) (0.30200,-0.31858) (-2.43455,0.02480) (-5.14740,0.08401) (-2.68614,-0.06522) (-2.69091,0.41418) (-0.06036,-0.23651) (3.67853,-0.27299) (0.93407,-0.43820) (-5.93983,0.04402) (3.30252,0.03832) (-0.51719,-0.06733) (-6.61215,-0.16096) (-2.06004,0.23638) (1.53671,-0.39423) (1.44935,-0.08611) (-3.02729,0.13677) (4.61077,0.20824) (-3.75309,-0.06914) (1.48146,0.21814) (-2.14293,-0.04151) (-4.94768,-0.26748) (3.63373,0.30326) (-0.32204,0.22440) (1.61729,-0.14425) (1.61621,0.34392) (-0.16022,0.34986) (-11.71586,0.18378) (0.38929,-0.06686) (0.41037,-0.44443) (-0.98240,0.07985) (6.60934,-0.11589) (-3.61569,-0.11220) (4.09380,0.07351) (-2.36916,0.11477) (0.43414,0.21660) (-3.13968,-0.07327) (-1.75356,-0.32725) (1.32429,0.05837) (0.02287,-0.05246) (-6.32973,-0.09406) (-1.53267,-0.17939) (-0.72129,0.09035) (8.43528,0.03904) (1.15180,-0.01665) (-8.58101,-0.00593) (0.26936,0.55080) (-0.86026,0.06743) (-0.15524,-0.26132) (5.11086,0.16814) (3.53760,-0.20335) (6.27349,-0.31346) (2.62450,0.48980) (-4.42981,-0.12663) (0.44565,-0.11258) (-6.93478,0.01533) (-4.75077,0.10590) (-4.11179,0.34658) (-3.50282,-0.07202) (3.63816,-0.27523) (1.01723,0.29229) (-7.18888,0.04129) (1.16223,0.17482) (-5.53181,-0.29526) (2.33419,0.06641) (1.12024,0.07747) (-3.04116,0.05193) (1.31066,-0.15973) (8.34400,0.10595) (-5.32767,0.14681) (-4.35891,0.17600) (5.18140,-0.18351) (4.30835,0.09230) (3.67636,0.42414) (-1.09741,-0.16854) (-3.97803,-0.18242) (-0.34481,0.07628) (1.23740,0.18496) (0.05815,0.32502) (-1.18358,0.60825) (2.79807,-0.19167) (-4.78918,0.10788) (-0.99936,0.15966) (2.11638,-0.01629) (-3.78698,-0.33873) (-1.99688,0.19150) (0.95746,-0.27856) (0.77449,0.08616) (-3.95273,0.03437) (0.26032,-0.25558) (1.60007,0.12540) (4.84355,0.23564) (-6.16112,-0.20970) (2.30331,0.11489) (2.30336,0.86150) (2.55310,0.25392) (4.26643,0.14566) (-1.40993,0.16971) (-3.45618,-0.05295) (-2.17061,0.01831) (10.35147,-0.41753) (3.06905,-0.36061) (-2.11054,0.24350) (0.28747,-0.24099) (-3.19894,0.15196) (-3.26630,0.04840) (0.20380,-0.14570) (9.58801,0.14175) (-9.05671,0.04169) (-2.95960,0.19061) (-3.54426,-0.02566) (2.25837,0.19359) (-5.36789,-0.07480) (-2.12402,-0.14609) (7.89535,0.09056) (-5.63884,0.20524) (9.49057,0.23087) (-6.79483,-0.10828) (5.66580,-0.15824) (1.98482,0.17321) (-4.14536,-0.01331) (-14.49539,-0.22906) (-1.12952,-0.27901) (7.30037,-0.31979) (-1.96794,0.02923) (6.44557,-0.32107) (5.20183,0.00229) (-4.38944,0.10333) (0.89022,-0.13421) (0.31216,-0.08616) (0.50767,0.14806) (7.09288,-0.27678) (9.53922,-0.43650) (-0.67880,0.13155) (1.25663,-0.13924) (-0.93075,-0.11024) (-2.63572,0.18998) (1.59662,-0.15494) (4.02313,0.06871) (3.63523,0.14079) (-3.70738,-0.12526) (3.34200,0.13648) (-0.09347,0.02624) (5.71389,-0.13228) (2.44669,-0.04521) (-0.97350,0.24569) (3.69137,0.18191) (5.83828,0.00470) (3.04979,-0.06938) (1.44972,-0.02910) (0.43378,0.13308) (-3.65919,0.46787) (-4.49905,-0.27150) (5.17923,0.17702) (2.79115,0.14050) (-0.05477,-0.20063) (0.33901,-0.15142) (4.36087,-0.03288) (-3.69174,-0.07186) (1.84669,-0.12605) (-3.67708,0.05449) (1.09552,-0.11336) (-2.10655,0.05189) (-6.47603,-0.31472) (-3.21298,-0.04773) (1.39042,0.32990) (3.83557,-0.03576) (-0.08504,-0.22417) (-0.08279,-0.06455) (1.44324,-0.18497) (2.32259,0.34273) (-0.48639,0.08983)};
+\addplot+[only marks,mark=triangle*,mark size=.85pt,color=orange!90!black,opacity=.65] coordinates {(10.32595,1.02057) (9.09289,1.20563) (8.75843,0.85430) (8.56485,1.42271) (12.33937,1.62900) (14.19679,0.85683) (10.80794,1.28199) (14.29367,0.83852) (6.27830,0.93194) (2.88070,0.96488) (6.49152,1.26726) (9.40420,2.03905) (11.01459,0.94200) (6.12302,1.41999) (5.00699,2.01905) (11.62051,0.99018) (3.96747,1.80547) (8.19696,1.75357)};
+\addplot+[only marks,mark=x,mark size=3pt,very thick,black] coordinates {(0,0) (8.5,1.2)};
+\nextgroupplot[title={S2}]
+\addplot+[only marks,mark=*,mark size=.85pt,color=blue!65!black,opacity=.65] coordinates {(3.14150,-0.04372) (4.09634,0.48162) (-1.48092,-0.07404) (9.98782,0.24268) (-2.96922,0.17157) (-2.93091,-0.14728) (1.53030,-0.60503) (-10.90934,-0.17781) (-6.40571,0.09937) (-5.74285,-0.44661) (9.26958,-0.07140) (0.42709,-0.45054) (-3.44298,0.03508) (-7.27952,0.11881) (-3.79877,-0.09224) (-3.80553,0.58574) (-0.08536,-0.33448) (5.20223,-0.38606) (1.32097,-0.61970) (-8.40019,0.06225) (4.67047,0.05419) (-0.73142,-0.09522) (-9.35099,-0.22763) (-2.91334,0.33429) (2.17323,-0.55752) (2.04969,-0.12177) (-4.28123,0.19343) (6.52061,0.29450) (-5.30768,-0.09778) (2.09509,0.30849) (-3.03056,-0.05871) (-6.99708,-0.37827) (5.13886,0.42888) (-0.45543,0.31734) (2.28719,-0.20400) (2.28567,0.48637) (-0.22658,0.49478) (-16.56872,0.25991) (0.55053,-0.09455) (0.58035,-0.62852) (-1.38933,0.11293) (9.34702,-0.16389) (-5.11336,-0.15867) (5.78951,0.10396) (-3.35050,0.16231) (0.61397,0.30631) (-4.44017,-0.10362) (-2.47991,-0.46280) (1.87283,0.08255) (0.03234,-0.07418) (-8.95159,-0.13302) (-2.16752,-0.25370) (-1.02006,0.12777) (11.92929,0.05521) (1.62889,-0.02354) (-12.13537,-0.00838) (0.38093,0.77895) (-1.21660,0.09536) (-0.21954,-0.36957) (7.22785,0.23778) (5.00293,-0.28757) (8.87205,-0.44330) (3.71161,0.69268) (-6.26470,-0.17908) (0.63025,-0.15921) (-9.80726,0.02168) (-6.71860,0.14976) (-5.81495,0.49013) (-4.95373,-0.10184) (5.14513,-0.38923) (1.43858,0.41335) (-10.16662,0.05839) (1.64364,0.24723) (-7.82316,-0.41757) (3.30105,0.09391) (1.58426,0.10956) (-4.30085,0.07345) (1.85355,-0.22590) (11.80019,0.14984) (-7.53446,0.20762) (-6.16443,0.24890) (7.32760,-0.25952) (6.09293,0.13053) (5.19916,0.59982) (-1.55197,-0.23835) (-5.62578,-0.25798) (-0.48763,0.10788) (1.74995,0.26158) (0.08223,0.45965) (-1.67384,0.86019) (3.95707,-0.27106) (-6.77292,0.15257) (-1.41330,0.22579) (2.99302,-0.02303) (-5.35559,-0.47904) (-2.82401,0.27082) (1.35405,-0.39394) (1.09529,0.12185) (-5.59001,0.04861) (0.36814,-0.36144) (2.26285,0.17734) (6.84982,0.33324) (-8.71315,-0.29657) (3.25737,0.16247) (3.25745,1.21834) (3.61063,0.35910) (6.03364,0.20599) (-1.99394,0.24001) (-4.88778,-0.07489) (-3.06971,0.02589) (14.63919,-0.59048) (4.34029,-0.50999) (-2.98476,0.34436) (0.40654,-0.34081) (-4.52398,0.21491) (-4.61924,0.06845) (0.28822,-0.20605) (13.55949,0.20046) (-12.80813,0.05896) (-4.18551,0.26956) (-5.01234,-0.03628) (3.19382,0.27378) (-7.59134,-0.10578) (-3.00382,-0.20660) (11.16571,0.12807) (-7.97453,0.29025) (13.42169,0.32649) (-9.60934,-0.15313) (8.01265,-0.22378) (2.80696,0.24496) (-5.86242,-0.01882) (-20.49957,-0.32394) (-1.59738,-0.39458) (10.32428,-0.45225) (-2.78309,0.04134) (9.11541,-0.45406) (7.35649,0.00324) (-6.20761,0.14613) (1.25896,-0.18981) (0.44147,-0.12185) (0.71795,0.20938) (10.03085,-0.39143) (13.49049,-0.61730) (-0.95997,0.18604) (1.77715,-0.19691) (-1.31628,-0.15590) (-3.72747,0.26867) (2.25796,-0.21912) (5.68957,0.09718) (5.14099,0.19911) (-5.24302,-0.17714) (4.72630,0.19302) (-0.13219,0.03710) (8.08066,-0.18707) (3.46015,-0.06394) (-1.37674,0.34746) (5.22039,0.25725) (8.25657,0.00664) (4.31305,-0.09811) (2.05021,-0.04115) (0.61346,0.18821) (-5.17488,0.66167) (-6.36261,-0.38396) (7.32454,0.25035) (3.94728,0.19870) (-0.07746,-0.28374) (0.47943,-0.21414) (6.16720,-0.04650) (-5.22090,-0.10163) (2.61161,-0.17827) (-5.20018,0.07706) (1.54930,-0.16031) (-2.97911,0.07338) (-9.15849,-0.44508) (-4.54384,-0.06750) (1.96635,0.46655) (5.42432,-0.05058) (-0.12027,-0.31703) (-0.11709,-0.09128) (2.04105,-0.26159)};
+\addplot+[only marks,mark=triangle*,mark size=.85pt,color=orange!90!black,opacity=.65] coordinates {(11.46893,2.96939) (9.69238,2.25406) (11.95202,1.74625) (10.63383,2.00796) (10.27627,1.51111) (10.06933,2.31496) (14.10445,2.60670) (16.09012,1.51469) (12.46730,2.11596) (16.19370,1.48879) (7.62491,1.62091) (3.99272,1.66748) (7.85285,2.09512) (10.96663,3.18659) (12.68820,1.63513) (7.45890,2.31112) (6.26582,3.15832) (13.33596,1.70327) (5.15452,2.85626) (9.67603,2.78286)};
+\addplot+[only marks,mark=x,mark size=3pt,very thick,black] coordinates {(0,0) (10,2)};
+\nextgroupplot[title={S3}]
+\addplot+[only marks,mark=*,mark size=.85pt,color=blue!65!black,opacity=.65] coordinates {(2.22137,-0.09777) (2.89655,1.07694) (-1.04717,-0.16556) (7.06245,0.54266) (-2.09955,0.38365) (-2.07247,-0.32932) (1.08209,-1.35289) (-7.71407,-0.39760) (-4.52952,0.22221) (-4.06081,-0.99865) (6.55458,-0.15965) (0.30200,-1.00745) (-2.43455,0.07843) (-5.14740,0.26566) (-2.68614,-0.20626) (-2.69091,1.30976) (-0.06036,-0.74791) (3.67853,-0.86327) (0.93407,-1.38570) (-5.93983,0.13920) (3.30252,0.12118) (-0.51719,-0.21291) (-6.61215,-0.50901) (-2.06004,0.74750) (1.53671,-1.24666) (1.44935,-0.27229) (-3.02729,0.43252) (4.61077,0.65851) (-3.75309,-0.21865) (1.48146,0.68981) (-2.14293,-0.13128) (-4.94768,-0.84585) (3.63373,0.95901) (-0.32204,0.70960) (1.61729,-0.45617) (1.61621,1.08756) (-0.16022,1.10637) (-11.71586,0.58117) (0.38929,-0.21143) (0.41037,-1.40542) (-0.98240,0.25252) (6.60934,-0.36647) (-3.61569,-0.35480) (4.09380,0.23246) (-2.36916,0.36293) (0.43414,0.68494) (-3.13968,-0.23169) (-1.75356,-1.03486) (1.32429,0.18459) (0.02287,-0.16588) (-6.32973,-0.29744) (-1.53267,-0.56730) (-0.72129,0.28571) (8.43528,0.12345) (1.15180,-0.05264) (-8.58101,-0.01875) (0.26936,1.74178) (-0.86026,0.21323) (-0.15524,-0.82638) (5.11086,0.53170) (3.53760,-0.64303) (6.27349,-0.99126) (2.62450,1.54889) (-4.42981,-0.40043) (0.44565,-0.35601) (-6.93478,0.04848) (-4.75077,0.33488) (-4.11179,1.09597) (-3.50282,-0.22773) (3.63816,-0.87035) (1.01723,0.92429) (-7.18888,0.13056) (1.16223,0.55283) (-5.53181,-0.93370) (2.33419,0.21000) (1.12024,0.24498) (-3.04116,0.16423) (1.31066,-0.50512) (8.34400,0.33505) (-5.32767,0.46425) (-4.35891,0.55655) (5.18140,-0.58031) (4.30835,0.29188) (3.67636,1.34124) (-1.09741,-0.53297) (-3.97803,-0.57686) (-0.34481,0.24123) (1.23740,0.58491) (0.05815,1.02780) (-1.18358,1.92345) (2.79807,-0.60610) (-4.78918,0.34116) (-0.99936,0.50487) (2.11638,-0.05150) (-3.78698,-1.07116) (-1.99688,0.60557) (0.95746,-0.88087) (0.77449,0.27246) (-3.95273,0.10870) (0.26032,-0.80820)};
+\addplot+[only marks,mark=triangle*,mark size=.85pt,color=orange!90!black,opacity=.65] coordinates {(1.60007,3.39653) (4.84355,3.74515) (-6.16112,2.33686) (2.30331,3.36330) (2.30336,5.72429) (2.55310,3.80297) (4.26643,3.46060) (-1.40993,3.53667) (-3.45618,2.83254) (-2.17061,3.05789) (10.35147,1.67964) (3.06905,1.85964) (-2.11054,3.77000) (0.28747,2.23792) (-3.19894,3.48055) (-3.26630,3.15306) (0.20380,2.53925) (9.58801,3.44825) (-9.05671,3.13184) (-2.95960,3.60276) (-3.54426,2.91887) (2.25837,3.61218) (-5.36789,2.76347) (-2.12402,2.53803) (7.89535,3.28637) (-5.63884,3.64903) (9.49057,3.73006) (-6.79483,2.65759) (5.66580,2.49960) (1.98482,3.54775) (-4.14536,2.95791) (-14.49539,2.27565) (-1.12952,2.11768) (7.30037,1.98874) (-1.96794,3.09245) (6.44557,1.98469) (5.20183,3.00724) (-4.38944,3.32676) (0.89022,2.57558) (0.31216,2.72754) (0.50767,3.46820) (7.09288,2.12473) (9.53922,1.61967) (-0.67880,3.41600) (1.25663,2.55968) (-0.93075,2.65140) (-2.63572,3.60076) (1.59662,2.51004) (4.02313,3.21729) (3.63523,3.44521) (-3.70738,2.60389) (3.34200,3.43160) (-0.09347,3.08296) (5.71389,2.58170) (2.44669,2.85703) (-0.97350,3.77695) (3.69137,3.57524) (5.83828,3.01485) (3.04979,2.78061) (1.44972,2.90797) (0.43378,3.42084) (-3.65919,4.47954) (-4.49905,2.14144) (5.17923,3.55979) (2.79115,3.44431) (-0.05477,2.36555) (0.33901,2.52117) (4.36087,2.89601) (-3.69174,2.77275) (1.84669,2.60139) (-3.67708,3.17231) (1.09552,2.64154) (-2.10655,3.16408) (-6.47603,2.00477) (-3.21298,2.84907) (1.39042,4.04323) (3.83557,2.88691) (-0.08504,2.29110) (-0.08279,2.79589) (1.44324,2.41506) (2.32259,4.08381) (-0.48639,3.28405) (3.08642,2.71629) (1.00217,3.00890) (0.43682,2.45340) (0.10961,3.35214) (6.48971,3.67831) (9.62932,2.45740) (3.90114,3.12964) (9.79310,2.42845) (-3.75535,2.57617) (-9.49835,2.62824) (-3.39494,3.10634) (1.52838,4.32665) (4.25042,2.59207) (-4.01783,3.34784) (-5.90426,4.29504) (5.27462,2.66824) (-7.66137,3.95733) (-0.51224,3.87527)};
+\addplot+[only marks,mark=x,mark size=3pt,very thick,black] coordinates {(0,0) (0,3)};
+\nextgroupplot[title={S4}]
+\addplot+[only marks,mark=*,mark size=.85pt,color=blue!65!black,opacity=.65] coordinates {(2.22137,-0.09777) (2.89655,1.07694) (-1.04717,-0.16556) (7.06245,0.54266) (-2.09955,0.38365) (-2.07247,-0.32932) (1.08209,-1.35289) (-7.71407,-0.39760) (-4.52952,0.22221) (-4.06081,-0.99865) (6.55458,-0.15965) (0.30200,-1.00745) (-2.43455,0.07843) (-5.14740,0.26566) (-2.68614,-0.20626) (-2.69091,1.30976) (-0.06036,-0.74791) (3.67853,-0.86327) (0.93407,-1.38570) (-5.93983,0.13920) (3.30252,0.12118) (-0.51719,-0.21291) (-6.61215,-0.50901) (-2.06004,0.74750) (1.53671,-1.24666) (1.44935,-0.27229) (-3.02729,0.43252) (4.61077,0.65851) (-3.75309,-0.21865) (1.48146,0.68981) (-2.14293,-0.13128) (-4.94768,-0.84585) (3.63373,0.95901) (-0.32204,0.70960) (1.61729,-0.45617) (1.61621,1.08756) (-0.16022,1.10637) (-11.71586,0.58117) (0.38929,-0.21143) (0.41037,-1.40542) (-0.98240,0.25252) (6.60934,-0.36647) (-3.61569,-0.35480) (4.09380,0.23246) (-2.36916,0.36293) (0.43414,0.68494) (-3.13968,-0.23169) (-1.75356,-1.03486) (1.32429,0.18459) (0.02287,-0.16588) (-6.32973,-0.29744) (-1.53267,-0.56730) (-0.72129,0.28571) (8.43528,0.12345) (1.15180,-0.05264) (-8.58101,-0.01875) (0.26936,1.74178) (-0.86026,0.21323) (-0.15524,-0.82638) (5.11086,0.53170) (3.53760,-0.64303) (6.27349,-0.99126) (2.62450,1.54889) (-4.42981,-0.40043) (0.44565,-0.35601) (-6.93478,0.04848) (-4.75077,0.33488) (-4.11179,1.09597) (-3.50282,-0.22773) (3.63816,-0.87035) (1.01723,0.92429) (-7.18888,0.13056) (1.16223,0.55283) (-5.53181,-0.93370) (2.33419,0.21000) (1.12024,0.24498) (-3.04116,0.16423) (1.31066,-0.50512) (8.34400,0.33505) (-5.32767,0.46425) (-4.35891,0.55655) (5.18140,-0.58031) (4.30835,0.29188) (3.67636,1.34124) (-1.09741,-0.53297) (-3.97803,-0.57686) (-0.34481,0.24123) (1.23740,0.58491) (0.05815,1.02780) (-1.18358,1.92345) (2.79807,-0.60610) (-4.78918,0.34116) (-0.99936,0.50487) (2.11638,-0.05150) (-3.78698,-1.07116) (-1.99688,0.60557) (0.95746,-0.88087) (0.77449,0.27246) (-3.95273,0.10870) (0.26032,-0.80820) (1.60007,0.39653) (4.84355,0.74515) (-6.16112,-0.66314) (2.30331,0.36330) (2.30336,2.72429) (2.55310,0.80297) (4.26643,0.46060) (-1.40993,0.53667) (-3.45618,-0.16746) (-2.17061,0.05789) (10.35147,-1.32036) (3.06905,-1.14036) (-2.11054,0.77000) (0.28747,-0.76208) (-3.19894,0.48055) (-3.26630,0.15306) (0.20380,-0.46075) (9.58801,0.44825) (-9.05671,0.13184) (-2.95960,0.60276) (-3.54426,-0.08113) (2.25837,0.61218) (-5.36789,-0.23653) (-2.12402,-0.46197) (7.89535,0.28637) (-5.63884,0.64903) (9.49057,0.73006) (-6.79483,-0.34241) (5.66580,-0.50040) (1.98482,0.54775) (-4.14536,-0.04209) (-14.49539,-0.72435) (-1.12952,-0.88232) (7.30037,-1.01126) (-1.96794,0.09245) (6.44557,-1.01531) (5.20183,0.00724) (-4.38944,0.32676) (0.89022,-0.42442) (0.31216,-0.27246) (0.50767,0.46820) (7.09288,-0.87527) (9.53922,-1.38033) (-0.67880,0.41600) (1.25663,-0.44032) (-0.93075,-0.34860) (-2.63572,0.60076) (1.59662,-0.48996) (4.02313,0.21729) (3.63523,0.44521) (-3.70738,-0.39611) (3.34200,0.43160) (-0.09347,0.08296) (5.71389,-0.41830) (2.44669,-0.14297) (-0.97350,0.77695) (3.69137,0.57524) (5.83828,0.01485) (3.04979,-0.21939) (1.44972,-0.09203) (0.43378,0.42084) (-3.65919,1.47954) (-4.49905,-0.85856) (5.17923,0.55979) (2.79115,0.44431) (-0.05477,-0.63445) (0.33901,-0.47883) (4.36087,-0.10399) (-3.69174,-0.22725) (1.84669,-0.39861) (-3.67708,0.17231) (1.09552,-0.35846) (-2.10655,0.16408) (-6.47603,-0.99523) (-3.21298,-0.15093) (1.39042,1.04323) (3.83557,-0.11309) (-0.08504,-0.70890) (-0.08279,-0.20411) (1.44324,-0.58494)};
+\addplot+[only marks,mark=triangle*,mark size=.85pt,color=orange!90!black,opacity=.65] coordinates {(14.84458,5.03274) (11.40430,3.90171) (15.78007,3.09878) (13.22741,3.51259) (12.53499,2.72699) (12.13425,3.99800) (19.94824,4.45927) (23.79347,2.73265) (16.77790,3.68334) (23.99404,2.69170) (7.40065,2.90061) (0.36694,2.97424) (7.84206,3.65039) (13.87187,5.37617) (17.20569,2.92310) (7.07918,3.99192) (4.76878,5.33146) (18.46006,3.03082) (2.61678,4.85387) (11.37264,4.73782)};
+\addplot+[only marks,mark=x,mark size=3pt,very thick,black] coordinates {(0,0) (12,3.5)};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Primeira réplica de cada cenário (semente 42), sem seleção por desempenho. Círculos azuis e triângulos laranja representam os grupos verdadeiros; cruzes indicam centros populacionais. Os limites e as escalas de cada eixo são iguais entre painéis.}
+\label{fig:synthetic}
+\end{figure}
+
+\clearpage
+\subsection{Qualidade de agrupamento, protótipos e sensibilidade a $\lambda$}
+As Tabelas~\ref{tab:s-ARI}--\ref{tab:s-EV} apresentam todos os métodos e todos os valores da grade. A linha RMFCM ($\lambda=0.001$) é o método RMFCM; a última linha é o Auto-RMFCM, e o valor entre parênteses na tabela de ARI é a média de $\lambda$ automático entre as réplicas. Negrito compara somente os sete concorrentes, o RMFCM e o Auto-RMFCM, sem constituir um teste de significância.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Adjusted Rand Index (ARI) nas 100 réplicas (média $\pm$ margem do IC 95\%).}
+\label{tab:s-ARI}
+\begin{tabular}{lrrrr}
+\toprule
+Método & S1 & S2 & S3 & S4 \\
+\midrule
+FCM-D & 0.4296$\pm$0.0348 & 0.5209$\pm$0.0340 & 0.9350$\pm$0.0079 & 0.8856$\pm$0.0306 \\
+FCM-S & 0.2994$\pm$0.0728 & 0.4351$\pm$0.0857 & \textbf{0.9365$\pm$0.0073} & \textbf{0.9196$\pm$0.0296} \\
+GK & 0.2308$\pm$0.0266 & 0.4045$\pm$0.0357 & 0.9316$\pm$0.0074 & 0.2800$\pm$0.0621 \\
+FCM & 0.0659$\pm$0.0076 & 0.0540$\pm$0.0074 & 0.0006$\pm$0.0014 & 0.1719$\pm$0.0170 \\
+MFCM & 0.2635$\pm$0.0649 & 0.3820$\pm$0.0773 & 0.5988$\pm$0.0094 & 0.3769$\pm$0.0466 \\
+FCM-MFCM & 0.0659$\pm$0.0076 & 0.0540$\pm$0.0074 & 0.0006$\pm$0.0014 & 0.1719$\pm$0.0170 \\
+FCM-WD & 0.4975$\pm$0.0347 & 0.4678$\pm$0.0284 & 0.9329$\pm$0.0079 & 0.8993$\pm$0.0199 \\
+RMFCM ($\lambda=0.0001$) & 0.4627$\pm$0.0713 & 0.5230$\pm$0.0795 & 0.6006$\pm$0.0112 & 0.4224$\pm$0.0472 \\
+RMFCM ($\lambda=0.0003$) & 0.6833$\pm$0.0524 & 0.7098$\pm$0.0634 & 0.5994$\pm$0.0111 & 0.5072$\pm$0.0361 \\
+RMFCM ($\lambda=0.0006$) & 0.7699$\pm$0.0329 & 0.8073$\pm$0.0332 & 0.5994$\pm$0.0117 & 0.5361$\pm$0.0307 \\
+RMFCM ($\lambda=0.001$) & \textbf{0.7788$\pm$0.0277} & 0.8106$\pm$0.0224 & 0.6018$\pm$0.0114 & 0.5695$\pm$0.0222 \\
+RMFCM ($\lambda=0.0015$) & 0.7633$\pm$0.0302 & 0.7986$\pm$0.0213 & 0.5964$\pm$0.0119 & 0.5956$\pm$0.0221 \\
+RMFCM ($\lambda=0.002$) & 0.7324$\pm$0.0304 & 0.7796$\pm$0.0251 & 0.5943$\pm$0.0118 & 0.6027$\pm$0.0232 \\
+RMFCM ($\lambda=0.003$) & 0.6386$\pm$0.0427 & 0.7129$\pm$0.0385 & 0.5961$\pm$0.0127 & 0.6131$\pm$0.0236 \\
+RMFCM ($\lambda=0.01$) & 0.1866$\pm$0.0233 & 0.1783$\pm$0.0244 & 0.5807$\pm$0.0169 & 0.7068$\pm$0.0264 \\
+RMFCM ($\lambda=0.03$) & 0.1047$\pm$0.0095 & 0.1087$\pm$0.0095 & 0.4643$\pm$0.0235 & 0.6694$\pm$0.0296 \\
+RMFCM ($\lambda=0.05$) & 0.0895$\pm$0.0089 & 0.0885$\pm$0.0081 & 0.2915$\pm$0.0216 & 0.5715$\pm$0.0382 \\
+RMFCM ($\lambda=0.1$) & 0.0770$\pm$0.0080 & 0.0728$\pm$0.0077 & 0.0848$\pm$0.0066 & 0.3657$\pm$0.0406 \\
+RMFCM ($\lambda=0.3$) & 0.0700$\pm$0.0077 & 0.0610$\pm$0.0076 & 0.0177$\pm$0.0043 & 0.2173$\pm$0.0246 \\
+Auto-RMFCM & \shortstack[r]{0.7747$\pm$0.0284\\(0.001064)} & \shortstack[r]{\textbf{0.8127$\pm$0.0188}\\(0.001308)} & \shortstack[r]{0.3279$\pm$0.0202\\(0.045979)} & \shortstack[r]{0.7054$\pm$0.0261\\(0.008858)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Rand difuso (FR) nas 100 réplicas (média $\pm$ margem do IC 95\%).}
+\label{tab:s-FR}
+\begin{tabular}{lrrrr}
+\toprule
+Método & S1 & S2 & S3 & S4 \\
+\midrule
+FCM-D & 0.8246$\pm$0.0105 & 0.8559$\pm$0.0080 & 0.8143$\pm$0.0037 & 0.9168$\pm$0.0074 \\
+FCM-S & 0.7434$\pm$0.0228 & 0.7748$\pm$0.0286 & 0.8141$\pm$0.0037 & 0.9266$\pm$0.0080 \\
+GK & 0.7625$\pm$0.0091 & 0.8230$\pm$0.0087 & 0.8107$\pm$0.0034 & 0.7367$\pm$0.0200 \\
+FCM & 0.6475$\pm$0.0034 & 0.6393$\pm$0.0030 & 0.4995$\pm$0.0005 & 0.6863$\pm$0.0076 \\
+MFCM & 0.7203$\pm$0.0251 & 0.7597$\pm$0.0295 & 0.7358$\pm$0.0041 & 0.7718$\pm$0.0196 \\
+FCM-MFCM & 0.6475$\pm$0.0034 & 0.6393$\pm$0.0030 & 0.4995$\pm$0.0005 & 0.6863$\pm$0.0076 \\
+FCM-WD & 0.8021$\pm$0.0167 & 0.7805$\pm$0.0140 & \textbf{0.9664$\pm$0.0039} & \textbf{0.9672$\pm$0.0073} \\
+RMFCM ($\lambda=0.0001$) & 0.8111$\pm$0.0237 & 0.8231$\pm$0.0270 & 0.7369$\pm$0.0044 & 0.7900$\pm$0.0189 \\
+RMFCM ($\lambda=0.0003$) & 0.8875$\pm$0.0148 & 0.8911$\pm$0.0189 & 0.7356$\pm$0.0044 & 0.8261$\pm$0.0133 \\
+RMFCM ($\lambda=0.0006$) & 0.9116$\pm$0.0085 & 0.9206$\pm$0.0089 & 0.7332$\pm$0.0044 & 0.8396$\pm$0.0103 \\
+RMFCM ($\lambda=0.001$) & \textbf{0.9131$\pm$0.0071} & \textbf{0.9214$\pm$0.0061} & 0.7318$\pm$0.0040 & 0.8514$\pm$0.0069 \\
+RMFCM ($\lambda=0.0015$) & 0.9069$\pm$0.0078 & 0.9173$\pm$0.0059 & 0.7277$\pm$0.0042 & 0.8593$\pm$0.0065 \\
+RMFCM ($\lambda=0.002$) & 0.8981$\pm$0.0083 & 0.9106$\pm$0.0071 & 0.7251$\pm$0.0040 & 0.8620$\pm$0.0068 \\
+RMFCM ($\lambda=0.003$) & 0.8694$\pm$0.0119 & 0.8895$\pm$0.0113 & 0.7225$\pm$0.0044 & 0.8655$\pm$0.0068 \\
+RMFCM ($\lambda=0.01$) & 0.7178$\pm$0.0086 & 0.7040$\pm$0.0091 & 0.6991$\pm$0.0050 & 0.8886$\pm$0.0065 \\
+RMFCM ($\lambda=0.03$) & 0.6724$\pm$0.0046 & 0.6657$\pm$0.0042 & 0.6401$\pm$0.0051 & 0.8738$\pm$0.0075 \\
+RMFCM ($\lambda=0.05$) & 0.6620$\pm$0.0041 & 0.6549$\pm$0.0036 & 0.5991$\pm$0.0038 & 0.8435$\pm$0.0110 \\
+RMFCM ($\lambda=0.1$) & 0.6539$\pm$0.0036 & 0.6470$\pm$0.0033 & 0.5549$\pm$0.0027 & 0.7706$\pm$0.0131 \\
+RMFCM ($\lambda=0.3$) & 0.6495$\pm$0.0035 & 0.6415$\pm$0.0031 & 0.5073$\pm$0.0017 & 0.7119$\pm$0.0098 \\
+Auto-RMFCM & 0.9120$\pm$0.0072 & 0.9213$\pm$0.0050 & 0.6059$\pm$0.0037 & 0.8886$\pm$0.0066 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Informação mútua normalizada (NMI) nas 100 réplicas (média $\pm$ margem do IC 95\%).}
+\label{tab:s-NMI}
+\begin{tabular}{lrrrr}
+\toprule
+Método & S1 & S2 & S3 & S4 \\
+\midrule
+FCM-D & 0.3846$\pm$0.0280 & 0.4576$\pm$0.0289 & 0.8880$\pm$0.0117 & 0.8272$\pm$0.0342 \\
+FCM-S & 0.3440$\pm$0.0629 & 0.4731$\pm$0.0743 & \textbf{0.8890$\pm$0.0111} & \textbf{0.8738$\pm$0.0317} \\
+GK & 0.2476$\pm$0.0190 & 0.3735$\pm$0.0275 & 0.8827$\pm$0.0108 & 0.2799$\pm$0.0533 \\
+FCM & 0.1510$\pm$0.0046 & 0.1538$\pm$0.0045 & 0.0040$\pm$0.0011 & 0.1931$\pm$0.0112 \\
+MFCM & 0.2134$\pm$0.0526 & 0.3157$\pm$0.0663 & 0.4961$\pm$0.0092 & 0.2911$\pm$0.0366 \\
+FCM-MFCM & 0.1510$\pm$0.0046 & 0.1538$\pm$0.0045 & 0.0040$\pm$0.0011 & 0.1931$\pm$0.0112 \\
+FCM-WD & 0.4303$\pm$0.0295 & 0.4139$\pm$0.0241 & 0.8850$\pm$0.0115 & 0.8254$\pm$0.0262 \\
+RMFCM ($\lambda=0.0001$) & 0.3874$\pm$0.0604 & 0.4517$\pm$0.0703 & 0.4981$\pm$0.0109 & 0.3343$\pm$0.0374 \\
+RMFCM ($\lambda=0.0003$) & 0.5719$\pm$0.0468 & 0.6180$\pm$0.0576 & 0.4968$\pm$0.0107 & 0.4009$\pm$0.0294 \\
+RMFCM ($\lambda=0.0006$) & 0.6515$\pm$0.0330 & 0.6990$\pm$0.0325 & 0.4968$\pm$0.0113 & 0.4248$\pm$0.0257 \\
+RMFCM ($\lambda=0.001$) & \textbf{0.6579$\pm$0.0289} & 0.6955$\pm$0.0238 & 0.4992$\pm$0.0111 & 0.4532$\pm$0.0204 \\
+RMFCM ($\lambda=0.0015$) & 0.6472$\pm$0.0294 & 0.6813$\pm$0.0216 & 0.4941$\pm$0.0116 & 0.4784$\pm$0.0213 \\
+RMFCM ($\lambda=0.002$) & 0.6156$\pm$0.0276 & 0.6632$\pm$0.0236 & 0.4923$\pm$0.0114 & 0.4855$\pm$0.0225 \\
+RMFCM ($\lambda=0.003$) & 0.5429$\pm$0.0342 & 0.6127$\pm$0.0312 & 0.4940$\pm$0.0123 & 0.4942$\pm$0.0227 \\
+RMFCM ($\lambda=0.01$) & 0.2215$\pm$0.0151 & 0.2252$\pm$0.0163 & 0.4807$\pm$0.0162 & 0.5895$\pm$0.0282 \\
+RMFCM ($\lambda=0.03$) & 0.1721$\pm$0.0057 & 0.1834$\pm$0.0055 & 0.3756$\pm$0.0216 & 0.5592$\pm$0.0281 \\
+RMFCM ($\lambda=0.05$) & 0.1644$\pm$0.0052 & 0.1726$\pm$0.0048 & 0.2286$\pm$0.0184 & 0.4755$\pm$0.0324 \\
+RMFCM ($\lambda=0.1$) & 0.1575$\pm$0.0048 & 0.1644$\pm$0.0046 & 0.0662$\pm$0.0049 & 0.3220$\pm$0.0302 \\
+RMFCM ($\lambda=0.3$) & 0.1533$\pm$0.0047 & 0.1580$\pm$0.0046 & 0.0166$\pm$0.0032 & 0.2215$\pm$0.0164 \\
+Auto-RMFCM & 0.6553$\pm$0.0296 & \textbf{0.6967$\pm$0.0208} & 0.2581$\pm$0.0174 & 0.5880$\pm$0.0283 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Erro de recuperação dos protótipos $E_V$ nas 100 réplicas (média $\pm$ margem do IC 95\%).}
+\label{tab:s-EV}
+\begin{tabular}{lrrrr}
+\toprule
+Método & S1 & S2 & S3 & S4 \\
+\midrule
+FCM-D & 3.1287$\pm$0.2287 & 3.1622$\pm$0.1999 & 0.8171$\pm$0.0781 & 2.2039$\pm$0.3005 \\
+FCM-S & 4.7680$\pm$0.4579 & 4.6468$\pm$0.6225 & 0.8171$\pm$0.0781 & 1.9277$\pm$0.2953 \\
+GK & 4.7528$\pm$0.2544 & 4.1812$\pm$0.2497 & \textbf{0.7930$\pm$0.0937} & 8.2955$\pm$0.7075 \\
+FCM & 6.4472$\pm$0.1895 & 8.0019$\pm$0.2430 & 7.8128$\pm$0.0716 & 7.9652$\pm$0.2777 \\
+MFCM & 6.0482$\pm$0.5427 & 6.0028$\pm$0.7439 & 1.3910$\pm$0.1024 & 7.7758$\pm$0.5393 \\
+FCM-MFCM & 6.4475$\pm$0.1895 & 8.0019$\pm$0.2431 & 7.8128$\pm$0.0716 & 7.9658$\pm$0.2777 \\
+FCM-WD & 2.0873$\pm$0.2004 & 2.9058$\pm$0.1703 & 0.7961$\pm$0.0804 & \textbf{1.6620$\pm$0.1871} \\
+RMFCM ($\lambda=0.0001$) & 4.2128$\pm$0.5792 & 4.4219$\pm$0.7403 & 1.7337$\pm$0.0879 & 6.6691$\pm$0.5780 \\
+RMFCM ($\lambda=0.0003$) & 2.3409$\pm$0.4168 & 2.5949$\pm$0.5694 & 1.7432$\pm$0.0903 & 5.5478$\pm$0.4661 \\
+RMFCM ($\lambda=0.0006$) & 1.6664$\pm$0.2502 & 1.6665$\pm$0.3064 & 1.7614$\pm$0.0901 & 5.1270$\pm$0.4212 \\
+RMFCM ($\lambda=0.001$) & \textbf{1.5325$\pm$0.2184} & 1.5113$\pm$0.1975 & 1.7499$\pm$0.0949 & 4.6835$\pm$0.3456 \\
+RMFCM ($\lambda=0.0015$) & 1.5898$\pm$0.2227 & 1.5233$\pm$0.1761 & 1.7762$\pm$0.0946 & 4.3676$\pm$0.3407 \\
+RMFCM ($\lambda=0.002$) & 1.7113$\pm$0.2233 & 1.6296$\pm$0.1900 & 1.8040$\pm$0.0973 & 4.2821$\pm$0.3497 \\
+RMFCM ($\lambda=0.003$) & 2.2300$\pm$0.2893 & 2.0380$\pm$0.2571 & 1.8318$\pm$0.1028 & 4.1300$\pm$0.3535 \\
+RMFCM ($\lambda=0.01$) & 4.9974$\pm$0.2606 & 5.9940$\pm$0.2944 & 2.1835$\pm$0.1319 & 3.0277$\pm$0.3007 \\
+RMFCM ($\lambda=0.03$) & 5.8684$\pm$0.2074 & 6.9169$\pm$0.2415 & 3.4999$\pm$0.1719 & 3.1771$\pm$0.3276 \\
+RMFCM ($\lambda=0.05$) & 6.0936$\pm$0.1987 & 7.2880$\pm$0.2370 & 4.7217$\pm$0.1400 & 3.9793$\pm$0.4078 \\
+RMFCM ($\lambda=0.1$) & 6.2831$\pm$0.1915 & 7.5973$\pm$0.2394 & 6.0316$\pm$0.1018 & 5.9175$\pm$0.4280 \\
+RMFCM ($\lambda=0.3$) & 6.3925$\pm$0.1898 & 7.8631$\pm$0.2419 & 7.3993$\pm$0.0858 & 7.3880$\pm$0.3329 \\
+Auto-RMFCM & 1.5658$\pm$0.2204 & \textbf{1.4617$\pm$0.1733} & 4.5092$\pm$0.1199 & 3.0623$\pm$0.2912 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.94\textwidth,height=6.5cm,xmode=log,log basis x=10,xlabel={$\lambda$},ylabel={ARI},ymin=-0.05,ymax=1,grid=major,grid style={gray!15},legend columns=2,legend style={at={(.5,-.22)},anchor=north,font=\small},tick label style={font=\small}]
+\addplot+[color=blue!75!black,mark=*,mark size=1.6pt,thick,error bars/.cd,y dir=both,y explicit] coordinates {(0.0001,0.462696) +- (0,0.071330) (0.0003,0.683317) +- (0,0.052437) (0.0006,0.769873) +- (0,0.032907) (0.001,0.778818) +- (0,0.027715) (0.0015,0.763326) +- (0,0.030238) (0.002,0.732360) +- (0,0.030439) (0.003,0.638592) +- (0,0.042731) (0.01,0.186554) +- (0,0.023296) (0.03,0.104727) +- (0,0.009497) (0.05,0.089524) +- (0,0.008852) (0.1,0.077024) +- (0,0.008012) (0.3,0.070046) +- (0,0.007701)};
+\addlegendentry{S1 (fixo)}
+\addplot+[color=blue!75!black,only marks,mark=star,mark size=4pt,error bars/.cd,y dir=both,y explicit] coordinates {(0.0010638186,0.774707) +- (0,0.028435)};
+\addlegendentry{S1 (auto)}
+\addplot+[color=teal!80!black,mark=*,mark size=1.6pt,thick,error bars/.cd,y dir=both,y explicit] coordinates {(0.0001,0.523049) +- (0,0.079508) (0.0003,0.709824) +- (0,0.063357) (0.0006,0.807336) +- (0,0.033231) (0.001,0.810568) +- (0,0.022379) (0.0015,0.798573) +- (0,0.021338) (0.002,0.779629) +- (0,0.025102) (0.003,0.712895) +- (0,0.038459) (0.01,0.178340) +- (0,0.024376) (0.03,0.108673) +- (0,0.009506) (0.05,0.088506) +- (0,0.008141) (0.1,0.072824) +- (0,0.007742) (0.3,0.061015) +- (0,0.007614)};
+\addlegendentry{S2 (fixo)}
+\addplot+[color=teal!80!black,only marks,mark=star,mark size=4pt,error bars/.cd,y dir=both,y explicit] coordinates {(0.0013082953,0.812721) +- (0,0.018796)};
+\addlegendentry{S2 (auto)}
+\addplot+[color=orange!90!black,mark=*,mark size=1.6pt,thick,error bars/.cd,y dir=both,y explicit] coordinates {(0.0001,0.600555) +- (0,0.011242) (0.0003,0.599424) +- (0,0.011055) (0.0006,0.599405) +- (0,0.011673) (0.001,0.601841) +- (0,0.011408) (0.0015,0.596375) +- (0,0.011937) (0.002,0.594325) +- (0,0.011779) (0.003,0.596109) +- (0,0.012660) (0.01,0.580736) +- (0,0.016898) (0.03,0.464262) +- (0,0.023521) (0.05,0.291538) +- (0,0.021613) (0.1,0.084824) +- (0,0.006551) (0.3,0.017667) +- (0,0.004312)};
+\addlegendentry{S3 (fixo)}
+\addplot+[color=orange!90!black,only marks,mark=star,mark size=4pt,error bars/.cd,y dir=both,y explicit] coordinates {(0.0459792516,0.327858) +- (0,0.020239)};
+\addlegendentry{S3 (auto)}
+\addplot+[color=violet!80!black,mark=*,mark size=1.6pt,thick,error bars/.cd,y dir=both,y explicit] coordinates {(0.0001,0.422353) +- (0,0.047158) (0.0003,0.507237) +- (0,0.036136) (0.0006,0.536131) +- (0,0.030684) (0.001,0.569545) +- (0,0.022229) (0.0015,0.595638) +- (0,0.022069) (0.002,0.602657) +- (0,0.023171) (0.003,0.613144) +- (0,0.023586) (0.01,0.706754) +- (0,0.026407) (0.03,0.669398) +- (0,0.029585) (0.05,0.571457) +- (0,0.038226) (0.1,0.365707) +- (0,0.040582) (0.3,0.217274) +- (0,0.024616)};
+\addlegendentry{S4 (fixo)}
+\addplot+[color=violet!80!black,only marks,mark=star,mark size=4pt,error bars/.cd,y dir=both,y explicit] coordinates {(0.0088580095,0.705407) +- (0,0.026104)};
+\addlegendentry{S4 (auto)}
+\end{axis}
+\end{tikzpicture}
+\caption{Sensibilidade ao fator de regularização. As estrelas mostram a média de $\lambda$ automático e a média de ARI; as barras verticais são IC de 95\% entre as réplicas. A estrela não representa uma execução com $\lambda$ fixo igual à média.}
+\label{fig:sensitivity}
+\end{figure}
+
+\subsection{Comparação pareada e custo computacional}
+A Tabela~\ref{tab:paired} compara o Auto-RMFCM com o concorrente de maior ARI médio (identificado a posteriori, apenas para descrição) e com o RMFCM. A Tabela~\ref{tab:s-tests} apresenta os testes de cada método proposto contra cada concorrente e do Auto-RMFCM contra o RMFCM. O teste avalia diferenças entre distribuições, não prova equivalência.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Regularização automática e diferenças de ARI (IC 95\%). $\Delta_b$: Auto menos melhor concorrente (amostras independentes, pois o GK consome o gerador aleatório que produz as amostras); $\Delta_f$: Auto menos RMFCM com $\lambda=10^{-3}$, pareada pela réplica.}
+\label{tab:paired}
+\begin{tabular}{lrrrrr}
+\toprule
+Cenário & Concorrente & $\lambda_f$ & $\bar\lambda$ (Auto) & $\Delta_b$ & $\Delta_f$ \\
+\midrule
+S1 & FCM-WD & 0.001 & 0.001064$\pm$0.000034 & 0.2772$\pm$0.0444 & -0.0041$\pm$0.0068 \\
+S2 & FCM-D & 0.001 & 0.001308$\pm$0.000041 & 0.2919$\pm$0.0384 & 0.0022$\pm$0.0131 \\
+S3 & FCM-S & 0.001 & 0.045979$\pm$0.001266 & -0.6086$\pm$0.0212 & -0.2740$\pm$0.0207 \\
+S4 & FCM-S & 0.001 & 0.008858$\pm$0.000287 & -0.2142$\pm$0.0390 & 0.1359$\pm$0.0327 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lllrrr}
+\caption{Testes de Wilcoxon sobre as réplicas de ARI, com Holm nas 60 comparações: rank-sum para RMFCM ($\lambda=10^{-3}$) e Auto-RMFCM versus cada concorrente (como em \texttt{analysis\_synthetic.py}) e signed-rank para Auto-RMFCM versus RMFCM.}\label{tab:s-tests}\\
+\toprule
+Cenário & Proposto & Concorrente & $\Delta$ média & $p$ & $p_{Holm}$ \\
+\midrule
+\endfirsthead
+\toprule
+Cenário & Proposto & Concorrente & $\Delta$ média & $p$ & $p_{Holm}$ \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+S1 & RM & FCM-D & +0.3493 & $1.984\times10^{-24}$ & $5.159\times10^{-23}$ \\
+S1 & RM & FCM-S & +0.4794 & $1.261\times10^{-11}$ & $1.009\times10^{-10}$ \\
+S1 & RM & GK & +0.5481 & $7.247\times10^{-32}$ & $2.536\times10^{-30}$ \\
+S1 & RM & FCM & +0.7129 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S1 & RM & MFCM & +0.5154 & $5.600\times10^{-21}$ & $1.120\times10^{-19}$ \\
+S1 & RM & FCM-MFCM & +0.7129 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S1 & RM & FCM-WD & +0.2813 & $3.989\times10^{-20}$ & $6.781\times10^{-19}$ \\
+S1 & Auto & FCM-D & +0.3452 & $3.197\times10^{-24}$ & $7.672\times10^{-23}$ \\
+S1 & Auto & FCM-S & +0.4753 & $9.696\times10^{-12}$ & $8.726\times10^{-11}$ \\
+S1 & Auto & GK & +0.5439 & $7.568\times10^{-32}$ & $2.573\times10^{-30}$ \\
+S1 & Auto & FCM & +0.7088 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S1 & Auto & MFCM & +0.5113 & $1.546\times10^{-20}$ & $2.938\times10^{-19}$ \\
+S1 & Auto & FCM-MFCM & +0.7088 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S1 & Auto & FCM-WD & +0.2772 & $1.102\times10^{-19}$ & $1.763\times10^{-18}$ \\
+S1 & Auto & RMFCM & -0.0041 & 0.3327 & 0.6654 \\
+S2 & RM & FCM-D & +0.2897 & $1.296\times10^{-22}$ & $2.722\times10^{-21}$ \\
+S2 & RM & FCM-S & +0.3754 & 0.0034 & 0.0170 \\
+S2 & RM & GK & +0.4061 & $3.360\times10^{-27}$ & $9.407\times10^{-26}$ \\
+S2 & RM & FCM & +0.7566 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S2 & RM & MFCM & +0.4285 & $1.073\times10^{-13}$ & $1.288\times10^{-12}$ \\
+S2 & RM & FCM-MFCM & +0.7565 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S2 & RM & FCM-WD & +0.3428 & $7.498\times10^{-28}$ & $2.174\times10^{-26}$ \\
+S2 & Auto & FCM-D & +0.2919 & $2.866\times10^{-23}$ & $6.592\times10^{-22}$ \\
+S2 & Auto & FCM-S & +0.3776 & 0.0042 & 0.0170 \\
+S2 & Auto & GK & +0.4083 & $4.310\times10^{-28}$ & $1.293\times10^{-26}$ \\
+S2 & Auto & FCM & +0.7587 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S2 & Auto & MFCM & +0.4307 & $1.468\times10^{-13}$ & $1.615\times10^{-12}$ \\
+S2 & Auto & FCM-MFCM & +0.7587 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S2 & Auto & FCM-WD & +0.3449 & $6.935\times10^{-29}$ & $2.219\times10^{-27}$ \\
+S2 & Auto & RMFCM & +0.0022 & 0.0239 & 0.0717 \\
+S3 & RM & FCM-D & -0.3332 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & RM & FCM-S & -0.3346 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & RM & GK & -0.3298 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & RM & FCM & +0.6013 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & RM & MFCM & +0.0031 & 0.6725 & 0.6725 \\
+S3 & RM & FCM-MFCM & +0.6013 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & RM & FCM-WD & -0.3310 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & Auto & FCM-D & -0.6071 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & Auto & FCM-S & -0.6086 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & Auto & GK & -0.6038 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & Auto & FCM & +0.3273 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & Auto & MFCM & -0.2709 & $3.411\times10^{-32}$ & $1.228\times10^{-30}$ \\
+S3 & Auto & FCM-MFCM & +0.3273 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & Auto & FCM-WD & -0.6050 & $2.524\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S3 & Auto & RMFCM & -0.2740 & $4.139\times10^{-18}$ & $6.209\times10^{-17}$ \\
+S4 & RM & FCM-D & -0.3161 & $1.498\times10^{-25}$ & $4.043\times10^{-24}$ \\
+S4 & RM & FCM-S & -0.3501 & $8.289\times10^{-29}$ & $2.570\times10^{-27}$ \\
+S4 & RM & GK & +0.2895 & $1.079\times10^{-12}$ & $1.079\times10^{-11}$ \\
+S4 & RM & FCM & +0.3977 & $2.865\times10^{-32}$ & $1.089\times10^{-30}$ \\
+S4 & RM & MFCM & +0.1927 & $2.419\times10^{-10}$ & $1.452\times10^{-9}$ \\
+S4 & RM & FCM-MFCM & +0.3977 & $2.865\times10^{-32}$ & $1.089\times10^{-30}$ \\
+S4 & RM & FCM-WD & -0.3298 & $7.286\times10^{-31}$ & $2.405\times10^{-29}$ \\
+S4 & Auto & FCM-D & -0.1802 & $3.728\times10^{-17}$ & $5.220\times10^{-16}$ \\
+S4 & Auto & FCM-S & -0.2142 & $3.085\times10^{-23}$ & $6.786\times10^{-22}$ \\
+S4 & Auto & GK & +0.4254 & $2.127\times10^{-16}$ & $2.766\times10^{-15}$ \\
+S4 & Auto & FCM & +0.5335 & $3.511\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S4 & Auto & MFCM & +0.3285 & $1.984\times10^{-24}$ & $5.159\times10^{-23}$ \\
+S4 & Auto & FCM-MFCM & +0.5335 & $3.511\times10^{-34}$ & $1.514\times10^{-32}$ \\
+S4 & Auto & FCM-WD & -0.1939 & $3.480\times10^{-20}$ & $6.264\times10^{-19}$ \\
+S4 & Auto & RMFCM & +0.1359 & $1.068\times10^{-10}$ & $7.473\times10^{-10}$ \\
+\end{longtable}
+\endgroup
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Tempos médios de CPU (ms) por réplica, incluindo as 100 inicializações. Speedup em vezes. A grade compreende 12 valores de $\lambda$.}
+\label{tab:s-time}
+\begin{tabular}{lrrrr}
+\toprule
+Método & S1 & S2 & S3 & S4 \\
+\midrule
+FCM-D & 1016.9 & 811.2 & 712.8 & 1039.1 \\
+FCM-S & 583.6 & 571.9 & 591.4 & 866.2 \\
+GK & 2976.9 & 3101.6 & 1110.8 & 2652.5 \\
+FCM & 270.6 & 283.3 & 229.7 & 342.2 \\
+MFCM & 583.0 & 610.0 & 1050.5 & 1068.9 \\
+FCM-MFCM & 400.0 & 404.4 & 337.5 & 518.9 \\
+FCM-WD & 701.2 & 720.3 & 743.8 & 725.9 \\
+RMFCM ($\lambda=0.0001$) & 718.8 & 668.6 & 1025.9 & 1058.0 \\
+RMFCM ($\lambda=0.0003$) & 793.3 & 783.6 & 1109.8 & 1064.1 \\
+RMFCM ($\lambda=0.0006$) & 898.9 & 851.2 & 1141.1 & 1074.2 \\
+RMFCM ($\lambda=0.001$) & 1002.0 & 936.7 & 1120.2 & 1075.3 \\
+RMFCM ($\lambda=0.0015$) & 1167.5 & 1091.7 & 1166.7 & 1087.2 \\
+RMFCM ($\lambda=0.002$) & 1248.0 & 1106.6 & 1168.9 & 1103.1 \\
+RMFCM ($\lambda=0.003$) & 1377.2 & 1238.0 & 1171.7 & 1088.6 \\
+RMFCM ($\lambda=0.01$) & 1055.0 & 968.6 & 1053.8 & 1013.3 \\
+RMFCM ($\lambda=0.03$) & 694.2 & 600.2 & 935.0 & 996.1 \\
+RMFCM ($\lambda=0.05$) & 603.0 & 535.3 & 868.8 & 939.5 \\
+RMFCM ($\lambda=0.1$) & 438.9 & 411.1 & 588.4 & 820.3 \\
+RMFCM ($\lambda=0.3$) & 342.2 & 330.3 & 534.4 & 581.4 \\
+Auto-RMFCM & 1018.1 & 1044.8 & 896.6 & 1111.2 \\
+\midrule
+Total da grade & 10338.9 & 9521.9 & 11884.7 & 11901.1 \\
+Speedup (grade/Auto) & 10.15 & 9.11 & 13.26 & 10.71 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{S1.} O Auto-RMFCM obteve ARI 0.7747, FR 0.9120 e NMI 0.6553, com $\bar\lambda=0.001064$. O RMFCM com a referência fixa $\lambda=0.001$ obteve ARI 0.7788, FR 0.9131 e NMI 0.6579. O melhor concorrente pelo ARI foi FCM-WD (0.4975). Os erros de protótipos do automático, do RMFCM fixo e do concorrente foram 1.5658, 1.5325 e 2.0873, respectivamente. A busca completa custou 10.15 vezes o tempo do automático. O grupo majoritário tem variância em $X$ 400 vezes superior à de $Y$. A coordenada de baixa dispersão é discriminante, enquanto a componente euclidiana isolada tende a dividir o grupo alongado.
+
+\paragraph{S2.} O Auto-RMFCM obteve ARI 0.8127, FR 0.9213 e NMI 0.6967, com $\bar\lambda=0.001308$. O RMFCM com a referência fixa $\lambda=0.001$ obteve ARI 0.8106, FR 0.9214 e NMI 0.6955. O melhor concorrente pelo ARI foi FCM-D (0.5209). Os erros de protótipos do automático, do RMFCM fixo e do concorrente foram 1.4617, 1.5113 e 3.1622, respectivamente. A busca completa custou 9.11 vezes o tempo do automático. A estrutura é análoga quanto à inversão de dispersões, mas as variâncias absolutas, a separação e as proporções são diferentes.
+
+\paragraph{S3.} O Auto-RMFCM obteve ARI 0.3279, FR 0.6059 e NMI 0.2581, com $\bar\lambda=0.045979$. O RMFCM com a referência fixa $\lambda=0.001$ obteve ARI 0.6018, FR 0.7318 e NMI 0.4992. O melhor concorrente pelo ARI foi FCM-S (0.9365). Os erros de protótipos do automático, do RMFCM fixo e do concorrente foram 4.5092, 1.7499 e 0.8171, respectivamente. A busca completa custou 13.26 vezes o tempo do automático. A geometria homogênea entre grupos favorece a ponderação global: a variável de menor dispersão separa as classes e a variável alongada pode receber menor peso em todo o conjunto. O Auto-RMFCM não aprende essa ponderação e a calibração marginal inclui a dispersão intergrupo em $Y$.
+
+\paragraph{S4.} O Auto-RMFCM obteve ARI 0.7054, FR 0.8886 e NMI 0.5880, com $\bar\lambda=0.008858$. O RMFCM com a referência fixa $\lambda=0.001$ obteve ARI 0.5695, FR 0.8514 e NMI 0.4532. O melhor concorrente pelo ARI foi FCM-S (0.9196). Os erros de protótipos do automático, do RMFCM fixo e do concorrente foram 3.0623, 4.6835 e 1.9277, respectivamente. A busca completa custou 10.71 vezes o tempo do automático. O desbalanceamento não basta para justificar a proposta. As razões de variâncias são próximas entre grupos e a relevância global das variáveis pode ser capturada por uma única métrica diagonal.
+
+\paragraph{FCM-MFCM.} Com $p=2$ e $\eta=0.5$, a dissimilaridade híbrida do FCM-MFCM vale $(1-\eta)d_{ijk}+\eta\,d_{i\ell k}=\frac12\sum_j d_{ijk}$ nas duas variáveis; o método coincide, portanto, com o FCM euclidiano nos quatro cenários, a menos da constante de estabilização.
+
+\paragraph{Síntese dos sintéticos.} Os dois cenários favoráveis combinam heterogeneidade extrema entre variáveis, inversão de dispersão relativa entre grupos e uma classe minoritária. O desempenho nos controles impede atribuir a vantagem somente ao desbalanceamento ou alongamento. A hipótese é que pertinências específicas por indivíduo, grupo e variável, regularizadas por uma associação global, sejam úteis quando a relevância espacial não é bem representada por pesos uniformes ou por uma única métrica diagonal. Os quatro cenários são demonstrações de regimes selecionados exploratoriamente, não um teste causal isolando cada fator. A Figura~\ref{fig:sensitivity} mostra que a regularização não possui relação monotônica com o ARI; seus extremos recuperam comportamentos próximos ao MFCM ou ao FCM. Não houve seleção de partição por índice externo durante as inicializações.
+\clearpage
+\section{Experimentos em dados reais da UCI}
+\label{sec:real}
+\subsection{Bases e pré-processamento}
+Utilizam-se as bases do registro \texttt{datasets\_real.py}, obtidas do repositório UCI~\cite{uci}, exceto Nursery, Adult, Optical Digits, Pen Digits, Landsat Satellite, Dry Bean, de maior custo computacional, excluídas pelo tempo de execução e não pelo desempenho dos métodos. Cada base é usada integralmente. As variáveis contínuas têm colunas constantes removidas; as categóricas são codificadas em 0/1 (binárias) ou one-hot (nominais). As nove condições de pré-processamento são as do estudo real do repositório (Tabela~\ref{tab:conds}): transformação padronizada ou Yeo--Johnson das variáveis contínuas, seguida de PCA com duas ou cinco componentes, sem ou com branqueamento (P1--P8), e a padronização z-score de todas as variáveis, sem PCA (P9). A transformação e a PCA não usam rótulos. Classes do benchmark são aproximações de estruturas de agrupamento, não necessariamente componentes geométricos naturais. Em Liver Disorders, Primary Tumor, Hayes-Roth, Chronic Kidney Disease, o número de classes da referência difere do $c$ do registro, de modo que o FR não é definido em nenhuma execução; essas bases ficam fora das tabelas por base e dos testes. Também ficam de fora as bases em que algum método não produziu solução válida: Heart Statlog (FCM-WD em P9); Image Segmentation (FCM-WD em P9), em que nenhuma das 200 inicializações gerou $J$ finito.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Condições de pré-processamento do estudo real (\texttt{experiment\_real.study\_conditions}). A PCA é aplicada ao bloco contínuo após a transformação; o bloco categórico entra codificado em 0/1 ou one-hot. Em P9 não há PCA: todas as variáveis entram, com as contínuas padronizadas por z-score.}
+\label{tab:conds}
+\begin{tabular}{llrl}
+\toprule
+Condição & Transformação & Componentes & Branqueamento \\
+\midrule
+P1 & standard & 2 & não \\
+P2 & standard & 2 & sim \\
+P3 & standard & 5 & não \\
+P4 & standard & 5 & sim \\
+P5 & yeojohnson & 2 & não \\
+P6 & yeojohnson & 2 & sim \\
+P7 & yeojohnson & 5 & não \\
+P8 & yeojohnson & 5 & sim \\
+P9 & standard & sem PCA & não \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{rlrrrr}
+\caption{Caracterização das 43 bases UCI: $n$ objetos, $p$ atributos na escala original (após a codificação dos categóricos e a remoção de colunas constantes) e $c$ classes.}\label{tab:real-data}\\
+\toprule
+Id & Base & $n$ & $p$ & $c$ & Completa \\
+\midrule
+\endfirsthead
+\toprule
+Id & Base & $n$ & $p$ & $c$ & Completa \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & Heart Statlog & 270 & 20 & 2 & Não \\
+2 & Ionosphere & 351 & 33 & 2 & Sim \\
+3 & Liver Disorders & 345 & 5 & 2 & Não \\
+4 & Lymphography & 148 & 18 & 4 & Sim \\
+5 & Monk's Problem & 432 & 6 & 2 & Sim \\
+6 & Sonar & 208 & 60 & 2 & Sim \\
+7 & WDBC & 569 & 30 & 2 & Sim \\
+8 & Wine & 178 & 13 & 3 & Sim \\
+9 & Zoo & 101 & 21 & 7 & Sim \\
+10 & Iris & 150 & 4 & 3 & Sim \\
+11 & Glass & 214 & 9 & 6 & Sim \\
+12 & Balance Scale & 625 & 20 & 3 & Sim \\
+13 & Primary Tumor & 132 & 17 & 22 & Não \\
+14 & Maternal Health Risk & 1014 & 6 & 3 & Sim \\
+15 & Thoracic Surgery & 470 & 27 & 2 & Sim \\
+16 & Tic-Tac-Toe & 958 & 27 & 2 & Sim \\
+17 & Car Evaluation & 1728 & 21 & 4 & Sim \\
+19 & Congressional Voting & 435 & 16 & 2 & Sim \\
+20 & Hayes-Roth & 160 & 4 & 3 & Não \\
+21 & SPECT Heart & 267 & 22 & 2 & Sim \\
+22 & Chess kr-vs-kp & 3196 & 37 & 2 & Sim \\
+23 & Soybean Small & 47 & 45 & 4 & Sim \\
+25 & Breast Cancer Wisconsin Original & 683 & 9 & 2 & Sim \\
+26 & Credit Approval & 666 & 42 & 2 & Sim \\
+27 & Dermatology & 358 & 34 & 6 & Sim \\
+28 & Ecoli & 336 & 7 & 8 & Sim \\
+29 & Haberman Survival & 306 & 3 & 2 & Sim \\
+30 & Hepatitis & 83 & 19 & 2 & Sim \\
+31 & Mushroom & 8124 & 110 & 2 & Sim \\
+32 & Page Blocks & 5473 & 10 & 5 & Sim \\
+35 & Spambase & 4601 & 57 & 2 & Sim \\
+36 & German Credit & 1000 & 59 & 2 & Sim \\
+38 & Vehicle Silhouettes & 845 & 18 & 4 & Sim \\
+39 & MAGIC Gamma & 19020 & 10 & 2 & Sim \\
+40 & Mammographic Mass & 830 & 5 & 2 & Sim \\
+41 & Parkinsons & 195 & 22 & 2 & Sim \\
+42 & Blood Transfusion & 748 & 4 & 2 & Sim \\
+43 & Vertebral Column & 310 & 6 & 3 & Sim \\
+44 & Banknote Authentication & 1372 & 4 & 2 & Sim \\
+45 & Phishing Websites & 11055 & 30 & 2 & Sim \\
+46 & Chronic Kidney Disease & 215 & 37 & 2 & Não \\
+48 & Image Segmentation & 210 & 18 & 7 & Não \\
+49 & Contraceptive Method Choice & 1473 & 21 & 3 & Sim \\
+\end{longtable}
+\endgroup
+
+\subsection{Resultados por base}
+As tabelas seguintes registram, por base, a média nas nove condições da solução selecionada pelo menor critério. RM denota o RMFCM ($\lambda=10^{-3}$) e Auto o Auto-RMFCM. Os valores por condição estão no Apêndice~\ref{app:real}.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{ARI por base, média nas nove condições de pré-processamento. RM = RMFCM com $\lambda=0.001$; Auto = Auto-RMFCM. Negrito: maior valor da linha. O posto médio é calculado sobre os pares (base, condição) (1 = melhor).}\label{tab:r-ARI}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & \textbf{0.166} & 0.123 & 0.122 & 0.127 & 0.054 & 0.124 & 0.155 & 0.105 & 0.121 \\
+Lymphography & 0.099 & 0.085 & \textbf{0.165} & 0.119 & 0.029 & 0.111 & 0.135 & 0.030 & 0.090 \\
+Monk's Problem & \textbf{0.052} & 0.023 & 0.018 & 0.024 & 0.011 & 0.021 & 0.001 & 0.012 & 0.023 \\
+Sonar & \textbf{0.037} & 0.023 & 0.012 & 0.029 & 0.012 & 0.021 & 0.017 & 0.018 & 0.036 \\
+WDBC & 0.591 & 0.504 & 0.587 & 0.542 & 0.074 & 0.583 & \textbf{0.693} & 0.150 & 0.457 \\
+Wine & 0.846 & 0.874 & 0.749 & \textbf{0.885} & 0.093 & 0.884 & 0.850 & 0.293 & 0.762 \\
+Zoo & 0.437 & 0.566 & 0.371 & 0.548 & 0.316 & 0.538 & \textbf{0.569} & 0.476 & 0.249 \\
+Iris & 0.685 & 0.731 & \textbf{0.754} & 0.592 & 0.232 & 0.590 & 0.667 & 0.381 & 0.523 \\
+Glass & 0.193 & 0.192 & 0.164 & 0.186 & 0.060 & 0.187 & \textbf{0.210} & 0.099 & 0.170 \\
+Balance Scale & 0.044 & 0.059 & 0.043 & \textbf{0.086} & 0.000 & 0.048 & 0.044 & 0.025 & 0.011 \\
+Maternal Health Risk & 0.100 & 0.103 & 0.110 & 0.118 & 0.028 & 0.121 & \textbf{0.129} & 0.045 & 0.087 \\
+Thoracic Surgery & -0.004 & -0.007 & -0.010 & -0.000 & \textbf{0.003} & -0.001 & -0.049 & -0.001 & -0.003 \\
+Tic-Tac-Toe & 0.000 & 0.001 & 0.002 & \textbf{0.029} & 0.006 & -0.001 & -0.004 & 0.002 & -0.000 \\
+Car Evaluation & 0.040 & \textbf{0.103} & 0.016 & 0.085 & 0.042 & 0.038 & 0.075 & 0.034 & 0.002 \\
+Congressional Voting & 0.494 & 0.498 & 0.356 & 0.487 & 0.385 & \textbf{0.505} & 0.488 & 0.351 & 0.263 \\
+SPECT Heart & \textbf{0.057} & 0.025 & 0.038 & 0.022 & -0.012 & 0.013 & 0.003 & -0.030 & -0.001 \\
+Chess kr-vs-kp & -0.000 & 0.005 & 0.001 & \textbf{0.016} & 0.009 & 0.013 & 0.000 & 0.007 & -0.000 \\
+Soybean Small & 0.723 & \textbf{0.971} & 0.561 & 0.945 & 0.355 & \textbf{0.971} & 0.872 & 0.783 & 0.416 \\
+Breast Cancer Wisconsin Original & 0.808 & 0.813 & 0.469 & 0.755 & 0.251 & 0.781 & \textbf{0.826} & 0.496 & 0.718 \\
+Credit Approval & 0.111 & 0.134 & 0.102 & 0.101 & 0.071 & 0.107 & \textbf{0.142} & 0.110 & 0.097 \\
+Dermatology & 0.565 & 0.626 & 0.629 & \textbf{0.676} & 0.190 & 0.672 & 0.551 & 0.454 & 0.577 \\
+Ecoli & 0.296 & 0.349 & \textbf{0.385} & 0.357 & 0.047 & 0.357 & 0.325 & 0.165 & 0.283 \\
+Haberman Survival & 0.028 & 0.020 & \textbf{0.075} & 0.033 & 0.020 & 0.034 & 0.041 & 0.027 & 0.025 \\
+Hepatitis & 0.224 & 0.119 & \textbf{0.297} & 0.168 & 0.062 & 0.160 & 0.232 & 0.110 & 0.111 \\
+Mushroom & 0.272 & 0.418 & 0.258 & 0.242 & 0.158 & 0.563 & 0.295 & \textbf{0.612} & 0.274 \\
+Page Blocks & 0.037 & 0.038 & \textbf{0.118} & 0.037 & 0.012 & 0.032 & 0.036 & 0.032 & 0.033 \\
+Spambase & 0.271 & 0.350 & 0.073 & \textbf{0.408} & 0.096 & 0.395 & 0.307 & 0.180 & 0.345 \\
+German Credit & 0.004 & 0.003 & 0.009 & 0.013 & 0.012 & 0.007 & \textbf{0.016} & 0.005 & -0.000 \\
+Vehicle Silhouettes & 0.079 & 0.076 & 0.072 & 0.073 & 0.031 & 0.076 & \textbf{0.083} & 0.045 & 0.067 \\
+MAGIC Gamma & 0.016 & \textbf{0.040} & 0.013 & 0.024 & 0.018 & 0.014 & 0.024 & 0.032 & 0.012 \\
+Mammographic Mass & 0.296 & \textbf{0.362} & -0.001 & 0.354 & 0.103 & 0.360 & 0.139 & 0.133 & 0.304 \\
+Parkinsons & 0.053 & 0.077 & 0.053 & 0.061 & 0.012 & 0.064 & \textbf{0.117} & 0.046 & 0.082 \\
+Blood Transfusion & 0.039 & 0.040 & 0.031 & 0.026 & 0.006 & 0.026 & \textbf{0.041} & 0.029 & 0.028 \\
+Vertebral Column & \textbf{0.316} & 0.272 & 0.307 & 0.240 & 0.059 & 0.244 & 0.253 & 0.076 & 0.212 \\
+Banknote Authentication & 0.303 & \textbf{0.395} & 0.003 & 0.205 & 0.019 & 0.203 & 0.028 & 0.031 & 0.106 \\
+Phishing Websites & -0.002 & 0.240 & -0.000 & 0.339 & 0.075 & \textbf{0.344} & -0.002 & 0.088 & 0.003 \\
+Contraceptive Method Choice & 0.008 & \textbf{0.032} & 0.005 & 0.018 & 0.005 & 0.018 & 0.010 & 0.012 & 0.009 \\
+\midrule
+Média & 0.224 & 0.251 & 0.188 & 0.242 & 0.080 & 0.249 & 0.225 & 0.148 & 0.175 \\
+Posto médio & 4.71 & 3.98 & 5.16 & 4.03 & 6.63 & 4.14 & 4.59 & 6.08 & 5.68 \\
+Vitórias & 5 & 6 & 6 & 6 & 1 & 3 & 10 & 1 & 0 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{NMI por base, média nas nove condições de pré-processamento. RM = RMFCM com $\lambda=0.001$; Auto = Auto-RMFCM. Negrito: maior valor da linha. O posto médio é calculado sobre os pares (base, condição) (1 = melhor).}\label{tab:r-NMI}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & \textbf{0.122} & 0.096 & 0.087 & 0.099 & 0.037 & 0.096 & 0.109 & 0.069 & 0.088 \\
+Lymphography & 0.131 & 0.117 & \textbf{0.192} & 0.137 & 0.059 & 0.134 & 0.165 & 0.064 & 0.123 \\
+Monk's Problem & \textbf{0.040} & 0.018 & 0.015 & 0.019 & 0.010 & 0.017 & 0.002 & 0.011 & 0.019 \\
+Sonar & \textbf{0.031} & 0.020 & 0.012 & 0.025 & 0.012 & 0.019 & 0.019 & 0.018 & 0.030 \\
+WDBC & 0.507 & 0.420 & 0.488 & 0.449 & 0.051 & 0.483 & \textbf{0.575} & 0.110 & 0.362 \\
+Wine & 0.825 & 0.856 & 0.742 & 0.865 & 0.110 & \textbf{0.866} & 0.830 & 0.294 & 0.747 \\
+Zoo & 0.595 & 0.705 & 0.564 & 0.727 & 0.470 & 0.719 & \textbf{0.730} & 0.636 & 0.318 \\
+Iris & 0.706 & 0.742 & \textbf{0.763} & 0.636 & 0.227 & 0.637 & 0.697 & 0.378 & 0.555 \\
+Glass & 0.326 & 0.330 & 0.290 & 0.331 & 0.116 & 0.329 & \textbf{0.344} & 0.189 & 0.295 \\
+Balance Scale & 0.042 & 0.052 & 0.037 & \textbf{0.097} & 0.003 & 0.067 & 0.047 & 0.028 & 0.030 \\
+Maternal Health Risk & 0.108 & 0.113 & 0.116 & 0.125 & 0.030 & 0.133 & \textbf{0.145} & 0.045 & 0.092 \\
+Thoracic Surgery & 0.002 & 0.002 & 0.010 & 0.002 & 0.001 & 0.001 & \textbf{0.017} & 0.002 & 0.001 \\
+Tic-Tac-Toe & 0.002 & 0.002 & 0.005 & \textbf{0.023} & 0.008 & 0.000 & 0.001 & 0.003 & 0.000 \\
+Car Evaluation & 0.083 & \textbf{0.169} & 0.063 & 0.131 & 0.081 & 0.147 & 0.094 & 0.083 & 0.063 \\
+Congressional Voting & 0.443 & 0.435 & 0.311 & 0.422 & 0.346 & 0.438 & \textbf{0.449} & 0.311 & 0.269 \\
+SPECT Heart & 0.104 & 0.091 & 0.061 & 0.094 & 0.029 & 0.089 & \textbf{0.112} & 0.044 & 0.095 \\
+Chess kr-vs-kp & 0.000 & 0.004 & 0.001 & \textbf{0.011} & 0.006 & 0.009 & 0.001 & 0.005 & 0.000 \\
+Soybean Small & 0.816 & \textbf{0.975} & 0.597 & 0.946 & 0.498 & \textbf{0.975} & 0.924 & 0.833 & 0.420 \\
+Breast Cancer Wisconsin Original & 0.712 & 0.714 & 0.402 & 0.663 & 0.201 & 0.692 & \textbf{0.733} & 0.405 & 0.618 \\
+Credit Approval & 0.090 & 0.106 & 0.076 & 0.081 & 0.060 & 0.086 & \textbf{0.115} & 0.080 & 0.071 \\
+Dermatology & 0.723 & \textbf{0.769} & 0.757 & 0.758 & 0.281 & 0.766 & 0.682 & 0.571 & 0.673 \\
+Ecoli & 0.481 & \textbf{0.531} & 0.522 & 0.529 & 0.127 & 0.530 & 0.477 & 0.283 & 0.418 \\
+Haberman Survival & 0.019 & 0.018 & \textbf{0.053} & 0.027 & 0.018 & 0.027 & 0.030 & 0.023 & 0.018 \\
+Hepatitis & 0.162 & 0.111 & \textbf{0.216} & 0.164 & 0.045 & 0.148 & 0.174 & 0.110 & 0.107 \\
+Mushroom & 0.297 & 0.385 & 0.255 & 0.230 & 0.147 & 0.510 & 0.281 & \textbf{0.573} & 0.252 \\
+Page Blocks & 0.102 & 0.079 & \textbf{0.165} & 0.078 & 0.029 & 0.076 & 0.103 & 0.050 & 0.070 \\
+Spambase & 0.277 & 0.270 & 0.185 & \textbf{0.318} & 0.072 & 0.305 & 0.276 & 0.129 & 0.263 \\
+German Credit & 0.004 & 0.006 & 0.004 & 0.011 & \textbf{0.016} & 0.007 & 0.006 & 0.004 & 0.001 \\
+Vehicle Silhouettes & 0.097 & 0.092 & 0.099 & 0.090 & 0.037 & 0.092 & \textbf{0.115} & 0.056 & 0.085 \\
+MAGIC Gamma & 0.008 & \textbf{0.029} & 0.004 & 0.018 & 0.010 & 0.010 & 0.007 & 0.017 & 0.010 \\
+Mammographic Mass & 0.243 & \textbf{0.298} & 0.006 & 0.292 & 0.104 & 0.295 & 0.118 & 0.128 & 0.247 \\
+Parkinsons & 0.064 & 0.090 & 0.131 & 0.130 & 0.023 & \textbf{0.131} & 0.119 & 0.068 & 0.112 \\
+Blood Transfusion & 0.038 & \textbf{0.057} & 0.036 & 0.030 & 0.028 & 0.028 & 0.040 & 0.031 & 0.035 \\
+Vertebral Column & 0.335 & 0.309 & \textbf{0.344} & 0.293 & 0.086 & 0.303 & 0.339 & 0.111 & 0.256 \\
+Banknote Authentication & 0.256 & \textbf{0.365} & 0.004 & 0.190 & 0.013 & 0.187 & 0.025 & 0.021 & 0.087 \\
+Phishing Websites & 0.004 & 0.199 & 0.003 & 0.275 & 0.062 & \textbf{0.278} & 0.005 & 0.064 & 0.001 \\
+Contraceptive Method Choice & 0.019 & \textbf{0.033} & 0.028 & 0.023 & 0.013 & 0.023 & 0.025 & 0.016 & 0.011 \\
+\midrule
+Média & 0.238 & 0.260 & 0.207 & 0.252 & 0.094 & 0.261 & 0.241 & 0.158 & 0.185 \\
+Posto médio & 4.62 & 4.06 & 5.01 & 4.11 & 6.83 & 4.19 & 4.08 & 6.18 & 5.92 \\
+Vitórias & 3 & 9 & 6 & 4 & 1 & 4 & 10 & 1 & 0 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{FR por base, média nas nove condições de pré-processamento. RM = RMFCM com $\lambda=0.001$; Auto = Auto-RMFCM. Negrito: maior valor da linha. O posto médio é calculado sobre os pares (base, condição) (1 = melhor).}\label{tab:r-FR}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.560 & 0.551 & 0.536 & 0.552 & 0.537 & 0.552 & \textbf{0.578} & 0.547 & 0.554 \\
+Lymphography & 0.755 & 0.746 & 0.764 & 0.749 & 0.755 & 0.749 & \textbf{0.787} & 0.748 & 0.748 \\
+Monk's Problem & 0.499 & 0.499 & 0.499 & 0.499 & \textbf{0.503} & 0.499 & 0.500 & 0.501 & 0.501 \\
+Sonar & 0.503 & 0.503 & 0.503 & 0.503 & 0.504 & 0.503 & \textbf{0.508} & 0.505 & 0.503 \\
+WDBC & 0.633 & 0.628 & 0.640 & 0.640 & 0.541 & 0.640 & \textbf{0.847} & 0.554 & 0.611 \\
+Wine & 0.746 & 0.739 & 0.746 & 0.731 & 0.682 & 0.733 & \textbf{0.955} & 0.683 & 0.729 \\
+Zoo & 0.880 & 0.917 & \textbf{0.923} & 0.874 & 0.839 & 0.877 & 0.906 & 0.876 & 0.834 \\
+Iris & 0.788 & 0.779 & 0.815 & 0.727 & 0.718 & 0.728 & \textbf{0.901} & 0.732 & 0.722 \\
+Glass & 0.828 & 0.821 & 0.838 & 0.819 & 0.840 & 0.819 & \textbf{0.891} & 0.820 & 0.816 \\
+Balance Scale & 0.654 & 0.651 & 0.654 & 0.636 & 0.646 & 0.636 & \textbf{0.682} & 0.637 & 0.637 \\
+Maternal Health Risk & 0.618 & 0.610 & 0.630 & 0.614 & 0.648 & 0.613 & \textbf{0.727} & 0.634 & 0.618 \\
+Thoracic Surgery & 0.695 & \textbf{0.716} & 0.670 & 0.691 & 0.680 & 0.691 & 0.596 & 0.682 & 0.696 \\
+Tic-Tac-Toe & 0.536 & 0.536 & 0.536 & \textbf{0.539} & 0.535 & \textbf{0.539} & 0.500 & 0.535 & 0.539 \\
+Car Evaluation & 0.768 & 0.767 & 0.767 & 0.767 & 0.775 & 0.767 & 0.755 & 0.776 & \textbf{0.777} \\
+Congressional Voting & 0.668 & 0.658 & 0.602 & 0.626 & 0.608 & 0.648 & \textbf{0.744} & 0.605 & 0.583 \\
+SPECT Heart & \textbf{0.647} & 0.646 & 0.622 & 0.644 & 0.576 & 0.644 & 0.509 & 0.601 & 0.640 \\
+Chess kr-vs-kp & 0.500 & 0.500 & 0.502 & 0.501 & \textbf{0.504} & 0.501 & 0.501 & 0.502 & 0.501 \\
+Soybean Small & 0.861 & 0.914 & 0.896 & 0.774 & 0.707 & 0.794 & \textbf{0.958} & 0.750 & 0.766 \\
+Breast Cancer Wisconsin Original & 0.764 & 0.733 & 0.683 & 0.744 & 0.619 & 0.746 & \textbf{0.914} & 0.700 & 0.725 \\
+Credit Approval & 0.533 & 0.532 & 0.530 & 0.529 & 0.509 & 0.529 & \textbf{0.571} & 0.512 & 0.523 \\
+Dermatology & 0.868 & 0.868 & 0.883 & 0.857 & 0.844 & 0.857 & \textbf{0.934} & 0.843 & 0.857 \\
+Ecoli & 0.858 & 0.858 & 0.868 & 0.859 & 0.882 & 0.858 & \textbf{0.933} & 0.863 & 0.855 \\
+Haberman Survival & \textbf{0.575} & 0.570 & 0.564 & 0.574 & 0.557 & 0.574 & 0.532 & 0.556 & 0.571 \\
+Hepatitis & 0.676 & 0.682 & \textbf{0.692} & 0.682 & 0.653 & 0.682 & 0.637 & 0.651 & 0.692 \\
+Mushroom & 0.608 & 0.604 & 0.604 & 0.561 & 0.569 & 0.561 & \textbf{0.648} & 0.625 & 0.573 \\
+Page Blocks & 0.860 & 0.866 & \textbf{0.877} & 0.861 & 0.809 & 0.862 & 0.759 & 0.845 & 0.861 \\
+Spambase & 0.581 & 0.593 & 0.564 & 0.595 & 0.546 & 0.594 & \textbf{0.657} & 0.564 & 0.594 \\
+German Credit & 0.554 & 0.564 & 0.558 & \textbf{0.567} & 0.560 & \textbf{0.567} & 0.543 & 0.560 & 0.566 \\
+Vehicle Silhouettes & 0.688 & 0.682 & 0.688 & 0.690 & 0.740 & 0.690 & \textbf{0.825} & 0.710 & 0.692 \\
+MAGIC Gamma & 0.528 & 0.529 & \textbf{0.535} & 0.526 & 0.526 & 0.526 & 0.517 & 0.533 & 0.526 \\
+Mammographic Mass & 0.594 & \textbf{0.614} & 0.500 & 0.605 & 0.537 & 0.605 & 0.569 & 0.549 & 0.601 \\
+Parkinsons & 0.610 & \textbf{0.615} & 0.590 & 0.601 & 0.550 & 0.600 & 0.567 & 0.578 & 0.603 \\
+Blood Transfusion & 0.587 & \textbf{0.598} & 0.571 & 0.595 & 0.562 & 0.594 & 0.537 & 0.574 & 0.590 \\
+Vertebral Column & 0.647 & 0.643 & 0.646 & 0.652 & 0.671 & 0.652 & \textbf{0.767} & 0.656 & 0.650 \\
+Banknote Authentication & \textbf{0.538} & 0.532 & 0.506 & 0.520 & 0.510 & 0.517 & 0.514 & 0.513 & 0.517 \\
+Phishing Websites & 0.504 & 0.506 & 0.505 & 0.535 & 0.518 & \textbf{0.536} & 0.501 & 0.518 & 0.512 \\
+Contraceptive Method Choice & 0.610 & 0.601 & 0.633 & 0.596 & 0.605 & 0.596 & \textbf{0.691} & 0.604 & 0.596 \\
+\midrule
+Média & 0.657 & 0.659 & 0.652 & 0.649 & 0.631 & 0.651 & 0.688 & 0.639 & 0.645 \\
+Posto médio & 4.57 & 4.83 & 4.73 & 5.21 & 5.80 & 5.08 & 4.07 & 5.50 & 5.21 \\
+Vitórias & 3 & 4 & 4 & 0 & 2 & 3 & 20 & 0 & 1 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{Calibração e custo da grade. $\lambda_A$: mínimo, mediana e máximo entre as nove condições; $z$: condições com $\lambda_A=0$; $\Delta_f$: ARI do Auto menos ARI do RMFCM ($\lambda=10^{-3}$), média nas condições; $\Delta_g$: ARI do Auto menos o melhor ARI da grade (oráculo com rótulos), média nas condições. Tempos em segundos de CPU somados nas nove condições (200 inicializações cada).}\label{tab:r-lambda}\\
+\toprule
+Base & min $\lambda_A$ & med. & máx. & $z$ & $\Delta_f$ & $\Delta_g$ & Grade & Auto & Speedup \\
+\midrule
+\endfirsthead
+\toprule
+Base & min $\lambda_A$ & med. & máx. & $z$ & $\Delta_f$ & $\Delta_g$ & Grade & Auto & Speedup \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.0e+00 & 1.4e-02 & 1.1e-01 & 1 & +0.017 & -0.014 & 188.6 & 29.8 & 6.3 \\
+Lymphography & 0.0e+00 & 3.2e-02 & 2.4e-01 & 1 & +0.060 & -0.006 & 162.6 & 28.9 & 5.6 \\
+Monk's Problem & 5.7e-03 & 3.0e-02 & 2.4e-01 & 0 & +0.011 & -0.011 & 128.2 & 22.8 & 5.6 \\
+Sonar & 1.3e-04 & 3.4e-02 & 2.1e-01 & 0 & +0.018 & +0.000 & 200.3 & 60.2 & 3.3 \\
+WDBC & 3.2e-04 & 3.0e-02 & 2.5e-01 & 0 & +0.307 & -0.115 & 445.4 & 124.7 & 3.6 \\
+Wine & 3.3e-03 & 2.3e-02 & 2.2e-01 & 0 & +0.468 & -0.087 & 188.9 & 37.8 & 5.0 \\
+Zoo & 0.0e+00 & 0.0e+00 & 2.2e-01 & 5 & -0.228 & -0.295 & 118.8 & 9.6 & 12.3 \\
+Iris & 3.2e-04 & 5.1e-02 & 2.0e-01 & 0 & +0.142 & -0.097 & 135.6 & 23.4 & 5.8 \\
+Glass & 0.0e+00 & 2.9e-02 & 2.1e-01 & 1 & +0.071 & -0.015 & 287.7 & 46.4 & 6.2 \\
+Balance Scale & 0.0e+00 & 0.0e+00 & 2.5e-01 & 5 & -0.014 & -0.074 & 110.2 & 9.0 & 12.2 \\
+Maternal Health Risk & 0.0e+00 & 3.2e-02 & 2.4e-01 & 1 & +0.042 & -0.025 & 720.0 & 133.6 & 5.4 \\
+Thoracic Surgery & 0.0e+00 & 0.0e+00 & 2.5e-01 & 5 & -0.002 & -0.004 & 206.0 & 5.4 & 37.9 \\
+Tic-Tac-Toe & 0.0e+00 & 0.0e+00 & 1.7e-01 & 5 & -0.003 & -0.008 & 369.0 & 29.1 & 12.7 \\
+Car Evaluation & 0.0e+00 & 0.0e+00 & 2.5e-01 & 5 & -0.032 & -0.070 & 639.0 & 90.1 & 7.1 \\
+Congressional Voting & 0.0e+00 & 0.0e+00 & 2.0e-01 & 5 & -0.088 & -0.219 & 117.8 & 8.1 & 14.6 \\
+SPECT Heart & 0.0e+00 & 2.9e-02 & 2.3e-01 & 1 & +0.029 & -0.012 & 172.0 & 24.9 & 6.9 \\
+Chess kr-vs-kp & 0.0e+00 & 0.0e+00 & 2.1e-01 & 5 & -0.007 & -0.009 & 1355.8 & 142.4 & 9.5 \\
+Soybean Small & 0.0e+00 & 0.0e+00 & 1.9e-01 & 5 & -0.367 & -0.556 & 105.8 & 4.1 & 25.5 \\
+Breast Cancer Wisconsin Original & 0.0e+00 & 1.6e-02 & 2.0e-01 & 1 & +0.223 & -0.127 & 255.5 & 53.9 & 4.7 \\
+Credit Approval & 0.0e+00 & 0.0e+00 & 2.4e-01 & 5 & -0.013 & -0.109 & 221.2 & 15.4 & 14.3 \\
+Dermatology & 0.0e+00 & 1.7e-02 & 2.3e-01 & 1 & +0.123 & -0.090 & 568.2 & 66.4 & 8.6 \\
+Ecoli & 0.0e+00 & 2.0e-02 & 1.9e-01 & 1 & +0.117 & -0.062 & 667.4 & 115.3 & 5.8 \\
+Haberman Survival & 0.0e+00 & 1.8e-01 & 2.3e-01 & 1 & -0.002 & -0.009 & 141.9 & 16.8 & 8.5 \\
+Hepatitis & 0.0e+00 & 0.0e+00 & 2.2e-01 & 5 & +0.001 & -0.109 & 72.7 & 7.3 & 10.0 \\
+Mushroom & 0.0e+00 & 0.0e+00 & 2.2e-01 & 5 & -0.338 & -0.338 & 10532.0 & 618.8 & 17.0 \\
+Page Blocks & 1.2e-04 & 2.3e-02 & 2.2e-01 & 0 & +0.002 & -0.005 & 15661.4 & 3067.4 & 5.1 \\
+Spambase & 0.0e+00 & 3.3e-02 & 2.5e-01 & 1 & +0.165 & -0.067 & 3184.3 & 371.9 & 8.6 \\
+German Credit & 0.0e+00 & 0.0e+00 & 2.5e-01 & 5 & -0.005 & -0.015 & 412.3 & 39.4 & 10.5 \\
+Vehicle Silhouettes & 1.6e-03 & 3.1e-02 & 2.5e-01 & 0 & +0.022 & -0.002 & 1236.4 & 247.7 & 5.0 \\
+MAGIC Gamma & 4.5e-03 & 3.1e-02 & 2.0e-01 & 0 & -0.020 & -0.031 & 20754.5 & 2324.6 & 8.9 \\
+Mammographic Mass & 0.0e+00 & 8.2e-03 & 5.1e-02 & 1 & +0.172 & -0.068 & 248.1 & 52.8 & 4.7 \\
+Parkinsons & 4.4e-04 & 3.4e-02 & 2.5e-01 & 0 & +0.036 & -0.049 & 162.0 & 39.8 & 4.1 \\
+Blood Transfusion & 3.1e-33 & 6.8e-02 & 2.4e-01 & 0 & -0.000 & -0.012 & 200.8 & 40.1 & 5.0 \\
+Vertebral Column & 2.6e-03 & 2.8e-02 & 1.8e-01 & 0 & +0.136 & -0.044 & 265.8 & 58.9 & 4.5 \\
+Banknote Authentication & 4.9e-03 & 5.6e-02 & 2.2e-01 & 0 & +0.076 & -0.047 & 654.8 & 139.1 & 4.7 \\
+Phishing Websites & 0.0e+00 & 1.9e-02 & 1.3e-01 & 1 & -0.085 & -0.260 & 7757.5 & 1055.7 & 7.3 \\
+Contraceptive Method Choice & 0.0e+00 & 0.0e+00 & 2.3e-01 & 5 & -0.004 & -0.012 & 1138.4 & 69.4 & 16.4 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{Tempos de CPU (s), somados nas nove condições, 200 inicializações por condição.}\label{tab:r-times}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 11.7 & 8.6 & 186.8 & 3.1 & 67.2 & 12.4 & 20.0 & 48.6 & 29.8 \\
+Lymphography & 60.6 & 21.5 & 242.8 & 11.5 & 29.5 & 16.5 & 26.4 & 34.6 & 28.9 \\
+Monk's Problem & 24.8 & 13.0 & 81.8 & 23.1 & 23.7 & 41.3 & 16.0 & 30.9 & 22.8 \\
+Sonar & 26.6 & 22.0 & 305.4 & 10.6 & 57.6 & 30.1 & 20.9 & 53.7 & 60.2 \\
+WDBC & 62.7 & 41.5 & 210.7 & 8.4 & 169.8 & 32.6 & 30.6 & 122.5 & 124.7 \\
+Wine & 22.9 & 14.8 & 143.6 & 6.8 & 44.2 & 10.7 & 19.2 & 51.0 & 37.8 \\
+Zoo & 11.8 & 13.8 & 186.7 & 12.0 & 4.6 & 23.5 & 5.8 & 25.6 & 9.6 \\
+Iris & 20.5 & 23.7 & 135.5 & 8.5 & 22.2 & 12.9 & 14.6 & 34.2 & 23.4 \\
+Glass & 84.6 & 28.3 & 394.3 & 17.0 & 30.2 & 28.0 & 32.9 & 69.0 & 46.4 \\
+Balance Scale & 28.4 & 8.6 & 96.2 & 5.8 & 5.7 & 26.2 & 58.8 & 25.1 & 9.0 \\
+Maternal Health Risk & 194.5 & 132.4 & 297.3 & 36.0 & 136.0 & 83.7 & 92.3 & 170.4 & 133.6 \\
+Thoracic Surgery & 12.3 & 19.6 & 271.3 & 14.9 & 25.5 & 46.1 & 15.8 & 39.9 & 5.4 \\
+Tic-Tac-Toe & 33.5 & 24.4 & 149.1 & 23.1 & 39.6 & 133.4 & 156.8 & 79.0 & 29.1 \\
+Car Evaluation & 118.3 & 120.4 & 216.9 & 62.1 & 39.5 & 270.3 & 371.5 & 136.6 & 90.1 \\
+Congressional Voting & 8.7 & 7.8 & 154.1 & 5.1 & 17.1 & 22.5 & 24.0 & 28.0 & 8.1 \\
+SPECT Heart & 20.8 & 22.2 & 117.7 & 12.0 & 52.5 & 20.6 & 18.0 & 40.3 & 24.9 \\
+Chess kr-vs-kp & 197.7 & 156.9 & 2650.4 & 81.2 & 205.4 & 577.9 & 389.0 & 291.5 & 142.4 \\
+Soybean Small & 10.7 & 21.8 & 104.5 & 7.0 & 10.4 & 15.6 & 47.6 & 20.4 & 4.1 \\
+Breast Cancer Wisconsin Original & 15.8 & 28.7 & 144.8 & 4.2 & 83.3 & 11.8 & 26.2 & 75.0 & 53.9 \\
+Credit Approval & 26.5 & 26.4 & 580.3 & 10.7 & 30.0 & 86.8 & 69.2 & 41.5 & 15.4 \\
+Dermatology & 136.0 & 63.4 & 590.1 & 17.2 & 61.6 & 42.5 & 78.3 & 136.2 & 66.4 \\
+Ecoli & 165.8 & 127.8 & 587.3 & 66.8 & 62.8 & 80.1 & 57.4 & 164.9 & 115.3 \\
+Haberman Survival & 18.5 & 20.3 & 55.5 & 6.0 & 30.3 & 13.0 & 19.7 & 28.1 & 16.8 \\
+Hepatitis & 22.0 & 9.4 & 136.5 & 2.2 & 6.9 & 11.8 & 13.7 & 13.0 & 7.3 \\
+Mushroom & 2427.3 & 2453.8 & 1513.4 & 427.3 & 806.1 & 6171.2 & 7127.1 & 2078.6 & 618.8 \\
+Page Blocks & 2037.6 & 1164.0 & 2405.9 & 727.8 & 1591.7 & 1798.2 & 1038.5 & 3777.0 & 3067.4 \\
+Spambase & 882.7 & 191.4 & 2716.2 & 96.8 & 745.0 & 378.0 & 585.8 & 753.7 & 371.9 \\
+German Credit & 120.6 & 45.4 & 2452.4 & 42.1 & 70.8 & 206.9 & 123.6 & 87.0 & 39.4 \\
+Vehicle Silhouettes & 193.6 & 151.1 & 522.2 & 56.8 & 185.7 & 126.9 & 82.8 & 313.5 & 247.7 \\
+MAGIC Gamma & 870.6 & 622.2 & 1241.4 & 251.2 & 3334.5 & 870.9 & 1235.6 & 5091.7 & 2324.6 \\
+Mammographic Mass & 24.6 & 6.4 & 36.7 & 5.5 & 87.0 & 12.2 & 42.3 & 72.8 & 52.8 \\
+Parkinsons & 21.9 & 27.6 & 125.5 & 7.3 & 64.9 & 14.9 & 11.3 & 44.0 & 39.8 \\
+Blood Transfusion & 16.3 & 29.5 & 84.6 & 8.6 & 54.8 & 27.2 & 24.3 & 51.2 & 40.1 \\
+Vertebral Column & 31.4 & 39.5 & 176.1 & 7.9 & 62.8 & 15.3 & 20.8 & 64.2 & 58.9 \\
+Banknote Authentication & 100.2 & 60.1 & 108.5 & 36.5 & 180.5 & 71.2 & 87.6 & 153.3 & 139.1 \\
+Phishing Websites & 1474.0 & 786.8 & 3101.0 & 475.1 & 1591.4 & 1623.8 & 1469.1 & 1861.1 & 1055.7 \\
+Contraceptive Method Choice & 253.1 & 221.2 & 1110.6 & 115.9 & 95.7 & 296.8 & 157.2 & 230.7 & 69.4 \\
+\end{longtable}
+\endgroup
+
+\subsection{Comparação estatística em múltiplas bases}
+Seguindo Dem\v{s}ar~\cite{demsar2006}, aplica-se o teste de Friedman aos nove métodos principais (sete concorrentes, RMFCM e Auto-RMFCM), com as bases como blocos, em cada condição e métrica, e o teste de Wilcoxon pareado de cada método proposto contra os demais, sobre as médias nas condições, com correção de Holm. A Tabela~\ref{tab:assoc} relaciona, em caráter exploratório, a diferença de ARI a descritores disponíveis sem rótulos.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{llrrrrrrrrrrr}
+\caption{Friedman e postos médios por condição e métrica nas 37 bases completas (1 = melhor). Correção de Holm nos 27 testes omnibus.}\label{tab:rank}\\
+\toprule
+Cond. & Métrica & $\chi^2_F$ & $p_{Holm}$ & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Cond. & Métrica & $\chi^2_F$ & $p_{Holm}$ & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+P1 & ARI & 39.7 & $4.361\times10^{-5}$ & 4.54 & 4.43 & 4.64 & 4.16 & 6.65 & 4.23 & 4.34 & 6.59 & 5.42 \\
+P1 & NMI & 60.5 & $8.394\times10^{-9}$ & 4.24 & 4.18 & 4.61 & 4.32 & 7.22 & 4.39 & 3.88 & 6.86 & 5.30 \\
+P1 & FR & 14.0 & 0.4026 & 4.68 & 4.89 & 4.32 & 5.20 & 6.03 & 5.31 & 4.08 & 5.49 & 5.00 \\
+P2 & ARI & 34.8 & $3.225\times10^{-4}$ & 4.82 & 4.43 & 4.69 & 4.28 & 6.78 & 4.41 & 4.50 & 6.42 & 4.66 \\
+P2 & NMI & 45.8 & $3.913\times10^{-6}$ & 4.72 & 4.30 & 4.80 & 4.18 & 7.05 & 4.39 & 4.14 & 6.55 & 4.88 \\
+P2 & FR & 16.6 & 0.2692 & 4.57 & 4.65 & 4.43 & 5.62 & 5.84 & 5.73 & 3.97 & 5.24 & 4.95 \\
+P3 & ARI & 50.5 & $6.202\times10^{-7}$ & 4.69 & 3.42 & 5.46 & 3.92 & 6.54 & 4.00 & 4.66 & 5.96 & 6.35 \\
+P3 & NMI & 52.5 & $2.745\times10^{-7}$ & 4.59 & 4.07 & 5.23 & 3.82 & 6.68 & 3.96 & 4.09 & 5.99 & 6.57 \\
+P3 & FR & 11.2 & 0.5760 & 5.08 & 5.24 & 5.01 & 4.57 & 5.46 & 4.57 & 3.99 & 5.57 & 5.51 \\
+P4 & ARI & 41.6 & $2.255\times10^{-5}$ & 5.08 & 3.68 & 5.72 & 3.78 & 6.57 & 4.00 & 4.77 & 5.99 & 5.42 \\
+P4 & NMI & 47.4 & $2.188\times10^{-6}$ & 4.73 & 3.65 & 5.31 & 4.14 & 6.65 & 4.14 & 4.12 & 6.04 & 6.23 \\
+P4 & FR & 9.9 & 0.5760 & 4.38 & 4.51 & 4.77 & 5.73 & 5.19 & 5.22 & 4.43 & 5.59 & 5.18 \\
+P5 & ARI & 59.8 & $1.057\times10^{-8}$ & 4.50 & 4.31 & 4.59 & 4.12 & 7.08 & 4.12 & 4.01 & 6.95 & 5.31 \\
+P5 & NMI & 62.3 & $4.178\times10^{-9}$ & 4.42 & 4.26 & 4.57 & 4.41 & 7.08 & 4.32 & 3.61 & 6.95 & 5.39 \\
+P5 & FR & 26.4 & 0.0082 & 4.22 & 4.81 & 4.65 & 5.05 & 6.49 & 5.03 & 3.84 & 6.00 & 4.92 \\
+P6 & ARI & 61.0 & $7.265\times10^{-9}$ & 4.27 & 4.01 & 4.31 & 4.70 & 7.00 & 4.77 & 3.80 & 7.08 & 5.05 \\
+P6 & NMI & 59.9 & $1.050\times10^{-8}$ & 4.55 & 4.16 & 4.58 & 4.43 & 7.01 & 4.57 & 3.64 & 7.05 & 5.00 \\
+P6 & FR & 16.7 & 0.2692 & 4.54 & 5.08 & 4.78 & 5.22 & 5.92 & 5.14 & 3.76 & 5.78 & 4.78 \\
+P7 & ARI & 66.8 & $5.629\times10^{-10}$ & 4.92 & 3.57 & 5.80 & 3.43 & 6.97 & 3.49 & 4.82 & 5.77 & 6.23 \\
+P7 & NMI & 77.4 & $4.371\times10^{-12}$ & 4.80 & 3.91 & 5.47 & 3.47 & 7.30 & 3.61 & 3.91 & 5.96 & 6.58 \\
+P7 & FR & 14.9 & 0.3651 & 4.92 & 4.95 & 5.12 & 4.51 & 5.81 & 4.38 & 4.05 & 5.76 & 5.50 \\
+P8 & ARI & 47.4 & $2.188\times10^{-6}$ & 4.66 & 3.72 & 5.82 & 3.65 & 6.55 & 3.91 & 4.86 & 5.81 & 6.01 \\
+P8 & NMI & 49.3 & $1.023\times10^{-6}$ & 4.68 & 3.95 & 5.39 & 3.76 & 6.64 & 4.07 & 4.16 & 6.14 & 6.23 \\
+P8 & FR & 10.7 & 0.5760 & 4.41 & 4.65 & 4.74 & 5.49 & 5.62 & 5.22 & 4.16 & 5.35 & 5.36 \\
+P9 & ARI & 28.4 & 0.0040 & 4.93 & 4.22 & 5.38 & 4.24 & 5.54 & 4.34 & 5.53 & 4.18 & 6.65 \\
+P9 & NMI & 40.3 & $3.699\times10^{-5}$ & 4.85 & 4.05 & 5.14 & 4.46 & 5.89 & 4.23 & 5.20 & 4.04 & 7.14 \\
+P9 & FR & 12.6 & 0.5022 & 4.36 & 4.72 & 4.72 & 5.50 & 5.84 & 5.11 & 4.32 & 4.73 & 5.70 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lllrrr}
+\caption{Wilcoxon signed-rank sobre as bases (média nas nove condições): proposto menos concorrente. Correção de Holm nas 45 comparações.}\label{tab:post}\\
+\toprule
+Métrica & Proposto & Concorrente & $\Delta$ média & $p$ & $p_{Holm}$ \\
+\midrule
+\endfirsthead
+\toprule
+Métrica & Proposto & Concorrente & $\Delta$ média & $p$ & $p_{Holm}$ \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+ARI & RM & FCM-D & -0.0764 & $5.643\times10^{-4}$ & 0.0135 \\
+ARI & RM & FCM-S & -0.1034 & $3.565\times10^{-7}$ & $1.283\times10^{-5}$ \\
+ARI & RM & GK & -0.0405 & 0.2364 & 0.7036 \\
+ARI & RM & FCM & -0.0949 & $5.138\times10^{-7}$ & $1.644\times10^{-5}$ \\
+ARI & RM & MFCM & +0.0679 & $4.118\times10^{-6}$ & $1.277\times10^{-4}$ \\
+ARI & RM & F-MFCM & -0.1017 & $4.032\times10^{-7}$ & $1.411\times10^{-5}$ \\
+ARI & RM & FCM-WD & -0.0773 & $1.407\times10^{-4}$ & 0.0038 \\
+ARI & Auto & FCM-D & -0.0485 & $6.536\times10^{-5}$ & 0.0018 \\
+ARI & Auto & FCM-S & -0.0755 & $2.149\times10^{-7}$ & $8.381\times10^{-6}$ \\
+ARI & Auto & GK & -0.0126 & 0.1175 & 0.7036 \\
+ARI & Auto & FCM & -0.0670 & $3.148\times10^{-7}$ & $1.196\times10^{-5}$ \\
+ARI & Auto & MFCM & +0.0958 & $2.176\times10^{-4}$ & 0.0057 \\
+ARI & Auto & F-MFCM & -0.0739 & $3.148\times10^{-7}$ & $1.196\times10^{-5}$ \\
+ARI & Auto & FCM-WD & -0.0494 & 0.0027 & 0.0536 \\
+ARI & Auto & RM & +0.0279 & 0.1249 & 0.7036 \\
+NMI & RM & FCM-D & -0.0798 & $3.309\times10^{-4}$ & 0.0083 \\
+NMI & RM & FCM-S & -0.1013 & $1.887\times10^{-7}$ & $7.547\times10^{-6}$ \\
+NMI & RM & GK & -0.0482 & 0.0286 & 0.3575 \\
+NMI & RM & FCM & -0.0940 & $1.447\times10^{-7}$ & $6.079\times10^{-6}$ \\
+NMI & RM & MFCM & +0.0647 & $4.032\times10^{-7}$ & $1.411\times10^{-5}$ \\
+NMI & RM & F-MFCM & -0.1025 & $9.606\times10^{-8}$ & $4.130\times10^{-6}$ \\
+NMI & RM & FCM-WD & -0.0830 & $2.217\times10^{-5}$ & $6.430\times10^{-4}$ \\
+NMI & Auto & FCM-D & -0.0533 & $1.447\times10^{-7}$ & $6.079\times10^{-6}$ \\
+NMI & Auto & FCM-S & -0.0748 & $4.032\times10^{-7}$ & $1.411\times10^{-5}$ \\
+NMI & Auto & GK & -0.0217 & 0.0275 & 0.3575 \\
+NMI & Auto & FCM & -0.0675 & $3.456\times10^{-8}$ & $1.555\times10^{-6}$ \\
+NMI & Auto & MFCM & +0.0912 & $7.294\times10^{-4}$ & 0.0168 \\
+NMI & Auto & F-MFCM & -0.0760 & $6.272\times10^{-8}$ & $2.760\times10^{-6}$ \\
+NMI & Auto & FCM-WD & -0.0565 & $1.860\times10^{-5}$ & $5.580\times10^{-4}$ \\
+NMI & Auto & RM & +0.0265 & 0.0490 & 0.4904 \\
+FR & RM & FCM-D & -0.0184 & $8.273\times10^{-4}$ & 0.0182 \\
+FR & RM & FCM-S & -0.0198 & 0.0014 & 0.0300 \\
+FR & RM & GK & -0.0134 & 0.1105 & 0.7036 \\
+FR & RM & FCM & -0.0105 & 0.0139 & 0.2223 \\
+FR & RM & MFCM & +0.0075 & 0.1005 & 0.7036 \\
+FR & RM & F-MFCM & -0.0118 & 0.0121 & 0.2062 \\
+FR & RM & FCM-WD & -0.0492 & 0.0056 & 0.1011 \\
+FR & Auto & FCM-D & -0.0120 & 0.0139 & 0.2223 \\
+FR & Auto & FCM-S & -0.0134 & 0.0046 & 0.0870 \\
+FR & Auto & GK & -0.0071 & 0.3696 & 0.7036 \\
+FR & Auto & FCM & -0.0041 & 0.0630 & 0.5672 \\
+FR & Auto & MFCM & +0.0139 & 0.0407 & 0.4476 \\
+FR & Auto & F-MFCM & -0.0054 & 0.0699 & 0.5672 \\
+FR & Auto & FCM-WD & -0.0428 & 0.0181 & 0.2534 \\
+FR & Auto & RM & +0.0064 & 0.1287 & 0.7036 \\
+\end{longtable}
+\endgroup
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Associação exploratória de Spearman entre descritores sem rótulos e $\Delta$ = ARI do proposto menos o maior ARI dos sete concorrentes (médias nas nove condições).}
+\label{tab:assoc}
+\begin{tabular}{llrr}
+\toprule
+Proposto & Descritor & $\rho$ & $p$ \\
+\midrule
+RMFCM & $p$ & 0.308 & 0.0633 \\
+RMFCM & $c$ & -0.250 & 0.1352 \\
+RMFCM & $n$ & 0.324 & 0.0504 \\
+Auto-RMFCM & $p$ & 0.058 & 0.7325 \\
+Auto-RMFCM & $c$ & -0.243 & 0.1470 \\
+Auto-RMFCM & $n$ & 0.194 & 0.2495 \\
+Auto-RMFCM & $\lambda_A$ (mediana) & 0.148 & 0.3825 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Discussão dos resultados reais}
+Em ARI, os postos médios (sobre bases e condições) foram 5.68 para o Auto-RMFCM e 6.08 para o RMFCM; o menor posto médio foi 3.98 (FCM-S). As médias entre bases foram 0.175 (Auto-RMFCM), 0.148 (RMFCM) e 0.080 (MFCM); Auto-RMFCM e RMFCM tiveram o maior valor médio em 0 e 1 bases, respectivamente.
+
+Em NMI, os postos médios (sobre bases e condições) foram 5.92 para o Auto-RMFCM e 6.18 para o RMFCM; o menor posto médio foi 4.06 (FCM-S). As médias entre bases foram 0.185 (Auto-RMFCM), 0.158 (RMFCM) e 0.094 (MFCM); Auto-RMFCM e RMFCM tiveram o maior valor médio em 0 e 1 bases, respectivamente.
+
+Em FR, os postos médios (sobre bases e condições) foram 5.21 para o Auto-RMFCM e 5.50 para o RMFCM; o menor posto médio foi 4.07 (FCM-WD). As médias entre bases foram 0.645 (Auto-RMFCM), 0.639 (RMFCM) e 0.631 (MFCM); Auto-RMFCM e RMFCM tiveram o maior valor médio em 1 e 0 bases, respectivamente.
+
+O $\lambda$ automático foi nulo em pelo menos uma condição em 25 bases e em todas as condições em 0. Em média nas condições, o Auto-RMFCM ficou +0.028 em ARI em relação ao RMFCM com $\lambda=10^{-3}$ (maior ou igual em 21 bases) e -0.083 em relação ao melhor valor da grade escolhido com rótulos. O custo total de CPU da grade e do automático foi 69787 e 9231 segundos, razão de 7.56.
+
+Após a correção de Holm, as comparações significativas a 5\% foram: ARI, RMFCM versus FCM-D ($\Delta=-0.076$); ARI, RMFCM versus FCM-S ($\Delta=-0.103$); ARI, RMFCM versus FCM ($\Delta=-0.095$); ARI, RMFCM versus MFCM ($\Delta=+0.068$); ARI, RMFCM versus FCM-MFCM ($\Delta=-0.102$); ARI, RMFCM versus FCM-WD ($\Delta=-0.077$); ARI, Auto-RMFCM versus FCM-D ($\Delta=-0.049$); ARI, Auto-RMFCM versus FCM-S ($\Delta=-0.076$); ARI, Auto-RMFCM versus FCM ($\Delta=-0.067$); ARI, Auto-RMFCM versus MFCM ($\Delta=+0.096$); ARI, Auto-RMFCM versus FCM-MFCM ($\Delta=-0.074$); NMI, RMFCM versus FCM-D ($\Delta=-0.080$); NMI, RMFCM versus FCM-S ($\Delta=-0.101$); NMI, RMFCM versus FCM ($\Delta=-0.094$); NMI, RMFCM versus MFCM ($\Delta=+0.065$); NMI, RMFCM versus FCM-MFCM ($\Delta=-0.103$); NMI, RMFCM versus FCM-WD ($\Delta=-0.083$); NMI, Auto-RMFCM versus FCM-D ($\Delta=-0.053$); NMI, Auto-RMFCM versus FCM-S ($\Delta=-0.075$); NMI, Auto-RMFCM versus FCM ($\Delta=-0.068$); NMI, Auto-RMFCM versus MFCM ($\Delta=+0.091$); NMI, Auto-RMFCM versus FCM-MFCM ($\Delta=-0.076$); NMI, Auto-RMFCM versus FCM-WD ($\Delta=-0.056$); FR, RMFCM versus FCM-D ($\Delta=-0.018$); FR, RMFCM versus FCM-S ($\Delta=-0.020$). As demais não apresentaram diferença significativa, o que não autoriza concluir equivalência.
+
+Considerando a média nas condições, o Auto-RMFCM superou o maior ARI dos sete concorrentes em 0 de 37 bases, e o RMFCM em 1 (diferenças médias -0.113 e -0.141).
+
+Com PCA de duas ou cinco componentes (P1--P8), $p$ é pequeno e o limite superior $p^{-m}$ de $\lambda_A$ é relativamente grande ($0.25$ para $p=2$ e $0.04$ para $p=5$); em P9, sem PCA, $p$ é o número original de atributos e o limite é bem menor; com branqueamento, as componentes contínuas têm variância unitária e $\lambda_A$ depende somente dos MADs relativos e das colunas categóricas. Os casos de $\lambda=0$ resultam de colunas 0/1 com MAD nulo, mantidas sem padronização, e não constituem uma nova solução em relação ao MFCM, mas uma degenerescência prevista pela regra de calibração. Diferenças entre condições não devem ser atribuídas exclusivamente ao ajuste de $\lambda$, pois a transformação modifica o próprio critério de agrupamento. O custo reduzido da versão automática, por si só, não justifica sua adoção quando o ARI ou o FR são inferiores aos dos concorrentes.
+\clearpage
+\section{Discussão e ameaças à validade}
+A contribuição do RMFCM é a ligação explícita entre a pertinência por variável e a pertinência agregada. A regularização corrige a dissimilaridade nula causada por coincidência em uma única coordenada quando $\lambda>0$, preserva a proporcionalidade intragrupo do MFCM para protótipos fixos e não introduz métricas aprendidas. A propriedade $p^{-m}$ explica a escala reduzida da regularização, mas não implica que a razão de dispersões marginais seja um estimador consistente do melhor $\lambda$. A versão automática oferece uma parametrização determinística, não uma minimização conjunta do critério de agrupamento.
+
+As principais ameaças à validade são: a seleção exploratória dos cenários sintéticos, com dois grupos e duas dimensões; a sensibilidade a unidades e à presença de MAD nulo, agravada pela codificação 0/1 de variáveis categóricas; a redução por PCA a duas ou cinco componentes em oito das nove condições reais, que altera a heterogeneidade marginal usada pela calibração; a exclusão das seis bases de maior custo; os critérios de parada distintos entre as implementações concorrentes e as propostas; a definição comum de protótipos induzidos para $E_V$; e a comparação com um conjunto limitado de concorrentes. O benchmark fixa $m=2$ e conhece $c$. Os tempos dependem da implementação, da tolerância e da grade de busca.
+
+\section{Conclusão}
+Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão de dispersões entre grupos, o RMFCM regularizado pode melhorar a recuperação dos grupos e dos protótipos em relação ao MFCM e ao FCM adaptativo. O Auto-RMFCM pode aproximar-se do desempenho do RMFCM com a referência fixa nessas condições, evitando a busca completa. Quando uma métrica global ou por grupo descreve adequadamente as dispersões, os concorrentes adaptativos podem ser mais adequados. Em dados reais, a regra marginal não garante desempenho semelhante à referência fixa e recupera o MFCM quando há MAD nulo. A recomendação é condicional: considerar o RMFCM em estruturas de dispersão muito distintas, avaliando a escala, a dimensionalidade e a adequação de distâncias adaptativas, sem adotar a calibração automática como regra universal.
+
+\appendix
+\section{Resultados por condição e grade em dados reais}
+\label{app:real}
+As tabelas registram o ARI de cada método em cada condição de pré-processamento e ARI, NMI e FR da grade fixa de $\lambda$ (média nas nove condições). Os valores completos, por condição e métrica, estão em \texttt{results\_real/<MÉTODO>/sweep\_full\_id*.csv}.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{ARI por base na condição P1 (\texttt{standard|pca=2|whiten=False}).}\label{tab:app-P1}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.145 & 0.149 & 0.163 & 0.154 & 0.080 & 0.154 & 0.145 & 0.074 & 0.131 \\
+Lymphography & 0.170 & 0.170 & 0.169 & 0.188 & 0.054 & 0.188 & 0.230 & 0.046 & 0.147 \\
+Monk's Problem & 0.010 & -0.002 & -0.002 & 0.010 & 0.010 & -0.001 & -0.002 & 0.010 & 0.010 \\
+Sonar & 0.016 & 0.025 & -0.005 & 0.032 & 0.019 & 0.032 & -0.004 & 0.006 & 0.025 \\
+WDBC & 0.659 & 0.671 & 0.724 & 0.671 & 0.067 & 0.671 & 0.659 & 0.081 & 0.555 \\
+Wine & 0.896 & 0.879 & 0.878 & 0.912 & 0.196 & 0.912 & 0.912 & 0.417 & 0.879 \\
+Zoo & 0.566 & 0.595 & 0.430 & 0.605 & 0.150 & 0.605 & 0.651 & 0.401 & 0.580 \\
+Iris & 0.653 & 0.715 & 0.786 & 0.620 & 0.263 & 0.620 & 0.690 & 0.290 & 0.652 \\
+Glass & 0.225 & 0.237 & 0.210 & 0.237 & 0.142 & 0.237 & 0.280 & 0.141 & 0.247 \\
+Balance Scale & 0.075 & 0.075 & 0.075 & 0.025 & -0.002 & 0.025 & 0.075 & -0.003 & 0.025 \\
+Maternal Health Risk & 0.158 & 0.166 & 0.147 & 0.155 & 0.025 & 0.155 & 0.145 & 0.064 & 0.123 \\
+Thoracic Surgery & -0.038 & -0.022 & -0.022 & -0.006 & -0.000 & -0.006 & -0.022 & -0.001 & -0.017 \\
+Tic-Tac-Toe & -0.001 & -0.001 & -0.001 & -0.001 & 0.006 & -0.001 & -0.001 & 0.006 & -0.001 \\
+Car Evaluation & 0.120 & 0.099 & 0.022 & 0.053 & 0.082 & 0.053 & 0.153 & 0.028 & 0.004 \\
+Congressional Voting & 0.490 & 0.490 & 0.510 & 0.490 & 0.135 & 0.490 & 0.484 & 0.115 & 0.300 \\
+SPECT Heart & -0.004 & -0.004 & -0.002 & -0.001 & -0.010 & -0.001 & -0.025 & -0.050 & -0.009 \\
+Chess kr-vs-kp & -0.000 & -0.000 & -0.000 & -0.000 & 0.021 & -0.000 & -0.000 & 0.000 & -0.000 \\
+Soybean Small & 1.000 & 0.936 & 1.000 & 0.936 & 0.150 & 0.936 & 1.000 & 0.661 & 0.936 \\
+Breast Cancer Wisconsin Original & 0.776 & 0.814 & 0.633 & 0.814 & 0.415 & 0.814 & 0.798 & 0.572 & 0.750 \\
+Credit Approval & 0.204 & 0.142 & 0.160 & 0.142 & 0.041 & 0.142 & 0.212 & 0.018 & 0.191 \\
+Dermatology & 0.485 & 0.466 & 0.486 & 0.424 & 0.088 & 0.424 & 0.511 & 0.304 & 0.420 \\
+Ecoli & 0.324 & 0.322 & 0.326 & 0.312 & 0.062 & 0.312 & 0.360 & 0.104 & 0.320 \\
+Haberman Survival & -0.002 & 0.001 & 0.013 & 0.007 & -0.002 & 0.007 & -0.002 & -0.002 & 0.004 \\
+Hepatitis & 0.235 & 0.235 & 0.250 & 0.235 & 0.010 & 0.235 & 0.280 & -0.004 & 0.341 \\
+Mushroom & 0.590 & 0.619 & 0.581 & 0.622 & 0.059 & 0.622 & 0.614 & 0.610 & 0.619 \\
+Page Blocks & 0.021 & 0.032 & 0.011 & 0.023 & 0.029 & 0.023 & 0.004 & 0.031 & 0.021 \\
+Spambase & -0.025 & 0.377 & -0.016 & 0.467 & 0.491 & 0.467 & -0.026 & 0.482 & 0.465 \\
+German Credit & 0.002 & -0.005 & 0.050 & 0.019 & 0.011 & 0.019 & 0.051 & 0.015 & -0.003 \\
+Vehicle Silhouettes & 0.073 & 0.074 & 0.085 & 0.072 & 0.031 & 0.072 & 0.071 & 0.050 & 0.059 \\
+MAGIC Gamma & 0.003 & -0.000 & 0.036 & 0.003 & 0.015 & 0.003 & 0.020 & 0.112 & -0.001 \\
+Mammographic Mass & 0.348 & 0.359 & -0.001 & 0.359 & 0.044 & 0.359 & -0.001 & 0.045 & 0.368 \\
+Parkinsons & 0.196 & 0.156 & 0.087 & -0.035 & 0.092 & -0.035 & 0.345 & 0.092 & 0.137 \\
+Blood Transfusion & 0.061 & 0.019 & 0.049 & 0.045 & -0.014 & 0.045 & 0.059 & 0.042 & 0.072 \\
+Vertebral Column & 0.244 & 0.259 & 0.246 & 0.242 & 0.080 & 0.242 & 0.223 & 0.106 & 0.230 \\
+Banknote Authentication & 0.042 & 0.027 & 0.001 & 0.024 & 0.009 & 0.024 & 0.028 & 0.009 & 0.004 \\
+Phishing Websites & -0.002 & -0.002 & -0.002 & -0.001 & 0.045 & -0.001 & -0.002 & 0.080 & -0.001 \\
+Contraceptive Method Choice & 0.024 & 0.026 & 0.025 & 0.024 & 0.023 & 0.024 & 0.025 & 0.011 & 0.018 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{ARI por base na condição P2 (\texttt{standard|pca=2|whiten=True}).}\label{tab:app-P2}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.145 & 0.149 & 0.163 & 0.168 & 0.098 & 0.168 & 0.145 & 0.091 & 0.127 \\
+Lymphography & 0.170 & 0.170 & 0.169 & 0.170 & 0.054 & 0.170 & 0.159 & 0.052 & 0.155 \\
+Monk's Problem & 0.006 & 0.010 & -0.002 & 0.010 & 0.010 & -0.001 & -0.002 & 0.010 & 0.010 \\
+Sonar & 0.016 & 0.025 & -0.005 & 0.025 & 0.019 & 0.025 & -0.004 & 0.006 & 0.025 \\
+WDBC & 0.659 & 0.671 & 0.724 & 0.688 & 0.161 & 0.683 & 0.659 & 0.184 & 0.565 \\
+Wine & 0.896 & 0.879 & 0.878 & 0.912 & 0.030 & 0.912 & 0.912 & 0.078 & 0.929 \\
+Zoo & 0.566 & 0.595 & 0.430 & 0.505 & 0.280 & 0.524 & 0.664 & 0.385 & 0.539 \\
+Iris & 0.653 & 0.715 & 0.786 & 0.571 & 0.353 & 0.571 & 0.620 & 0.399 & 0.620 \\
+Glass & 0.225 & 0.237 & 0.210 & 0.237 & 0.135 & 0.237 & 0.282 & 0.125 & 0.254 \\
+Balance Scale & 0.075 & 0.075 & 0.075 & 0.025 & -0.002 & 0.025 & 0.075 & -0.003 & 0.025 \\
+Maternal Health Risk & 0.157 & 0.162 & 0.147 & 0.120 & 0.041 & 0.120 & 0.139 & 0.058 & 0.124 \\
+Thoracic Surgery & -0.038 & -0.022 & -0.022 & -0.004 & 0.001 & -0.004 & -0.022 & 0.001 & -0.012 \\
+Tic-Tac-Toe & -0.001 & -0.001 & -0.001 & -0.001 & 0.007 & -0.001 & -0.001 & 0.006 & -0.001 \\
+Car Evaluation & 0.028 & 0.099 & 0.022 & 0.053 & 0.082 & 0.053 & 0.143 & 0.004 & 0.004 \\
+Congressional Voting & 0.490 & 0.490 & 0.510 & 0.490 & 0.220 & 0.490 & 0.484 & 0.238 & 0.503 \\
+SPECT Heart & -0.004 & -0.004 & -0.002 & 0.007 & -0.048 & 0.007 & -0.014 & -0.049 & 0.004 \\
+Chess kr-vs-kp & -0.000 & -0.000 & -0.000 & 0.001 & 0.016 & 0.001 & -0.000 & 0.016 & -0.000 \\
+Soybean Small & 1.000 & 0.936 & 1.000 & 0.936 & 0.156 & 0.936 & 1.000 & 0.673 & 0.936 \\
+Breast Cancer Wisconsin Original & 0.776 & 0.814 & 0.633 & 0.825 & 0.022 & 0.825 & 0.803 & 0.058 & 0.841 \\
+Credit Approval & 0.204 & 0.142 & 0.160 & 0.166 & 0.063 & 0.166 & 0.206 & 0.028 & 0.183 \\
+Dermatology & 0.485 & 0.466 & 0.486 & 0.433 & 0.093 & 0.433 & 0.468 & 0.324 & 0.418 \\
+Ecoli & 0.324 & 0.322 & 0.326 & 0.323 & 0.071 & 0.323 & 0.294 & 0.120 & 0.315 \\
+Haberman Survival & -0.002 & 0.001 & 0.013 & 0.009 & -0.002 & 0.009 & -0.002 & -0.002 & 0.004 \\
+Hepatitis & 0.235 & 0.235 & 0.250 & 0.250 & 0.020 & 0.250 & 0.280 & 0.020 & 0.323 \\
+Mushroom & 0.590 & 0.619 & 0.581 & 0.468 & 0.610 & 0.468 & 0.614 & 0.610 & 0.615 \\
+Page Blocks & 0.021 & 0.032 & 0.011 & 0.034 & 0.004 & 0.034 & 0.012 & 0.028 & 0.030 \\
+Spambase & -0.025 & 0.377 & -0.016 & 0.412 & 0.096 & 0.412 & -0.023 & 0.490 & 0.420 \\
+German Credit & 0.002 & -0.005 & 0.050 & -0.002 & 0.012 & -0.002 & 0.051 & 0.014 & -0.004 \\
+Vehicle Silhouettes & 0.073 & 0.074 & 0.085 & 0.073 & 0.054 & 0.073 & 0.072 & 0.048 & 0.063 \\
+MAGIC Gamma & 0.003 & -0.000 & 0.036 & 0.008 & 0.103 & 0.008 & 0.021 & 0.100 & 0.002 \\
+Mammographic Mass & 0.348 & 0.359 & -0.001 & 0.359 & 0.071 & 0.359 & -0.001 & 0.065 & 0.380 \\
+Parkinsons & 0.196 & 0.156 & 0.087 & 0.114 & -0.020 & 0.114 & 0.385 & 0.233 & 0.114 \\
+Blood Transfusion & 0.061 & 0.019 & 0.049 & 0.027 & 0.034 & 0.027 & 0.073 & 0.033 & 0.050 \\
+Vertebral Column & 0.244 & 0.259 & 0.246 & 0.256 & 0.091 & 0.256 & 0.262 & 0.124 & 0.244 \\
+Banknote Authentication & 0.042 & 0.027 & 0.001 & -0.001 & 0.007 & -0.001 & 0.021 & 0.007 & 0.004 \\
+Phishing Websites & -0.002 & -0.002 & -0.002 & 0.457 & 0.075 & 0.457 & -0.002 & 0.075 & 0.002 \\
+Contraceptive Method Choice & 0.024 & 0.026 & 0.025 & 0.020 & 0.003 & 0.020 & 0.024 & 0.009 & 0.021 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{ARI por base na condição P3 (\texttt{standard|pca=5|whiten=False}).}\label{tab:app-P3}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.244 & 0.150 & 0.035 & 0.178 & 0.135 & 0.178 & 0.249 & 0.165 & 0.181 \\
+Lymphography & 0.038 & 0.048 & 0.203 & 0.104 & 0.029 & 0.109 & 0.249 & 0.007 & 0.089 \\
+Monk's Problem & 0.109 & 0.060 & 0.054 & -0.002 & 0.010 & 0.032 & -0.002 & -0.000 & 0.065 \\
+Sonar & 0.022 & 0.011 & 0.022 & 0.029 & 0.036 & 0.019 & 0.001 & 0.001 & 0.004 \\
+WDBC & 0.768 & 0.401 & 0.514 & 0.683 & -0.002 & 0.683 & 0.719 & 0.024 & 0.422 \\
+Wine & 0.848 & 0.899 & 0.643 & 0.897 & 0.028 & 0.880 & 0.846 & 0.274 & 0.630 \\
+Zoo & 0.380 & 0.570 & 0.336 & 0.545 & 0.366 & 0.535 & 0.442 & 0.545 & 0.000 \\
+Iris & 0.676 & 0.653 & 0.743 & 0.630 & 0.018 & 0.630 & 0.654 & 0.448 & 0.246 \\
+Glass & 0.180 & 0.144 & 0.145 & 0.143 & 0.014 & 0.140 & 0.283 & 0.120 & 0.146 \\
+Balance Scale & 0.019 & 0.047 & 0.018 & 0.134 & 0.002 & 0.066 & 0.019 & 0.047 & 0.000 \\
+Maternal Health Risk & 0.071 & 0.039 & 0.035 & 0.116 & 0.003 & 0.125 & 0.097 & 0.010 & 0.102 \\
+Thoracic Surgery & -0.005 & -0.003 & -0.000 & 0.000 & 0.023 & -0.001 & -0.086 & -0.001 & 0.000 \\
+Tic-Tac-Toe & 0.002 & 0.003 & 0.005 & 0.054 & 0.005 & -0.001 & -0.005 & -0.001 & 0.000 \\
+Car Evaluation & 0.013 & 0.106 & 0.011 & 0.110 & 0.009 & 0.027 & 0.018 & 0.048 & 0.000 \\
+Congressional Voting & 0.497 & 0.503 & 0.234 & 0.484 & 0.550 & 0.517 & 0.490 & 0.490 & 0.152 \\
+SPECT Heart & 0.121 & 0.049 & 0.046 & 0.021 & 0.026 & 0.015 & 0.025 & -0.029 & -0.008 \\
+Chess kr-vs-kp & -0.000 & 0.009 & 0.002 & 0.029 & 0.002 & 0.023 & 0.001 & 0.006 & 0.000 \\
+Soybean Small & 0.501 & 1.000 & 0.209 & 0.953 & 0.518 & 1.000 & 0.770 & 0.875 & 0.000 \\
+Breast Cancer Wisconsin Original & 0.750 & 0.825 & 0.498 & 0.808 & 0.014 & 0.814 & 0.792 & 0.582 & 0.699 \\
+Credit Approval & 0.000 & 0.038 & -0.001 & 0.012 & 0.001 & 0.038 & 0.034 & 0.170 & 0.000 \\
+Dermatology & 0.701 & 0.703 & 0.714 & 0.867 & 0.054 & 0.701 & 0.735 & 0.466 & 0.643 \\
+Ecoli & 0.343 & 0.384 & 0.428 & 0.364 & 0.016 & 0.368 & 0.532 & 0.269 & 0.303 \\
+Haberman Survival & -0.002 & 0.002 & 0.184 & 0.002 & 0.005 & 0.002 & 0.038 & 0.005 & -0.001 \\
+Hepatitis & 0.235 & 0.057 & 0.359 & 0.202 & 0.043 & 0.222 & 0.269 & 0.202 & 0.000 \\
+Mushroom & 0.017 & 0.257 & 0.000 & -0.000 & 0.016 & 0.578 & 0.041 & 0.613 & 0.000 \\
+Page Blocks & 0.030 & 0.071 & 0.261 & 0.025 & 0.031 & 0.032 & 0.018 & 0.051 & 0.023 \\
+Spambase & 0.156 & 0.429 & 0.073 & 0.514 & 0.044 & 0.519 & 0.188 & 0.117 & 0.457 \\
+German Credit & 0.000 & 0.000 & -0.003 & 0.043 & 0.001 & -0.000 & 0.000 & -0.004 & 0.000 \\
+Vehicle Silhouettes & 0.065 & 0.071 & 0.057 & 0.070 & 0.006 & 0.071 & 0.094 & 0.041 & 0.063 \\
+MAGIC Gamma & 0.045 & 0.137 & -0.000 & 0.002 & 0.000 & 0.001 & 0.032 & 0.006 & -0.004 \\
+Mammographic Mass & 0.323 & 0.362 & -0.000 & 0.359 & 0.051 & 0.359 & -0.001 & 0.258 & 0.312 \\
+Parkinsons & 0.020 & 0.054 & -0.014 & 0.004 & 0.012 & 0.024 & 0.014 & 0.002 & 0.043 \\
+Blood Transfusion & -0.016 & -0.005 & 0.026 & 0.026 & -0.037 & 0.030 & -0.012 & 0.026 & -0.043 \\
+Vertebral Column & 0.347 & 0.235 & 0.294 & 0.221 & 0.016 & 0.218 & 0.251 & 0.054 & 0.201 \\
+Banknote Authentication & 0.659 & 0.841 & 0.006 & 0.030 & 0.010 & 0.029 & 0.042 & -0.001 & 0.064 \\
+Phishing Websites & -0.002 & 0.527 & 0.001 & 0.495 & 0.028 & 0.494 & -0.002 & 0.027 & 0.001 \\
+Contraceptive Method Choice & -0.004 & 0.038 & -0.012 & 0.012 & -0.005 & -0.004 & -0.002 & 0.018 & 0.000 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{ARI por base na condição P4 (\texttt{standard|pca=5|whiten=True}).}\label{tab:app-P4}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.244 & 0.150 & 0.035 & 0.141 & 0.049 & 0.141 & 0.231 & 0.150 & 0.221 \\
+Lymphography & 0.027 & 0.048 & 0.203 & 0.037 & 0.017 & 0.066 & 0.288 & 0.009 & 0.066 \\
+Monk's Problem & 0.109 & 0.109 & 0.020 & 0.109 & 0.003 & -0.002 & -0.002 & 0.004 & 0.015 \\
+Sonar & 0.019 & 0.011 & 0.022 & 0.006 & 0.044 & 0.016 & 0.025 & 0.040 & 0.044 \\
+WDBC & 0.768 & 0.225 & 0.514 & 0.190 & 0.058 & 0.573 & 0.672 & 0.072 & 0.332 \\
+Wine & 0.848 & 0.899 & 0.643 & 0.835 & 0.069 & 0.884 & 0.830 & 0.113 & 0.628 \\
+Zoo & 0.310 & 0.383 & 0.336 & 0.501 & 0.389 & 0.489 & 0.425 & 0.501 & 0.000 \\
+Iris & 0.676 & 0.653 & 0.743 & 0.503 & 0.224 & 0.499 & 0.568 & 0.240 & 0.499 \\
+Glass & 0.180 & 0.144 & 0.145 & 0.152 & 0.009 & 0.155 & 0.233 & 0.069 & 0.151 \\
+Balance Scale & 0.019 & 0.047 & 0.018 & 0.134 & 0.002 & 0.066 & 0.019 & 0.047 & 0.000 \\
+Maternal Health Risk & 0.071 & 0.050 & 0.035 & 0.074 & 0.005 & 0.086 & 0.099 & 0.006 & 0.046 \\
+Thoracic Surgery & 0.001 & 0.005 & -0.000 & 0.001 & 0.020 & -0.002 & -0.060 & 0.001 & 0.000 \\
+Tic-Tac-Toe & 0.002 & 0.003 & 0.005 & 0.054 & 0.005 & -0.001 & -0.005 & -0.001 & 0.000 \\
+Car Evaluation & 0.013 & 0.106 & 0.011 & 0.110 & 0.009 & 0.027 & 0.018 & 0.048 & 0.000 \\
+Congressional Voting & 0.497 & 0.503 & 0.234 & 0.484 & 0.550 & 0.517 & 0.490 & 0.490 & 0.152 \\
+SPECT Heart & 0.121 & 0.049 & 0.046 & 0.053 & -0.027 & 0.042 & 0.034 & -0.032 & 0.010 \\
+Chess kr-vs-kp & -0.000 & 0.009 & 0.002 & 0.029 & 0.002 & 0.023 & 0.001 & 0.006 & 0.000 \\
+Soybean Small & 0.501 & 1.000 & 0.209 & 0.953 & 0.518 & 1.000 & 0.770 & 0.875 & 0.000 \\
+Breast Cancer Wisconsin Original & 0.750 & 0.825 & 0.498 & 0.857 & 0.230 & 0.857 & 0.776 & 0.213 & 0.669 \\
+Credit Approval & -0.005 & 0.002 & -0.001 & 0.000 & 0.178 & 0.047 & 0.004 & 0.028 & 0.000 \\
+Dermatology & 0.701 & 0.703 & 0.714 & 0.799 & 0.100 & 0.822 & 0.695 & 0.432 & 0.790 \\
+Ecoli & 0.343 & 0.384 & 0.428 & 0.413 & 0.030 & 0.394 & 0.355 & 0.102 & 0.414 \\
+Haberman Survival & -0.002 & 0.002 & 0.184 & -0.001 & 0.007 & -0.002 & 0.062 & 0.002 & 0.007 \\
+Hepatitis & 0.235 & 0.057 & 0.359 & 0.057 & 0.053 & 0.004 & 0.305 & 0.250 & 0.000 \\
+Mushroom & 0.017 & 0.257 & 0.000 & -0.000 & 0.016 & 0.578 & 0.041 & 0.613 & 0.000 \\
+Page Blocks & 0.029 & 0.071 & 0.261 & 0.075 & 0.028 & 0.075 & 0.070 & 0.068 & 0.078 \\
+Spambase & 0.157 & 0.429 & 0.073 & 0.415 & 0.095 & 0.421 & 0.299 & 0.145 & 0.389 \\
+German Credit & 0.000 & -0.001 & -0.003 & 0.012 & 0.000 & 0.002 & 0.015 & -0.001 & 0.000 \\
+Vehicle Silhouettes & 0.065 & 0.072 & 0.057 & 0.068 & 0.032 & 0.073 & 0.080 & 0.022 & 0.074 \\
+MAGIC Gamma & 0.045 & 0.137 & -0.000 & 0.140 & 0.010 & 0.085 & 0.018 & 0.061 & 0.109 \\
+Mammographic Mass & 0.323 & 0.362 & -0.000 & 0.323 & 0.126 & 0.351 & -0.001 & 0.072 & 0.283 \\
+Parkinsons & 0.020 & 0.054 & -0.014 & 0.048 & -0.003 & 0.032 & 0.012 & -0.005 & 0.036 \\
+Blood Transfusion & 0.018 & 0.026 & 0.024 & -0.013 & -0.012 & -0.007 & 0.025 & 0.020 & 0.033 \\
+Vertebral Column & 0.345 & 0.294 & 0.294 & 0.214 & 0.006 & 0.169 & 0.209 & 0.034 & 0.192 \\
+Banknote Authentication & 0.659 & 0.841 & 0.006 & 0.857 & 0.016 & 0.854 & 0.053 & 0.002 & 0.443 \\
+Phishing Websites & -0.002 & 0.527 & 0.001 & 0.523 & 0.029 & 0.552 & -0.002 & 0.008 & 0.008 \\
+Contraceptive Method Choice & -0.004 & 0.038 & -0.011 & 0.017 & -0.006 & 0.012 & 0.011 & 0.034 & 0.000 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{ARI por base na condição P5 (\texttt{yeojohnson|pca=2|whiten=False}).}\label{tab:app-P5}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.098 & 0.087 & 0.077 & 0.087 & 0.036 & 0.087 & 0.098 & 0.041 & 0.080 \\
+Lymphography & 0.111 & 0.103 & 0.336 & 0.164 & 0.007 & 0.164 & 0.115 & 0.029 & 0.116 \\
+Monk's Problem & 0.010 & 0.010 & -0.002 & 0.010 & 0.010 & 0.010 & 0.010 & -0.001 & 0.010 \\
+Sonar & 0.036 & 0.036 & 0.036 & 0.032 & -0.004 & 0.032 & 0.036 & 0.029 & 0.044 \\
+WDBC & 0.661 & 0.684 & 0.690 & 0.678 & 0.077 & 0.678 & 0.678 & 0.080 & 0.466 \\
+Wine & 0.867 & 0.864 & 0.895 & 0.864 & 0.174 & 0.864 & 0.867 & 0.331 & 0.817 \\
+Zoo & 0.566 & 0.595 & 0.430 & 0.605 & 0.150 & 0.605 & 0.651 & 0.401 & 0.580 \\
+Iris & 0.652 & 0.715 & 0.786 & 0.641 & 0.290 & 0.641 & 0.664 & 0.365 & 0.641 \\
+Glass & 0.217 & 0.233 & 0.227 & 0.224 & 0.044 & 0.224 & 0.230 & 0.069 & 0.213 \\
+Balance Scale & 0.075 & 0.075 & 0.075 & 0.025 & -0.002 & 0.025 & 0.075 & -0.003 & 0.025 \\
+Maternal Health Risk & 0.164 & 0.161 & 0.167 & 0.161 & 0.019 & 0.161 & 0.147 & 0.057 & 0.144 \\
+Thoracic Surgery & -0.002 & -0.001 & 0.004 & -0.001 & -0.000 & -0.001 & -0.002 & -0.001 & 0.006 \\
+Tic-Tac-Toe & -0.001 & -0.001 & -0.001 & -0.001 & 0.006 & -0.001 & -0.001 & 0.006 & -0.001 \\
+Car Evaluation & 0.120 & 0.099 & 0.022 & 0.053 & 0.082 & 0.053 & 0.153 & 0.028 & 0.004 \\
+Congressional Voting & 0.490 & 0.490 & 0.510 & 0.490 & 0.135 & 0.490 & 0.484 & 0.115 & 0.300 \\
+SPECT Heart & -0.004 & -0.004 & -0.002 & -0.001 & -0.010 & -0.001 & -0.025 & -0.050 & -0.009 \\
+Chess kr-vs-kp & -0.000 & -0.000 & -0.000 & -0.000 & 0.021 & -0.000 & -0.000 & 0.000 & -0.000 \\
+Soybean Small & 1.000 & 0.936 & 1.000 & 0.936 & 0.150 & 0.936 & 1.000 & 0.661 & 0.936 \\
+Breast Cancer Wisconsin Original & 0.863 & 0.897 & 0.304 & 0.897 & 0.537 & 0.897 & 0.885 & 0.550 & 0.863 \\
+Credit Approval & 0.291 & 0.291 & 0.272 & 0.297 & 0.012 & 0.297 & 0.301 & 0.049 & 0.321 \\
+Dermatology & 0.552 & 0.577 & 0.515 & 0.565 & 0.059 & 0.565 & 0.561 & 0.443 & 0.563 \\
+Ecoli & 0.324 & 0.307 & 0.320 & 0.323 & 0.064 & 0.323 & 0.311 & 0.081 & 0.285 \\
+Haberman Survival & 0.024 & 0.031 & 0.024 & 0.059 & 0.050 & 0.059 & 0.022 & 0.050 & 0.054 \\
+Hepatitis & 0.175 & 0.175 & 0.187 & 0.175 & 0.035 & 0.175 & 0.175 & -0.004 & 0.168 \\
+Mushroom & 0.590 & 0.619 & 0.581 & 0.622 & 0.059 & 0.622 & 0.614 & 0.610 & 0.619 \\
+Page Blocks & 0.028 & 0.027 & 0.026 & 0.033 & 0.016 & 0.032 & 0.029 & 0.016 & 0.031 \\
+Spambase & 0.509 & 0.480 & 0.076 & 0.448 & 0.064 & 0.448 & 0.536 & 0.062 & 0.367 \\
+German Credit & 0.009 & 0.010 & 0.002 & 0.008 & 0.004 & 0.008 & 0.004 & 0.004 & 0.007 \\
+Vehicle Silhouettes & 0.073 & 0.073 & 0.081 & 0.071 & 0.020 & 0.071 & 0.077 & 0.035 & 0.063 \\
+MAGIC Gamma & 0.014 & 0.001 & 0.015 & 0.001 & 0.018 & 0.001 & 0.019 & 0.002 & 0.001 \\
+Mammographic Mass & 0.353 & 0.371 & -0.001 & 0.371 & 0.049 & 0.371 & 0.359 & 0.052 & 0.386 \\
+Parkinsons & 0.001 & 0.129 & 0.169 & 0.129 & -0.003 & 0.129 & 0.129 & -0.004 & 0.114 \\
+Blood Transfusion & 0.082 & 0.076 & 0.075 & 0.006 & 0.011 & 0.006 & 0.085 & 0.028 & 0.011 \\
+Vertebral Column & 0.236 & 0.261 & 0.256 & 0.267 & 0.090 & 0.267 & 0.270 & 0.097 & 0.250 \\
+Banknote Authentication & 0.018 & 0.018 & 0.002 & 0.013 & 0.021 & 0.013 & 0.019 & 0.058 & 0.003 \\
+Phishing Websites & -0.002 & -0.002 & -0.002 & -0.000 & 0.056 & -0.000 & -0.002 & 0.080 & -0.001 \\
+Contraceptive Method Choice & 0.023 & 0.023 & 0.024 & 0.027 & 0.003 & 0.027 & 0.022 & 0.005 & 0.019 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{ARI por base na condição P6 (\texttt{yeojohnson|pca=2|whiten=True}).}\label{tab:app-P6}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.098 & 0.087 & 0.077 & 0.077 & 0.045 & 0.077 & 0.098 & 0.048 & 0.094 \\
+Lymphography & 0.111 & 0.103 & 0.336 & 0.137 & 0.010 & 0.137 & 0.102 & 0.029 & 0.114 \\
+Monk's Problem & 0.010 & 0.010 & -0.002 & 0.010 & 0.010 & 0.010 & 0.010 & -0.001 & 0.010 \\
+Sonar & 0.036 & 0.036 & 0.036 & 0.040 & -0.004 & 0.036 & 0.036 & 0.032 & 0.044 \\
+WDBC & 0.661 & 0.684 & 0.690 & 0.632 & 0.235 & 0.621 & 0.666 & 0.146 & 0.708 \\
+Wine & 0.867 & 0.864 & 0.895 & 0.929 & 0.187 & 0.929 & 0.867 & 0.374 & 0.880 \\
+Zoo & 0.566 & 0.595 & 0.430 & 0.505 & 0.280 & 0.524 & 0.664 & 0.385 & 0.539 \\
+Iris & 0.652 & 0.715 & 0.786 & 0.542 & 0.379 & 0.542 & 0.664 & 0.379 & 0.641 \\
+Glass & 0.222 & 0.233 & 0.227 & 0.214 & 0.048 & 0.214 & 0.224 & 0.069 & 0.208 \\
+Balance Scale & 0.075 & 0.075 & 0.075 & 0.025 & -0.002 & 0.025 & 0.075 & -0.003 & 0.025 \\
+Maternal Health Risk & 0.164 & 0.162 & 0.167 & 0.118 & 0.064 & 0.118 & 0.148 & 0.062 & 0.144 \\
+Thoracic Surgery & -0.002 & -0.001 & 0.004 & 0.005 & -0.001 & 0.005 & -0.002 & -0.001 & -0.002 \\
+Tic-Tac-Toe & -0.001 & -0.001 & -0.001 & -0.001 & 0.007 & -0.001 & -0.001 & 0.006 & -0.001 \\
+Car Evaluation & 0.028 & 0.099 & 0.022 & 0.053 & 0.082 & 0.053 & 0.143 & 0.004 & 0.004 \\
+Congressional Voting & 0.490 & 0.490 & 0.510 & 0.490 & 0.220 & 0.490 & 0.484 & 0.238 & 0.503 \\
+SPECT Heart & -0.004 & -0.004 & -0.002 & 0.007 & -0.048 & 0.007 & -0.014 & -0.049 & 0.004 \\
+Chess kr-vs-kp & -0.000 & -0.000 & -0.000 & 0.001 & 0.016 & 0.001 & -0.000 & 0.016 & -0.000 \\
+Soybean Small & 1.000 & 0.936 & 1.000 & 0.936 & 0.156 & 0.936 & 1.000 & 0.673 & 0.936 \\
+Breast Cancer Wisconsin Original & 0.863 & 0.897 & 0.304 & 0.304 & 0.858 & 0.304 & 0.897 & 0.847 & 0.842 \\
+Credit Approval & 0.291 & 0.291 & 0.272 & 0.230 & 0.032 & 0.230 & 0.297 & 0.098 & 0.175 \\
+Dermatology & 0.552 & 0.577 & 0.515 & 0.551 & 0.334 & 0.551 & 0.562 & 0.430 & 0.551 \\
+Ecoli & 0.326 & 0.307 & 0.320 & 0.308 & 0.102 & 0.308 & 0.314 & 0.123 & 0.294 \\
+Haberman Survival & 0.020 & 0.031 & 0.024 & 0.082 & 0.053 & 0.082 & 0.022 & 0.053 & 0.073 \\
+Hepatitis & 0.175 & 0.175 & 0.187 & 0.207 & 0.075 & 0.207 & 0.175 & 0.075 & 0.168 \\
+Mushroom & 0.590 & 0.619 & 0.581 & 0.468 & 0.610 & 0.468 & 0.614 & 0.610 & 0.615 \\
+Page Blocks & 0.028 & 0.027 & 0.026 & 0.026 & 0.005 & 0.026 & 0.040 & 0.012 & 0.030 \\
+Spambase & 0.509 & 0.480 & 0.076 & 0.367 & 0.065 & 0.367 & 0.534 & 0.064 & 0.355 \\
+German Credit & 0.009 & 0.010 & 0.002 & -0.000 & 0.003 & -0.000 & 0.004 & 0.003 & -0.000 \\
+Vehicle Silhouettes & 0.073 & 0.073 & 0.081 & 0.076 & 0.061 & 0.076 & 0.073 & 0.054 & 0.066 \\
+MAGIC Gamma & 0.014 & 0.001 & 0.015 & -0.001 & -0.000 & -0.001 & 0.019 & -0.000 & 0.001 \\
+Mammographic Mass & 0.353 & 0.371 & -0.001 & 0.359 & 0.097 & 0.359 & 0.359 & 0.087 & 0.398 \\
+Parkinsons & 0.001 & 0.129 & 0.169 & 0.100 & -0.002 & 0.100 & 0.129 & -0.000 & 0.108 \\
+Blood Transfusion & 0.082 & 0.076 & 0.075 & 0.061 & 0.017 & 0.061 & 0.082 & 0.016 & 0.054 \\
+Vertebral Column & 0.236 & 0.261 & 0.256 & 0.279 & 0.132 & 0.279 & 0.266 & 0.089 & 0.265 \\
+Banknote Authentication & 0.018 & 0.018 & 0.002 & 0.002 & 0.044 & 0.002 & 0.019 & 0.046 & -0.000 \\
+Phishing Websites & -0.002 & -0.002 & -0.002 & 0.492 & 0.046 & 0.492 & -0.002 & 0.075 & 0.004 \\
+Contraceptive Method Choice & 0.023 & 0.023 & 0.024 & 0.021 & 0.006 & 0.020 & 0.022 & 0.007 & 0.020 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{ARI por base na condição P7 (\texttt{yeojohnson|pca=5|whiten=False}).}\label{tab:app-P7}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.173 & 0.077 & 0.031 & 0.087 & 0.041 & 0.087 & 0.127 & 0.103 & 0.119 \\
+Lymphography & 0.011 & 0.084 & 0.016 & 0.100 & -0.011 & 0.094 & 0.000 & 0.028 & 0.073 \\
+Monk's Problem & 0.109 & 0.011 & 0.054 & 0.070 & 0.005 & 0.036 & -0.002 & -0.002 & 0.006 \\
+Sonar & 0.116 & 0.040 & 0.001 & 0.029 & -0.000 & 0.036 & -0.004 & -0.004 & 0.019 \\
+WDBC & 0.129 & 0.462 & 0.511 & 0.638 & 0.000 & 0.633 & 0.719 & 0.026 & 0.320 \\
+Wine & 0.817 & 0.867 & 0.785 & 0.865 & 0.045 & 0.848 & 0.831 & 0.102 & 0.554 \\
+Zoo & 0.380 & 0.570 & 0.336 & 0.545 & 0.366 & 0.535 & 0.442 & 0.545 & 0.000 \\
+Iris & 0.701 & 0.771 & 0.705 & 0.641 & 0.021 & 0.641 & 0.677 & 0.447 & 0.195 \\
+Glass & 0.145 & 0.157 & 0.117 & 0.161 & 0.014 & 0.163 & 0.176 & 0.096 & 0.168 \\
+Balance Scale & 0.019 & 0.047 & 0.018 & 0.134 & 0.002 & 0.066 & 0.019 & 0.047 & 0.000 \\
+Maternal Health Risk & 0.044 & 0.017 & 0.133 & 0.164 & 0.011 & 0.164 & 0.190 & 0.005 & 0.045 \\
+Thoracic Surgery & -0.005 & -0.007 & -0.025 & -0.001 & 0.007 & -0.001 & -0.086 & -0.001 & 0.000 \\
+Tic-Tac-Toe & 0.002 & 0.003 & 0.005 & 0.054 & 0.005 & -0.001 & -0.005 & -0.001 & 0.000 \\
+Car Evaluation & 0.013 & 0.106 & 0.011 & 0.110 & 0.009 & 0.027 & 0.018 & 0.048 & 0.000 \\
+Congressional Voting & 0.497 & 0.503 & 0.234 & 0.484 & 0.550 & 0.517 & 0.490 & 0.490 & 0.152 \\
+SPECT Heart & 0.121 & 0.049 & 0.046 & 0.021 & 0.026 & 0.015 & 0.025 & -0.029 & -0.008 \\
+Chess kr-vs-kp & -0.000 & 0.009 & 0.002 & 0.029 & 0.002 & 0.023 & 0.001 & 0.006 & 0.000 \\
+Soybean Small & 0.501 & 1.000 & 0.209 & 0.953 & 0.518 & 1.000 & 0.770 & 0.875 & 0.000 \\
+Breast Cancer Wisconsin Original & 0.847 & 0.712 & 0.304 & 0.897 & 0.057 & 0.897 & 0.847 & 0.577 & 0.772 \\
+Credit Approval & 0.018 & 0.018 & 0.030 & -0.000 & 0.157 & 0.023 & 0.081 & 0.272 & 0.000 \\
+Dermatology & 0.726 & 0.726 & 0.749 & 0.930 & 0.111 & 0.930 & 0.703 & 0.572 & 0.880 \\
+Ecoli & 0.345 & 0.370 & 0.413 & 0.385 & 0.006 & 0.379 & 0.344 & 0.203 & 0.283 \\
+Haberman Survival & 0.020 & 0.081 & 0.024 & 0.059 & 0.000 & 0.067 & 0.037 & 0.059 & 0.009 \\
+Hepatitis & 0.194 & -0.016 & 0.359 & 0.129 & 0.064 & 0.129 & 0.235 & 0.129 & 0.000 \\
+Mushroom & 0.017 & 0.257 & 0.000 & -0.000 & 0.016 & 0.578 & 0.041 & 0.613 & 0.000 \\
+Page Blocks & 0.050 & 0.038 & 0.059 & 0.018 & 0.005 & 0.019 & 0.089 & 0.014 & 0.014 \\
+Spambase & 0.570 & 0.255 & 0.096 & 0.448 & 0.003 & 0.432 & 0.482 & 0.012 & 0.405 \\
+German Credit & -0.002 & 0.010 & -0.005 & 0.011 & 0.029 & 0.009 & -0.002 & 0.001 & 0.000 \\
+Vehicle Silhouettes & 0.070 & 0.083 & 0.071 & 0.073 & 0.014 & 0.073 & 0.077 & 0.048 & 0.074 \\
+MAGIC Gamma & -0.000 & 0.042 & 0.000 & 0.001 & -0.000 & 0.001 & 0.035 & 0.004 & -0.005 \\
+Mammographic Mass & 0.309 & 0.365 & -0.000 & 0.365 & 0.031 & 0.359 & 0.278 & 0.177 & 0.314 \\
+Parkinsons & 0.059 & -0.004 & 0.021 & 0.122 & -0.006 & 0.122 & 0.122 & -0.010 & 0.060 \\
+Blood Transfusion & -0.003 & 0.066 & -0.022 & 0.008 & -0.013 & 0.008 & -0.016 & 0.023 & -0.007 \\
+Vertebral Column & 0.483 & 0.332 & 0.440 & 0.281 & -0.001 & 0.290 & 0.275 & -0.003 & 0.134 \\
+Banknote Authentication & 0.629 & 0.881 & 0.004 & 0.017 & 0.004 & 0.017 & 0.028 & 0.007 & 0.012 \\
+Phishing Websites & -0.002 & 0.525 & 0.001 & 0.526 & 0.001 & 0.528 & -0.002 & 0.012 & 0.002 \\
+Contraceptive Method Choice & -0.004 & 0.038 & -0.012 & 0.013 & -0.003 & 0.011 & 0.005 & 0.012 & 0.000 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{ARI por base na condição P8 (\texttt{yeojohnson|pca=5|whiten=True}).}\label{tab:app-P8}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.173 & 0.077 & 0.031 & 0.084 & -0.005 & 0.084 & 0.159 & 0.109 & 0.120 \\
+Lymphography & 0.011 & 0.020 & 0.016 & 0.115 & 0.005 & 0.008 & 0.028 & 0.032 & 0.049 \\
+Monk's Problem & 0.103 & -0.002 & 0.020 & -0.002 & 0.010 & -0.002 & -0.002 & 0.006 & -0.002 \\
+Sonar & 0.068 & 0.022 & -0.000 & 0.073 & -0.001 & -0.003 & 0.058 & -0.001 & 0.096 \\
+WDBC & 0.252 & 0.024 & 0.511 & 0.017 & 0.039 & -0.002 & 0.689 & 0.050 & 0.072 \\
+Wine & 0.817 & 0.867 & 0.785 & 0.852 & 0.039 & 0.867 & 0.800 & 0.181 & 0.688 \\
+Zoo & 0.310 & 0.383 & 0.336 & 0.501 & 0.389 & 0.489 & 0.425 & 0.501 & 0.000 \\
+Iris & 0.701 & 0.771 & 0.705 & 0.546 & 0.143 & 0.545 & 0.613 & 0.224 & 0.508 \\
+Glass & 0.145 & 0.157 & 0.117 & 0.153 & 0.018 & 0.160 & 0.184 & 0.063 & 0.173 \\
+Balance Scale & 0.019 & 0.047 & 0.018 & 0.134 & 0.002 & 0.066 & 0.019 & 0.047 & 0.000 \\
+Maternal Health Risk & 0.044 & 0.042 & 0.133 & 0.033 & 0.000 & 0.041 & 0.163 & 0.005 & 0.038 \\
+Thoracic Surgery & 0.052 & -0.005 & -0.025 & 0.004 & -0.017 & -0.000 & -0.072 & 0.001 & 0.000 \\
+Tic-Tac-Toe & 0.002 & 0.003 & 0.005 & 0.054 & 0.005 & -0.001 & -0.005 & -0.001 & 0.000 \\
+Car Evaluation & 0.013 & 0.106 & 0.011 & 0.110 & 0.009 & 0.027 & 0.018 & 0.048 & 0.000 \\
+Congressional Voting & 0.497 & 0.503 & 0.234 & 0.484 & 0.550 & 0.517 & 0.490 & 0.490 & 0.152 \\
+SPECT Heart & 0.121 & 0.049 & 0.046 & 0.053 & -0.027 & 0.042 & 0.034 & -0.032 & 0.010 \\
+Chess kr-vs-kp & -0.000 & 0.009 & 0.002 & 0.029 & 0.002 & 0.023 & 0.001 & 0.006 & 0.000 \\
+Soybean Small & 0.501 & 1.000 & 0.209 & 0.953 & 0.518 & 1.000 & 0.770 & 0.875 & 0.000 \\
+Breast Cancer Wisconsin Original & 0.847 & 0.712 & 0.304 & 0.584 & 0.050 & 0.826 & 0.820 & 0.362 & 0.731 \\
+Credit Approval & 0.001 & 0.043 & 0.030 & 0.032 & 0.157 & 0.020 & 0.118 & 0.078 & 0.000 \\
+Dermatology & 0.726 & 0.726 & 0.749 & 0.914 & 0.165 & 0.922 & 0.723 & 0.511 & 0.917 \\
+Ecoli & 0.345 & 0.370 & 0.413 & 0.425 & 0.015 & 0.452 & 0.378 & 0.123 & 0.331 \\
+Haberman Survival & 0.020 & 0.031 & 0.024 & 0.082 & 0.053 & 0.082 & 0.022 & 0.053 & 0.073 \\
+Hepatitis & 0.175 & 0.035 & 0.359 & 0.026 & -0.038 & -0.006 & 0.164 & 0.113 & 0.000 \\
+Mushroom & 0.017 & 0.257 & 0.000 & -0.000 & 0.016 & 0.578 & 0.041 & 0.613 & 0.000 \\
+Page Blocks & 0.050 & 0.039 & 0.059 & 0.039 & 0.000 & 0.041 & 0.091 & 0.019 & 0.018 \\
+Spambase & 0.570 & 0.255 & 0.096 & 0.236 & 0.007 & 0.253 & 0.507 & -0.001 & 0.253 \\
+German Credit & 0.001 & 0.009 & -0.005 & 0.014 & 0.025 & 0.013 & 0.019 & 0.002 & 0.000 \\
+Vehicle Silhouettes & 0.072 & 0.083 & 0.071 & 0.083 & 0.005 & 0.098 & 0.080 & 0.017 & 0.064 \\
+MAGIC Gamma & -0.000 & 0.042 & 0.000 & 0.062 & 0.003 & 0.023 & 0.030 & -0.000 & 0.001 \\
+Mammographic Mass & 0.309 & 0.365 & -0.000 & 0.334 & 0.080 & 0.356 & 0.255 & 0.091 & 0.301 \\
+Parkinsons & 0.059 & 0.040 & 0.021 & 0.040 & 0.028 & 0.076 & -0.005 & -0.012 & 0.008 \\
+Blood Transfusion & -0.003 & 0.066 & -0.022 & 0.045 & 0.004 & 0.028 & -0.001 & 0.005 & 0.019 \\
+Vertebral Column & 0.484 & 0.332 & 0.440 & 0.178 & -0.000 & 0.241 & 0.306 & 0.016 & 0.116 \\
+Banknote Authentication & 0.631 & 0.881 & 0.004 & 0.876 & 0.020 & 0.854 & 0.019 & 0.083 & 0.383 \\
+Phishing Websites & -0.002 & 0.525 & 0.001 & 0.519 & 0.023 & 0.569 & -0.002 & 0.013 & 0.011 \\
+Contraceptive Method Choice & -0.004 & 0.038 & -0.011 & 0.019 & 0.023 & 0.019 & -0.015 & 0.008 & 0.000 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrrrrr}
+\caption{ARI por base na condição P9 (\texttt{standard|pca=None|whiten=False}).}\label{tab:app-P9}\\
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.178 & 0.178 & 0.489 & 0.168 & 0.008 & 0.141 & 0.146 & 0.164 & 0.018 \\
+Lymphography & 0.240 & 0.020 & 0.042 & 0.056 & 0.093 & 0.060 & 0.043 & 0.037 & 0.000 \\
+Monk's Problem & -0.002 & -0.002 & 0.026 & -0.002 & 0.034 & 0.109 & -0.002 & 0.086 & 0.086 \\
+Sonar & 0.006 & 0.003 & -0.002 & -0.002 & -0.004 & -0.004 & 0.007 & 0.053 & 0.022 \\
+WDBC & 0.761 & 0.718 & 0.410 & 0.683 & 0.029 & 0.712 & 0.773 & 0.683 & 0.670 \\
+Wine & 0.757 & 0.848 & 0.333 & 0.897 & 0.066 & 0.864 & 0.787 & 0.770 & 0.847 \\
+Zoo & 0.285 & 0.810 & 0.271 & 0.618 & 0.475 & 0.533 & 0.757 & 0.622 & 0.000 \\
+Iris & 0.802 & 0.868 & 0.743 & 0.630 & 0.398 & 0.620 & 0.851 & 0.633 & 0.701 \\
+Glass & 0.200 & 0.188 & 0.078 & 0.153 & 0.114 & 0.152 & -0.002 & 0.139 & -0.031 \\
+Balance Scale & 0.019 & 0.047 & 0.018 & 0.134 & 0.002 & 0.066 & 0.019 & 0.047 & 0.000 \\
+Maternal Health Risk & 0.028 & 0.131 & 0.031 & 0.118 & 0.085 & 0.118 & 0.028 & 0.138 & 0.019 \\
+Thoracic Surgery & -0.005 & -0.004 & -0.000 & 0.000 & -0.005 & -0.003 & -0.085 & -0.005 & 0.000 \\
+Tic-Tac-Toe & 0.002 & 0.003 & 0.005 & 0.054 & 0.005 & -0.001 & -0.005 & -0.001 & 0.000 \\
+Car Evaluation & 0.013 & 0.106 & 0.011 & 0.110 & 0.009 & 0.027 & 0.018 & 0.048 & 0.000 \\
+Congressional Voting & 0.497 & 0.503 & 0.234 & 0.484 & 0.550 & 0.517 & 0.490 & 0.490 & 0.152 \\
+SPECT Heart & 0.046 & 0.040 & 0.164 & 0.037 & 0.011 & -0.012 & -0.012 & 0.054 & 0.000 \\
+Chess kr-vs-kp & -0.000 & 0.009 & 0.002 & 0.029 & 0.002 & 0.023 & 0.001 & 0.006 & 0.000 \\
+Soybean Small & 0.501 & 1.000 & 0.209 & 0.953 & 0.518 & 1.000 & 0.770 & 0.875 & 0.000 \\
+Breast Cancer Wisconsin Original & 0.798 & 0.819 & 0.745 & 0.808 & 0.080 & 0.798 & 0.819 & 0.698 & 0.296 \\
+Credit Approval & -0.006 & 0.238 & -0.001 & 0.028 & 0.001 & 0.002 & 0.024 & 0.244 & 0.000 \\
+Dermatology & 0.153 & 0.691 & 0.734 & 0.603 & 0.707 & 0.700 & 0.000 & 0.607 & 0.010 \\
+Ecoli & -0.009 & 0.378 & 0.491 & 0.362 & 0.060 & 0.358 & 0.042 & 0.364 & 0.000 \\
+Haberman Survival & 0.178 & -0.001 & 0.184 & 0.002 & 0.019 & 0.001 & 0.166 & 0.025 & -0.001 \\
+Hepatitis & 0.359 & 0.113 & 0.359 & 0.228 & 0.293 & 0.222 & 0.202 & 0.207 & 0.000 \\
+Mushroom & 0.017 & 0.257 & 0.000 & -0.000 & 0.016 & 0.578 & 0.041 & 0.613 & 0.000 \\
+Page Blocks & 0.079 & 0.004 & 0.345 & 0.058 & -0.009 & 0.006 & -0.028 & 0.044 & 0.056 \\
+Spambase & 0.020 & 0.065 & 0.197 & 0.368 & 0.002 & 0.236 & 0.271 & 0.251 & -0.010 \\
+German Credit & 0.019 & 0.002 & -0.005 & 0.013 & 0.020 & 0.019 & 0.000 & 0.012 & 0.000 \\
+Vehicle Silhouettes & 0.145 & 0.078 & 0.064 & 0.071 & 0.058 & 0.075 & 0.127 & 0.087 & 0.075 \\
+MAGIC Gamma & 0.016 & 0.002 & 0.011 & 0.001 & 0.014 & 0.004 & 0.019 & 0.001 & 0.002 \\
+Mammographic Mass & -0.000 & 0.345 & -0.000 & 0.359 & 0.383 & 0.365 & -0.000 & 0.348 & -0.001 \\
+Parkinsons & -0.073 & -0.017 & -0.051 & 0.027 & 0.014 & 0.015 & -0.079 & 0.118 & 0.118 \\
+Blood Transfusion & 0.070 & 0.020 & 0.026 & 0.026 & 0.069 & 0.036 & 0.071 & 0.066 & 0.065 \\
+Vertebral Column & 0.225 & 0.221 & 0.289 & 0.221 & 0.115 & 0.239 & 0.216 & 0.164 & 0.275 \\
+Banknote Authentication & 0.034 & 0.023 & 0.006 & 0.030 & 0.041 & 0.030 & 0.019 & 0.064 & 0.042 \\
+Phishing Websites & -0.000 & 0.065 & 0.002 & 0.043 & 0.376 & 0.001 & -0.000 & 0.420 & 0.000 \\
+Contraceptive Method Choice & -0.004 & 0.038 & -0.012 & 0.012 & 0.000 & 0.034 & 0.001 & 0.005 & 0.000 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrr}
+\caption{Grade fixa de $\lambda$: ARI médio nas nove condições.}\label{tab:grid-ARI}\\
+\toprule
+Base & 1e-05 & 0.0001 & 0.001 & 0.01 & 0.1 & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & 1e-05 & 0.0001 & 0.001 & 0.01 & 0.1 & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.066 & 0.068 & 0.105 & 0.114 & 0.125 & 0.121 \\
+Lymphography & 0.029 & 0.031 & 0.030 & 0.052 & 0.088 & 0.090 \\
+Monk's Problem & 0.003 & 0.005 & 0.012 & 0.023 & 0.022 & 0.023 \\
+Sonar & 0.016 & 0.019 & 0.018 & 0.018 & 0.024 & 0.036 \\
+WDBC & 0.081 & 0.132 & 0.150 & 0.328 & 0.571 & 0.457 \\
+Wine & 0.162 & 0.181 & 0.293 & 0.656 & 0.849 & 0.762 \\
+Zoo & 0.375 & 0.375 & 0.476 & 0.516 & 0.543 & 0.249 \\
+Iris & 0.238 & 0.272 & 0.381 & 0.553 & 0.613 & 0.523 \\
+Glass & 0.067 & 0.070 & 0.099 & 0.159 & 0.182 & 0.170 \\
+Balance Scale & 0.053 & 0.024 & 0.025 & 0.027 & 0.065 & 0.011 \\
+Maternal Health Risk & 0.039 & 0.041 & 0.045 & 0.072 & 0.110 & 0.087 \\
+Thoracic Surgery & -0.001 & -0.000 & -0.001 & -0.003 & -0.003 & -0.003 \\
+Tic-Tac-Toe & 0.002 & 0.002 & 0.002 & 0.001 & 0.004 & -0.000 \\
+Car Evaluation & 0.034 & 0.024 & 0.034 & 0.071 & 0.008 & 0.002 \\
+Congressional Voting & 0.339 & 0.353 & 0.351 & 0.392 & 0.471 & 0.263 \\
+SPECT Heart & -0.023 & -0.024 & -0.030 & -0.024 & 0.010 & -0.001 \\
+Chess kr-vs-kp & 0.004 & 0.004 & 0.007 & 0.009 & 0.002 & -0.000 \\
+Soybean Small & 0.447 & 0.468 & 0.783 & 0.957 & 0.872 & 0.416 \\
+Breast Cancer Wisconsin Original & 0.315 & 0.338 & 0.496 & 0.747 & 0.839 & 0.718 \\
+Credit Approval & 0.137 & 0.081 & 0.110 & 0.101 & 0.155 & 0.097 \\
+Dermatology & 0.182 & 0.240 & 0.454 & 0.620 & 0.667 & 0.577 \\
+Ecoli & 0.077 & 0.096 & 0.165 & 0.288 & 0.344 & 0.283 \\
+Haberman Survival & 0.026 & 0.026 & 0.027 & 0.029 & 0.030 & 0.025 \\
+Hepatitis & 0.093 & 0.112 & 0.110 & 0.119 & 0.185 & 0.111 \\
+Mushroom & 0.365 & 0.291 & 0.612 & 0.612 & 0.610 & 0.274 \\
+Page Blocks & 0.019 & 0.021 & 0.032 & 0.030 & 0.034 & 0.033 \\
+Spambase & 0.169 & 0.180 & 0.180 & 0.263 & 0.399 & 0.345 \\
+German Credit & 0.008 & 0.010 & 0.005 & 0.011 & 0.003 & -0.000 \\
+Vehicle Silhouettes & 0.034 & 0.033 & 0.045 & 0.062 & 0.062 & 0.067 \\
+MAGIC Gamma & 0.016 & 0.017 & 0.032 & 0.026 & 0.017 & 0.012 \\
+Mammographic Mass & 0.100 & 0.104 & 0.133 & 0.359 & 0.361 & 0.304 \\
+Parkinsons & 0.042 & 0.051 & 0.046 & 0.077 & 0.090 & 0.082 \\
+Blood Transfusion & 0.026 & 0.027 & 0.029 & 0.028 & 0.035 & 0.028 \\
+Vertebral Column & 0.059 & 0.061 & 0.076 & 0.170 & 0.248 & 0.212 \\
+Banknote Authentication & 0.026 & 0.028 & 0.031 & 0.036 & 0.130 & 0.106 \\
+Phishing Websites & 0.055 & 0.043 & 0.088 & 0.087 & 0.212 & 0.003 \\
+Contraceptive Method Choice & 0.013 & 0.012 & 0.012 & 0.011 & 0.015 & 0.009 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrr}
+\caption{Grade fixa de $\lambda$: NMI médio nas nove condições.}\label{tab:grid-NMI}\\
+\toprule
+Base & 1e-05 & 0.0001 & 0.001 & 0.01 & 0.1 & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & 1e-05 & 0.0001 & 0.001 & 0.01 & 0.1 & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.041 & 0.042 & 0.069 & 0.080 & 0.097 & 0.088 \\
+Lymphography & 0.062 & 0.065 & 0.064 & 0.095 & 0.119 & 0.123 \\
+Monk's Problem & 0.004 & 0.006 & 0.011 & 0.019 & 0.017 & 0.019 \\
+Sonar & 0.016 & 0.019 & 0.018 & 0.018 & 0.021 & 0.030 \\
+WDBC & 0.055 & 0.097 & 0.110 & 0.253 & 0.462 & 0.362 \\
+Wine & 0.172 & 0.188 & 0.294 & 0.631 & 0.834 & 0.747 \\
+Zoo & 0.566 & 0.566 & 0.636 & 0.699 & 0.723 & 0.318 \\
+Iris & 0.238 & 0.269 & 0.378 & 0.559 & 0.655 & 0.555 \\
+Glass & 0.137 & 0.142 & 0.189 & 0.280 & 0.320 & 0.295 \\
+Balance Scale & 0.048 & 0.022 & 0.028 & 0.037 & 0.072 & 0.030 \\
+Maternal Health Risk & 0.040 & 0.041 & 0.045 & 0.076 & 0.118 & 0.092 \\
+Thoracic Surgery & 0.002 & 0.002 & 0.002 & 0.001 & 0.002 & 0.001 \\
+Tic-Tac-Toe & 0.004 & 0.004 & 0.003 & 0.003 & 0.001 & 0.000 \\
+Car Evaluation & 0.067 & 0.059 & 0.083 & 0.098 & 0.073 & 0.063 \\
+Congressional Voting & 0.301 & 0.323 & 0.311 & 0.347 & 0.408 & 0.269 \\
+SPECT Heart & 0.032 & 0.032 & 0.044 & 0.060 & 0.100 & 0.095 \\
+Chess kr-vs-kp & 0.003 & 0.003 & 0.005 & 0.006 & 0.001 & 0.000 \\
+Soybean Small & 0.608 & 0.622 & 0.833 & 0.963 & 0.902 & 0.420 \\
+Breast Cancer Wisconsin Original & 0.264 & 0.276 & 0.405 & 0.651 & 0.749 & 0.618 \\
+Credit Approval & 0.101 & 0.059 & 0.080 & 0.075 & 0.113 & 0.071 \\
+Dermatology & 0.276 & 0.335 & 0.571 & 0.726 & 0.754 & 0.673 \\
+Ecoli & 0.167 & 0.188 & 0.283 & 0.447 & 0.520 & 0.418 \\
+Haberman Survival & 0.023 & 0.023 & 0.023 & 0.025 & 0.024 & 0.018 \\
+Hepatitis & 0.090 & 0.107 & 0.110 & 0.112 & 0.188 & 0.107 \\
+Mushroom & 0.336 & 0.276 & 0.573 & 0.571 & 0.558 & 0.252 \\
+Page Blocks & 0.034 & 0.039 & 0.050 & 0.061 & 0.073 & 0.070 \\
+Spambase & 0.121 & 0.128 & 0.129 & 0.195 & 0.301 & 0.263 \\
+German Credit & 0.006 & 0.008 & 0.004 & 0.011 & 0.005 & 0.001 \\
+Vehicle Silhouettes & 0.042 & 0.041 & 0.056 & 0.077 & 0.080 & 0.085 \\
+MAGIC Gamma & 0.010 & 0.010 & 0.017 & 0.015 & 0.012 & 0.010 \\
+Mammographic Mass & 0.102 & 0.106 & 0.128 & 0.290 & 0.296 & 0.247 \\
+Parkinsons & 0.051 & 0.054 & 0.068 & 0.121 & 0.149 & 0.112 \\
+Blood Transfusion & 0.031 & 0.032 & 0.031 & 0.029 & 0.036 & 0.035 \\
+Vertebral Column & 0.078 & 0.082 & 0.111 & 0.201 & 0.289 & 0.256 \\
+Banknote Authentication & 0.018 & 0.019 & 0.021 & 0.027 & 0.110 & 0.087 \\
+Phishing Websites & 0.037 & 0.029 & 0.064 & 0.064 & 0.167 & 0.001 \\
+Contraceptive Method Choice & 0.015 & 0.016 & 0.016 & 0.017 & 0.020 & 0.011 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{lrrrrrr}
+\caption{Grade fixa de $\lambda$: FR médio nas nove condições.}\label{tab:grid-FR}\\
+\toprule
+Base & 1e-05 & 0.0001 & 0.001 & 0.01 & 0.1 & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Base & 1e-05 & 0.0001 & 0.001 & 0.01 & 0.1 & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Ionosphere & 0.534 & 0.536 & 0.547 & 0.549 & 0.551 & 0.554 \\
+Lymphography & 0.755 & 0.753 & 0.748 & 0.745 & 0.746 & 0.748 \\
+Monk's Problem & 0.502 & 0.503 & 0.501 & 0.503 & 0.501 & 0.501 \\
+Sonar & 0.507 & 0.506 & 0.505 & 0.503 & 0.503 & 0.503 \\
+WDBC & 0.543 & 0.552 & 0.554 & 0.589 & 0.619 & 0.611 \\
+Wine & 0.693 & 0.687 & 0.683 & 0.713 & 0.729 & 0.729 \\
+Zoo & 0.875 & 0.872 & 0.876 & 0.878 & 0.871 & 0.834 \\
+Iris & 0.720 & 0.722 & 0.732 & 0.738 & 0.740 & 0.722 \\
+Glass & 0.842 & 0.832 & 0.820 & 0.816 & 0.818 & 0.816 \\
+Balance Scale & 0.651 & 0.646 & 0.637 & 0.635 & 0.638 & 0.637 \\
+Maternal Health Risk & 0.654 & 0.650 & 0.634 & 0.619 & 0.615 & 0.618 \\
+Thoracic Surgery & 0.678 & 0.679 & 0.682 & 0.684 & 0.693 & 0.696 \\
+Tic-Tac-Toe & 0.535 & 0.535 & 0.535 & 0.537 & 0.538 & 0.539 \\
+Car Evaluation & 0.776 & 0.776 & 0.776 & 0.776 & 0.777 & 0.777 \\
+Congressional Voting & 0.580 & 0.590 & 0.605 & 0.611 & 0.619 & 0.583 \\
+SPECT Heart & 0.581 & 0.584 & 0.601 & 0.623 & 0.639 & 0.640 \\
+Chess kr-vs-kp & 0.502 & 0.502 & 0.502 & 0.502 & 0.502 & 0.501 \\
+Soybean Small & 0.714 & 0.718 & 0.750 & 0.766 & 0.773 & 0.766 \\
+Breast Cancer Wisconsin Original & 0.640 & 0.652 & 0.700 & 0.757 & 0.752 & 0.725 \\
+Credit Approval & 0.512 & 0.512 & 0.512 & 0.513 & 0.520 & 0.523 \\
+Dermatology & 0.843 & 0.837 & 0.843 & 0.858 & 0.859 & 0.857 \\
+Ecoli & 0.881 & 0.872 & 0.863 & 0.859 & 0.859 & 0.855 \\
+Haberman Survival & 0.554 & 0.555 & 0.556 & 0.566 & 0.579 & 0.571 \\
+Hepatitis & 0.649 & 0.649 & 0.651 & 0.668 & 0.690 & 0.692 \\
+Mushroom & 0.626 & 0.626 & 0.625 & 0.619 & 0.580 & 0.573 \\
+Page Blocks & 0.821 & 0.831 & 0.845 & 0.855 & 0.860 & 0.861 \\
+Spambase & 0.562 & 0.562 & 0.564 & 0.574 & 0.595 & 0.594 \\
+German Credit & 0.560 & 0.560 & 0.560 & 0.562 & 0.565 & 0.566 \\
+Vehicle Silhouettes & 0.740 & 0.729 & 0.710 & 0.697 & 0.690 & 0.692 \\
+MAGIC Gamma & 0.526 & 0.527 & 0.533 & 0.533 & 0.526 & 0.526 \\
+Mammographic Mass & 0.541 & 0.542 & 0.549 & 0.615 & 0.610 & 0.601 \\
+Parkinsons & 0.564 & 0.571 & 0.578 & 0.603 & 0.606 & 0.603 \\
+Blood Transfusion & 0.563 & 0.569 & 0.574 & 0.585 & 0.598 & 0.590 \\
+Vertebral Column & 0.669 & 0.664 & 0.656 & 0.650 & 0.651 & 0.650 \\
+Banknote Authentication & 0.512 & 0.512 & 0.513 & 0.513 & 0.517 & 0.517 \\
+Phishing Websites & 0.520 & 0.519 & 0.518 & 0.518 & 0.520 & 0.512 \\
+Contraceptive Method Choice & 0.605 & 0.605 & 0.604 & 0.599 & 0.597 & 0.596 \\
+\end{longtable}
+\endgroup
+
+\section{Reprodutibilidade}
+Os sintéticos são executados com \texttt{experiment\_synthetic\_parallel.py} (um processo por método e cenário, \texttt{--dataset 47} a \texttt{50}, \texttt{--mc 100 --nrep 100}) e gravados em \texttt{results/<id>/<método>.txt}; os reais, com \texttt{experiment\_real\_datasets\_parallel.py} (\texttt{--nrep 200}, nove condições) e gravados em \texttt{results\_real/<MÉTODO>/}. Os métodos RMFCM, Auto\_RMFCM e RMFCM\_$\langle\lambda\rangle$ estão registrados em \texttt{methods/registry.py}. Este documento é gerado por \texttt{build\_rmfcm\_tex.py}. A semente é 42 no início de cada execução. Os resultados podem variar em últimos dígitos e nos tempos em outras plataformas.
+
+\begin{thebibliography}{99}
+\bibitem{bezdek1981} J. C. Bezdek. \textit{Pattern Recognition with Fuzzy Objective Function Algorithms}. Plenum Press, 1981.
+\bibitem{gk1978} D. E. Gustafson e W. C. Kessel. Fuzzy clustering with a fuzzy covariance matrix. \textit{17th IEEE Conference on Decision and Control}, 1978. \url{https://doi.org/10.1109/CDC.1978.268028}.
+\bibitem{pimentel2013} B. A. Pimentel e R. M. C. R. de Souza. A multivariate fuzzy c-means method. \textit{Applied Soft Computing}, 13, 1592--1607, 2013. \url{https://doi.org/10.1016/j.asoc.2012.12.024}.
+\bibitem{pimentel2016} B. A. Pimentel e R. M. C. R. de Souza. Multivariate Fuzzy C-Means algorithms with weighting. \textit{Neurocomputing}, 174, 946--965, 2016. \url{https://doi.org/10.1016/j.neucom.2015.10.011}.
+\bibitem{hubert1985} L. Hubert e P. Arabie. Comparing partitions. \textit{Journal of Classification}, 2, 193--218, 1985. \url{https://doi.org/10.1007/BF01908075}.
+\bibitem{hullermeier2012} E. H\"ullermeier, M. Rifqi, S. Henzgen e R. Senge. Comparing fuzzy partitions: A generalization of the Rand index and related measures. \textit{IEEE Transactions on Fuzzy Systems}, 20, 2012. \url{https://doi.org/10.1109/TFUZZ.2011.2179303}.
+\bibitem{decarvalho2006} F. A. T. de Carvalho, C. P. Tenório e N. L. Cavalcanti Junior. Partitional fuzzy clustering methods based on adaptive quadratic distances. \textit{Fuzzy Sets and Systems}, 157, 2833--2857, 2006. \url{https://doi.org/10.1016/j.fss.2006.06.004}.
+\bibitem{fcmmfcm2022} A hybrid algorithm for fuzzy clustering based on global and local membership degree. IEEE, 2022. \url{https://ieeexplore.ieee.org/abstract/document/9892394}.
+\bibitem{fcmwd2022} Fuzzy C-means clustering algorithms with weighted membership and distance. \textit{International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems}, 2022. \url{https://doi.org/10.1142/S0218488522500143}.
+\bibitem{demsar2006} J. Dem\v{s}ar. Statistical comparisons of classifiers over multiple data sets. \textit{Journal of Machine Learning Research}, 7, 1--30, 2006. \url{https://jmlr.org/papers/v7/demsar06a.html}.
+\bibitem{uci} D. Dua e C. Graff. UCI Machine Learning Repository. University of California, Irvine, 2019. \url{https://archive.ics.uci.edu/}.
+\end{thebibliography}
+\end{document}

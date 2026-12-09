@@ -1,0 +1,10 @@
+dataset	id	method	mean_ari	sd_ari	mean_nmi	sd_nmi	mean_silhouette	sd_silhouette	mean_db	sd_db	mean_fr	sd_fr	mean_J	sd_J	mean_time	lambda	condition
+Car Evaluation	17	Auto_RMFCM	0.0037983299682111	0.0	0.1418643862393856	0.0	0.3783991953419505	0.0	0.9004749249568573	0.0	0.7839329217829377	0.0	48.598622380990655	0.0	21.828125	0.25	standard|pca=2|whiten=False
+Car Evaluation	17	Auto_RMFCM	0.0037983299682111	0.0	0.1418643862393856	0.0	0.3783991953419527	0.0	0.900474925760181	0.0	0.7839329217829377	0.0	145.7958671429711	0.0	11.234375	0.25	standard|pca=2|whiten=True
+Car Evaluation	17	Auto_RMFCM	0.0	0.0	0.0	0.0					0.7712257259430826	0.0	0.0	0.0	5.703125	0.0	standard|pca=5|whiten=False
+Car Evaluation	17	Auto_RMFCM	0.0	0.0	0.0	0.0					0.7712257259430826	0.0	0.0	0.0	5.4375	0.0	standard|pca=5|whiten=True
+Car Evaluation	17	Auto_RMFCM	0.0037983299682111	0.0	0.1418643862393856	0.0	0.3783991953419505	0.0	0.9004749249568573	0.0	0.7839329217829377	0.0	48.598622380990655	0.0	21.15625	0.25	yeojohnson|pca=2|whiten=False
+Car Evaluation	17	Auto_RMFCM	0.0037983299682111	0.0	0.1418643862393856	0.0	0.3783991953419527	0.0	0.900474925760181	0.0	0.7839329217829377	0.0	145.7958671429711	0.0	11.09375	0.25	yeojohnson|pca=2|whiten=True
+Car Evaluation	17	Auto_RMFCM	0.0	0.0	0.0	0.0					0.7712257259430826	0.0	0.0	0.0	5.328125	0.0	yeojohnson|pca=5|whiten=False
+Car Evaluation	17	Auto_RMFCM	0.0	0.0	0.0	0.0					0.7712257259430826	0.0	0.0	0.0	5.296875	0.0	yeojohnson|pca=5|whiten=True
+Car Evaluation	17	Auto_RMFCM	0.0	0.0	0.0	0.0					0.7712257259430826	0.0	0.0	0.0	3.015625	0.0	standard|pca=None|whiten=False

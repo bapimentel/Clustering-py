@@ -1,0 +1,10 @@
+dataset	id	method	mean_ari	sd_ari	mean_nmi	sd_nmi	mean_silhouette	sd_silhouette	mean_db	sd_db	mean_fr	sd_fr	mean_J	sd_J	mean_time	lambda	condition
+Contraceptive Method Choice	49	Auto_RMFCM	0.0182920927181103	0.0	0.0217833150109978	0.0	0.3788675458493097	0.0	0.9277260034691748	0.0	0.6311684854170514	0.0	203.1651498107948	0.0	16.0	0.1473396461862797	standard|pca=2|whiten=False
+Contraceptive Method Choice	49	Auto_RMFCM	0.0206444560642894	0.0	0.0253996749060861	0.0	0.3871321249228257	0.0	0.8361623726012662	0.0	0.6315183888022315	0.0	232.370454622454	0.0	8.5	0.219888280443171	standard|pca=2|whiten=True
+Contraceptive Method Choice	49	Auto_RMFCM	0.0	0.0	0.0	0.0					0.5689076074657851	0.0	0.0	0.0	3.609375	0.0	standard|pca=5|whiten=False
+Contraceptive Method Choice	49	Auto_RMFCM	0.0	0.0	0.0	0.0					0.5689076074657851	0.0	0.0	0.0	3.546875	0.0	standard|pca=5|whiten=True
+Contraceptive Method Choice	49	Auto_RMFCM	0.0185947774615911	0.0	0.0228676541132925	0.0	0.3674074347209973	0.0	0.9488088745656376	0.0	0.6296554879222113	0.0	199.163073408733	0.0	21.390625	0.1413836048441295	yeojohnson|pca=2|whiten=False
+Contraceptive Method Choice	49	Auto_RMFCM	0.0202234293897837	0.0	0.0258889856779186	0.0	0.3738141756956125	0.0	0.8772894413825383	0.0	0.6310447456424723	0.0	238.6838895882855	0.0	8.453125	0.2260199931565331	yeojohnson|pca=2|whiten=True
+Contraceptive Method Choice	49	Auto_RMFCM	0.0	0.0	0.0	0.0					0.5689076074657851	0.0	0.0	0.0	3.296875	0.0	yeojohnson|pca=5|whiten=False
+Contraceptive Method Choice	49	Auto_RMFCM	0.0	0.0	0.0	0.0					0.5689076074657851	0.0	0.0	0.0	3.328125	0.0	yeojohnson|pca=5|whiten=True
+Contraceptive Method Choice	49	Auto_RMFCM	0.0	0.0	0.0	0.0					0.5689076074657851	0.0	0.0	0.0	1.296875	0.0	standard|pca=None|whiten=False

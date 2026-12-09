@@ -1,9 +1,10 @@
-"""Consolidates the real-data results (results_real/<METHOD>/sweep_full_id*.csv) into one xlsx.
+"""Consolidates the real-data results (results_real/<METHOD>/idXXX.txt) into one xlsx.
 
-For each of the 8 preprocessing conditions of the study and each metric (ARI, NMI
-and FR), prints and saves a table of values (dataset x method) and a table of
+For each of the 9 preprocessing conditions of the study (experiment_real.study_conditions:
+standard/Yeo-Johnson x PCA 2/5 x whitening, plus z-score without PCA) and each metric
+(ARI, NMI and FR), prints and saves a table of values (dataset x method) and a table of
 ranks per dataset (1 = best) with the mean rank of every method. Only the
-datasets for which every method has all 8 conditions and the three metrics are
+datasets for which every method has all 9 conditions and the three metrics are
 kept, so the comparison is always made on the same datasets.
 
 Usage:
@@ -33,7 +34,7 @@ except ImportError as exc:
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_DIR = SCRIPT_DIR / "results_real"
 OUTPUT_FILE = "results_analysis.xlsx"
-FILE_PATTERN = "sweep_full_id*.csv"
+FILE_PATTERN = "id[0-9][0-9][0-9].txt"
 
 METRICS = {
     "mean_ari": "ARI",
@@ -44,7 +45,10 @@ METRICS = {
 SCALERS = ("standard", "yeojohnson")
 VARIANCES = (2, 5)
 WHITENS = (False, True)
-EXPECTED_CONDITIONS = list(product(SCALERS, VARIANCES, WHITENS))
+# "none" = all the variables, without PCA (condition 9 of the study).
+NO_PCA = "none"
+EXPECTED_CONDITIONS = list(product(SCALERS, VARIANCES, WHITENS)) + [("standard", NO_PCA, False)]
+N_CONDITIONS = len(EXPECTED_CONDITIONS)
 
 
 
@@ -63,6 +67,8 @@ def normalize_scaler(value):
 def normalize_variance(value):
     if value is None or pd.isna(value):
         return None
+    if str(value).strip().lower() in {"none", "nopca", "no_pca"}:
+        return NO_PCA
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -171,11 +177,13 @@ def parse_text_condition(value):
         scaler = None
 
     variance = None
+    if re.search(r"(?:variance|var|pca|components)\s*[=:._\- ]*\s*none(?![a-z])", lower):
+        variance = NO_PCA
     variance_patterns = [
         r"(?:variance|variances|var|pca|components|ncomponents)\s*[=:._\- ]*\s*([25])(?:\D|$)",
         r"(?:variance|variances|var|pca|components|ncomponents)([25])(?:\D|$)",
     ]
-    for pattern in variance_patterns:
+    for pattern in variance_patterns if variance is None else []:
         match = re.search(pattern, lower)
         if match:
             variance = int(match.group(1))
@@ -211,14 +219,14 @@ def parse_condition_series(series):
     if len(values) > 0 and numeric.notna().all():
         unique = set(int(x) for x in numeric.unique() if float(x).is_integer())
 
-        if unique == set(range(8)):
-            mapping = {i: EXPECTED_CONDITIONS[i] for i in range(8)}
+        if unique == set(range(N_CONDITIONS)):
+            mapping = {i: EXPECTED_CONDITIONS[i] for i in range(N_CONDITIONS)}
             return series.map(
                 lambda x: mapping.get(int(float(x))) if pd.notna(x) else None
             )
 
-        if unique == set(range(1, 9)):
-            mapping = {i + 1: EXPECTED_CONDITIONS[i] for i in range(8)}
+        if unique == set(range(1, N_CONDITIONS + 1)):
+            mapping = {i + 1: EXPECTED_CONDITIONS[i] for i in range(N_CONDITIONS)}
             return series.map(
                 lambda x: mapping.get(int(float(x))) if pd.notna(x) else None
             )
@@ -260,7 +268,7 @@ def load_results(results_dir):
         algorithms.append(algorithm)
 
         for file in files:
-            frame = pd.read_csv(file)
+            frame = pd.read_csv(file, sep="\t")
             frame["algorithm"] = algorithm
             frame["source_file"] = str(file.relative_to(results_dir))
             frames.append(frame)
@@ -343,7 +351,7 @@ def aggregate_repetitions(df):
     ]
 
     aggregated = (
-        df.groupby(group_cols, as_index=False, dropna=False)[list(METRICS)]
+        df.groupby(group_cols, as_index=False, dropna=False, sort=False)[list(METRICS)]
         .mean()
     )
 
@@ -431,7 +439,7 @@ def print_completeness_summary(aggregated, algorithms, eligible, dataset_labels)
     if excluded:
         print(
             "\nDatasets discarded because at least one algorithm does not have "
-            "a complete result in the 8 conditions for ARI, NMI and FR:"
+            f"a complete result in the {N_CONDITIONS} conditions for ARI, NMI and FR:"
         )
         for key in excluded:
             print(f"  - {dataset_labels.get(key, key)}")
@@ -499,7 +507,7 @@ def write_table_sheet(
     ws.sheet_view.showGridLines = False
     ws.freeze_panes = "B6"
 
-    ws["A1"] = f"Condition {condition_id}/8"
+    ws["A1"] = f"Condition {condition_id}/{N_CONDITIONS}"
     ws["A2"] = f"scaler={scaler} | pca={variance} | whiten={whiten}"
     ws["A3"] = (
         f"{metric_label} - Values"
@@ -583,7 +591,7 @@ def analyze_print_and_save(
 
             print("\n" + "=" * 100)
             print(
-                f"CONDITION {condition_id}/8: "
+                f"CONDITION {condition_id}/{N_CONDITIONS}: "
                 f"scaler={scaler} | pca={variance} | whiten={whiten}"
             )
             print("=" * 100)
@@ -636,7 +644,7 @@ def main():
     parser = argparse.ArgumentParser(
         description=(
             "Analyze ARI, NMI and FR in results_real/<algorithm>/, "
-            "using exactly the 8 preprocessing conditions."
+            f"using exactly the {N_CONDITIONS} preprocessing conditions."
         )
     )
     parser.add_argument(
