@@ -4,7 +4,9 @@
 # marginal dispersions of the data, without labels:
 #     lam = min_j(sigma_j * MAD_j) / (p^m * max_j(sigma_j * MAD_j))
 # sigma_j is the population standard deviation and MAD_j the median absolute
-# deviation (not rescaled). If the smallest product is zero, lam = 0 (MFCM).
+# deviation (not rescaled). min and max run only over the variables with MAD_j > 0:
+# binary or very discrete variables have MAD_j = 0, and letting them in would give
+# lam = 0 (plain MFCM) for the whole dataset. If no variable has MAD_j > 0, lam = 0.
 # Constant variables must be removed before (datasets_real already does it).
 #
 # auto_lambda() is cached per data matrix, so the experiment scripts, which call the
@@ -25,8 +27,8 @@ def auto_lambda(data, parM):
     p = data.shape[1]
     sigma = data.std(axis=0)
     mad = np.median(np.abs(data - np.median(data, axis=0)), axis=0)
-    prod = sigma * mad
-    if prod.max() <= 0.0 or prod.min() <= 0.0:
+    prod = (sigma * mad)[mad > 0.0]
+    if prod.size == 0 or prod.min() <= 0.0:
         return 0.0
     return float(prod.min() / (p ** parM * prod.max()))
 
