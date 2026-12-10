@@ -1,6 +1,6 @@
 """Builds the LaTeX report of the RMFCM / Auto-RMFCM experiments from the standard outputs.
 
-    python build_rmfcm_tex.py --source RMFCM_Auto_RMFCM_revisado.tex [--out file.tex]
+    python build_rmfcm_tex.py --source RMFCM_Auto_RMFCM_novos_experimentos.tex [--out file.tex] [--no-png]
 
 Reads the results written by the usual experiment scripts:
   * synthetic: results/<id>/<method>.txt, ids 47-50 (scenarios S1-S4),
@@ -8,7 +8,15 @@ Reads the results written by the usual experiment scripts:
   * real: results_real/<METHOD>/idXXX.txt, from
     experiment_real_datasets_parallel.py (9 preprocessing conditions of the study).
 Keeps the theoretical part of the source document (sections RMFCM and Auto-RMFCM,
-unchanged) and rewrites the protocol and the result sections.
+unchanged) and rewrites the protocol and the result sections. The source may be the
+output itself (the theory is copied as it is).
+
+The real-data results are analyzed separately in each of the 9 preprocessing conditions
+(never pooled over conditions): Friedman, Nemenyi critical-difference diagrams (TikZ),
+wins/ties/losses with the sign test and Wilcoxon (Holm within the condition) and the
+Bayesian signed-rank test. Main analysis: complete datasets without categorical
+variables; appendix: all complete datasets. The same Nemenyi diagrams are also saved as
+PNG in results_real/nemenyi/ (nemenyi_sem_categoricas_P<k>.png, nemenyi_todas_P<k>.png).
 """
 import argparse
 import contextlib
@@ -405,150 +413,147 @@ def dataset_dims(ids):
     return dims
 
 
-def stats_block(d, conds, tag, desc, S=None):
-    """Statistical comparison of the 9 main methods on the datasets of d: Friedman per condition
-    and metric, critical-difference diagrams, Wilcoxon (Holm), wins/ties/losses with the sign test
-    and the Bayesian signed-rank test, all on the per-dataset means over the conditions.
-    Returns a dict of LaTeX pieces; with S, also stores the summaries used by the text."""
-    suf = '' if tag == 'all' else f'-{tag}'
+def cond_tt(c):
+    return '\\texttt{' + c.replace('_', '\\_') + '}'
+
+
+def metric_table(d, c, col):
+    # dataset x method for condition c; datasets with the metric undefined for some method are dropped
+    piv = d[(d.condition == c) & d.method.isin(MAIN)].pivot(index='id', columns='method', values=col)
+    return piv.reindex(columns=MAIN).dropna()
+
+
+def cond_block(d, c, tag, desc):
+    """Analysis of ONE preprocessing condition c on the datasets of d (no pooling over conditions):
+    Friedman and mean ranks, Nemenyi critical-difference diagrams, wins/ties/losses with the sign
+    test and Wilcoxon (Holm within the condition), and the Bayesian signed-rank test."""
+    P = COND_SHORT[c]
+    suf = f'{tag}-{P}'
     N = int(d.id.nunique())
-    out, summ = {}, {}
+    res = {'N': N, 'rank': {}, 'n': {}, 'fried': {}, 'best': {}, 'cd': {}}
+    pivs = {met: metric_table(d, c, col) for met, col in REAL_METRICS}
+    out = {}
+
     fr = []
-    for c in conds:
-        for met, col in REAL_METRICS:
-            piv = d[(d.condition == c) & d.method.isin(MAIN)].pivot(index='id', columns='method', values=col)[MAIN]
-            piv = piv.dropna()
-            stat, p = stats.friedmanchisquare(*[piv[m].values for m in MAIN])
-            fr.append((c, met if len(piv) == N else f'{met} ({len(piv)})', stat, p,
-                       piv.rank(axis=1, ascending=False).mean()))
-    adj = holm([r[3] for r in fr])
-    if S is not None:
-        S['friedman'] = [(r[0], r[1], r[2], a, r[4].to_dict()) for r, a in zip(fr, adj)]
-    out['friedman'] = longtable(
-        f'Friedman e postos médios por condição e métrica nas {N} bases {desc} (1 = melhor). Correção de '
-        f'Holm nos {len(fr)} testes omnibus. Entre parênteses, o número de bases quando é menor (FS indefinida '
-        f'para algum método).', f'tab:rank{suf}',
-        'Cond. & Métrica & $\\chi^2_F$ & $p_{Holm}$ & ' + ' & '.join(SHORT[m] for m in MAIN),
-        [f'{COND_SHORT[r[0]]} & {r[1]} & {r[2]:.1f} & {sci(a)} & ' + ' & '.join(f'{r[4][m]:.2f}' for m in MAIN) + ' \\\\'
-         for r, a in zip(fr, adj)], 'llrr' + 'r' * len(MAIN))
-
-    # Per-dataset means over the conditions; a dataset enters a metric only if every method has it
-    # in every condition (the fuzzy silhouette is undefined for a single-cluster partition).
-    nan_any = {met: d[d.method.isin(MAIN)].groupby('id')[col].apply(lambda v: v.isna().any())
-               for met, col in REAL_METRICS}
-    means = {met: d[d.method.isin(MAIN)].groupby(['id', 'method'])[col].mean().unstack()[MAIN]
-             .loc[lambda t: ~nan_any[met].reindex(t.index).fillna(True)]
-             for met, col in REAL_METRICS}
-    summ['N'] = {met: len(means[met]) for met, _ in REAL_METRICS}
-    summ['N_all'] = N
-    summ['fs_nan'] = d[d.method.isin(MAIN) & d.mean_fsilhouette.isna()].groupby('method').size().to_dict()
-    crisp = d[d.method.isin(MAIN)].groupby('method')[['mean_ari', 'mean_fari']].mean()
-    summ['crisp'] = (crisp.mean_fari / crisp.mean_ari).to_dict()
-
-    # Critical-difference diagrams on the per-dataset means
-    k = len(MAIN)
-    cd = NEMENYI_Q[k] * np.sqrt(k * (k + 1) / (6 * N))
-    panels, summ['rank'] = [], {}
     for met, _ in REAL_METRICS:
-        piv = means[met]
-        ranks = piv.rank(axis=1, ascending=False).mean()
-        summ['rank'][met] = ranks.to_dict()
+        piv = pivs[met]
         stat, p = stats.friedmanchisquare(*[piv[m].values for m in MAIN])
-        cd_m = st.nemenyi_cd(k, len(piv))
-        panels.append(f'\\textbf{{{met}}} ($N={len(piv)}$, Friedman $\\chi^2_F={stat:.1f}$, '
-                      f'$p={sci(p).strip("$")}$)\\\\[2pt]\n'
-                      + '\\scalebox{0.8}{' + st.cd_tikz(ranks.to_dict(), cd_m, SHORT) + '}')
-    summ['cd'] = cd
+        ranks = piv.rank(axis=1, ascending=False).mean()
+        r3 = piv.round(3)
+        top = r3.eq(r3.max(axis=1), axis=0).sum()
+        fr.append((met, len(piv), stat, p, ranks, top))
+    adj = holm([r[3] for r in fr])
+    rows, rows_b = [], []
+    for (met, n, stat, p, ranks, top), a in zip(fr, adj):
+        res['rank'][met], res['n'][met], res['fried'][met] = ranks.to_dict(), n, (stat, a)
+        res['best'][met] = top.to_dict()
+        res['cd'][met] = st.nemenyi_cd(len(MAIN), n)
+        lo = ranks.min()
+        rows.append(f'{met} & {n} & {stat:.1f} & {sci(a)} & ' + ' & '.join(
+            f'\\textbf{{{ranks[m]:.2f}}}' if np.isclose(ranks[m], lo) else f'{ranks[m]:.2f}' for m in MAIN) + ' \\\\')
+        hi = top.max()
+        rows_b.append(f'{met} & {n} & & & ' + ' & '.join(
+            f'\\textbf{{{int(top[m])}}}' if top[m] == hi else str(int(top[m])) for m in MAIN) + ' \\\\')
+    out['rank'] = table(
+        f'Condição {P} ({cond_tt(c)}), {N} bases {desc}. Parte superior: teste de Friedman, com correção de Holm nas '
+        f'seis métricas desta condição, e postos médios dos nove métodos (1 = melhor; negrito: menor posto). Parte '
+        f'inferior: número de bases em que cada método tem o maior valor, com três casas decimais (empates contam para '
+        f'todos os empatados). $N$: bases em que a métrica é definida para todos os métodos.',
+        f'tab:rank-{suf}', 'Métrica & $N$ & $\\chi^2_F$ & $p_{Holm}$ & ' + ' & '.join(SHORT[m] for m in MAIN),
+        rows + ['\\midrule', '\\multicolumn{' + str(4 + len(MAIN)) + '}{l}{\\emph{Bases com o maior valor}} \\\\'] + rows_b,
+        'lrrr' + 'r' * len(MAIN))
+
+    k = len(MAIN)
+    panels = []
+    for (met, n, stat, p, ranks, top), a in zip(fr, adj):
+        panels.append(f'\\textbf{{{met}}} ($N={n}$, Friedman $\\chi^2_F={stat:.1f}$, $p_{{Holm}}={sci(a).strip("$")}$)\\\\[2pt]\n'
+                      + '\\scalebox{0.8}{' + st.cd_tikz(ranks.to_dict(), st.nemenyi_cd(k, n), SHORT) + '}')
     out['cd'] = ('\\begin{figure}[p]\n\\centering\n' + '\n\\par\\medskip\n'.join(panels) +
-                 f'\n\\caption{{Diagramas de diferença crítica (Nemenyi, $\\alpha=0.05$, $q_{{0.05}}={NEMENYI_Q[k]:.3f}$, '
-                 f'$k={k}$, $N={N}$ bases {desc}, salvo indicação no painel) sobre os postos das médias por base nas nove condições (1 = melhor, '
-                 f'à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de '
-                 f'um par depende dos demais métodos incluídos~\\cite{{benavoli2016}}; as conclusões par a par usam '
-                 f'Wilcoxon e o teste bayesiano.}}\n\\label{{fig:cd{suf}}}\n\\end{{figure}}\n')
+                 f'\n\\caption{{Diagramas de diferença crítica de Nemenyi na condição {P} ({cond_tt(c)}), {N} bases {desc} '
+                 f'($\\alpha=0.05$, $q_{{0.05}}={NEMENYI_Q[k]:.3f}$, $k={k}$; 1 = melhor, à esquerda). Métodos ligados '
+                 f'por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos '
+                 f'incluídos~\\cite{{benavoli2016}}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste '
+                 f'bayesiano.}}\n\\label{{fig:cd-{suf}}}\n\\end{{figure}}\n')
 
-    # Wilcoxon (Holm), wins/ties/losses with the sign test, and Bayesian signed-rank
-    post, wtl, bayes = [], [], []
+    pairs = [(prop, m) for prop in PROPOSED for m in COMPETITORS + ([] if prop == 'RMFCM' else ['RMFCM'])]
+    comp = []
     for met, _ in REAL_METRICS:
-        piv = means[met]
-        for prop in PROPOSED:
-            for m in COMPETITORS + ([] if prop == 'RMFCM' else ['RMFCM']):
-                diff = (piv[prop] - piv[m]).to_numpy()
-                post.append((met, prop, m, float(diff.mean()), signed_rank(piv[prop], piv[m])))
-                wtl.append((met, prop, m, *sign_test(diff)))
-                bayes.append((met, prop, m, *bayes_signed_rank(diff)))
-    adj = holm([r[4] for r in post])
-    if S is not None:
-        S['post'] = [(*r, a) for r, a in zip(post, adj)]
-    summ['post'] = [(*r, a) for r, a in zip(post, adj)]
-    out['post'] = longtable(
-        f'Wilcoxon signed-rank sobre as {N} bases {desc} (média nas nove condições): proposto menos concorrente. '
-        f'Correção de Holm nas {len(post)} comparações.', f'tab:post{suf}',
-        'Métrica & Proposto & Concorrente & $\\Delta$ média & $p$ & $p_{Holm}$',
-        [f'{r[0]} & {SHORT[r[1]]} & {SHORT[r[2]]} & {r[3]:+.4f} & {sci(r[4])} & {sci(a)} \\\\' for r, a in zip(post, adj)],
-        'lllrrr')
-    adj_s = holm([r[6] for r in wtl])
-    summ['wtl'] = [(*r, a) for r, a in zip(wtl, adj_s)]
+        piv = pivs[met]
+        for prop, m in pairs:
+            diff = (piv[prop] - piv[m]).to_numpy()
+            w, t, l, ps = sign_test(diff)
+            comp.append({'met': met, 'prop': prop, 'other': m, 'delta': float(diff.mean()),
+                         'pw': signed_rank(piv[prop], piv[m]), 'w': w, 't': t, 'l': l, 'ps': ps,
+                         'bayes': bayes_signed_rank(diff)})
+    for key, src in [('pw_h', 'pw'), ('ps_h', 'ps')]:
+        for r, a in zip(comp, holm([r[src] for r in comp])):
+            r[key] = a
+    res['comp'] = comp
+    look = {(r['met'], r['prop'], r['other']): r for r in comp}
+
+    def cell(r):
+        mark = ''
+        if r['ps_h'] < 0.05:
+            mark += '*'
+        if r['pw_h'] < 0.05:
+            mark += '\\dagger'
+        return f'{r["w"]}/{r["t"]}/{r["l"]}' + (f'$^{{{mark}}}$' if mark else '')
+
+    rows = [f'{SHORT[prop]} & {SHORT[m]} & ' + ' & '.join(cell(look[(met, prop, m)]) for met, _ in REAL_METRICS) + ' \\\\'
+            for prop, m in pairs]
+    rows.insert(len(COMPETITORS) + 1, '\\midrule')
     need = st.wins_needed(N)
-    summ['need'] = need
-    out['wtl'] = longtable(
-        f'Vitórias (V), empates (E) e derrotas (D) do proposto contra cada concorrente nas {N} bases {desc}, '
-        f'com as médias nas nove condições (empate: igualdade em três casas decimais), e teste dos sinais de '
-        f'Dem\\v{{s}}ar~\\cite{{demsar2006}} com os empates divididos igualmente (Holm nas {len(wtl)} comparações). '
-        f'Com $N={N}$, a vitória é significativa a 5\\% a partir de cerca de {need} vitórias.', f'tab:wtl{suf}',
-        'Métrica & Proposto & Concorrente & V & E & D & $p$ & $p_{Holm}$',
-        [f'{r[0]} & {SHORT[r[1]]} & {SHORT[r[2]]} & {r[3]} & {r[4]} & {r[5]} & {sci(r[6])} & {sci(a)} \\\\'
-         for r, a in zip(wtl, adj_s)], 'lllrrrrr')
-    summ['bayes'] = bayes
+    out['wtl'] = table(
+        f'Condição {P} ({cond_tt(c)}), {N} bases {desc}: vitórias/empates/derrotas (V/E/D) do proposto contra cada '
+        f'método, base a base (empate: igualdade em três casas decimais). $^{{*}}$: teste dos sinais de '
+        f'Dem\\v{{s}}ar~\\cite{{demsar2006}} significativo a 5\\% após Holm; $^{{\\dagger}}$: Wilcoxon signed-rank '
+        f'significativo a 5\\% após Holm (Holm sobre as {len(comp)} comparações desta condição, separadamente para cada '
+        f'teste). O sentido é o da maioria (V$>$D: a favor do proposto). Com $N={N}$, o teste dos sinais exige cerca de '
+        f'{need} vitórias.', f'tab:wtl-{suf}', 'Proposto & Contra & ' + ' & '.join(met for met, _ in REAL_METRICS),
+        rows, 'll' + 'c' * len(REAL_METRICS))
 
-    def bold3(vals):
-        top = max(vals)
-        return ' & '.join(f'\\textbf{{{v:.3f}}}' if v == top else f'{v:.3f}' for v in vals)
+    def bcell(r):
+        pc, pe, pp = r['bayes']
+        v = [pp, pe, pc]
+        top = max(v)
+        return '/'.join(f'\\textbf{{{x:.2f}}}' if x == top and x > 0.95 else f'{x:.2f}' for x in v)
 
-    out['bayes'] = longtable(
-        f'Teste bayesiano signed-rank~\\cite{{benavoli2017}} sobre as {N} bases {desc} (médias nas nove '
-        f'condições), com região de equivalência prática $|\\Delta|\\le{ROPE}$ e prior de Dirichlet com '
-        f'pseudo-observação em zero (peso 0.5): probabilidades a posteriori de o proposto ser melhor, de os métodos '
-        f'serem praticamente equivalentes e de o concorrente ser melhor. Negrito: maior probabilidade.',
-        f'tab:bayes{suf}', 'Métrica & Proposto & Concorrente & $P$(proposto) & $P$(equiv.) & $P$(concorrente)',
-        [f'{r[0]} & {SHORT[r[1]]} & {SHORT[r[2]]} & ' + bold3([r[5], r[4], r[3]]) + ' \\\\' for r in bayes],
-        'lllrrr')
-    return out, summ
+    rows = [f'{SHORT[prop]} & {SHORT[m]} & ' + ' & '.join(bcell(look[(met, prop, m)]) for met, _ in REAL_METRICS) + ' \\\\'
+            for prop, m in pairs]
+    rows.insert(len(COMPETITORS) + 1, '\\midrule')
+    out['bayes'] = table(
+        f'Condição {P} ({cond_tt(c)}), {N} bases {desc}: teste bayesiano signed-rank~\\cite{{benavoli2017}}, com região '
+        f'de equivalência prática $|\\Delta|\\le{ROPE}$ e prior de Dirichlet com pseudo-observação em zero (peso 0.5). '
+        f'Cada célula: $P$(proposto melhor)/$P$(equivalentes)/$P$(outro melhor); negrito quando a maior probabilidade '
+        f'supera 0.95.', f'tab:bayes-{suf}', 'Proposto & Contra & ' + ' & '.join(met for met, _ in REAL_METRICS),
+        rows, 'll' + 'c' * len(REAL_METRICS), '\\tiny')
+    return out, res
 
 
-def stats_text(summ, desc):
-    """Short summary of a stats block, for the text."""
-    out = []
-    for met, _ in REAL_METRICS:
-        r = summ['rank'][met]
-        best = min(r, key=r.get)
-        out.append(f'{met}: Auto-RMFCM {r["Auto_RMFCM"]:.2f}, RMFCM {r["RMFCM"]:.2f}, melhor {NAMES[best]} {r[best]:.2f}')
-    nan = summ['fs_nan']
-    nan_txt = ', '.join(f'{NAMES[m]} ({v})' for m, v in sorted(nan.items(), key=lambda kv: -kv[1]))
-    ratio = summ['crisp']
-    top = max(ratio, key=ratio.get)
-    txt = (f'A FS entra em {summ["N"]["FS"]} das {summ["N_all"]} bases: ela é indefinida quando a partição tem um '
-           f'único grupo, o que ocorreu em pares base-condição de ' + (nan_txt or 'nenhum método') + '. Como o FARI e '
-           f'o FJ penalizam pertinências difusas, um método de pertinências quase rígidas é favorecido nessas métricas; '
-           f'a razão entre o FARI e o ARI médios foi {ratio[top]:.2f} para o {NAMES[top]}, contra '
-           f'{ratio["FCM"]:.2f} para o FCM e {ratio["Auto_RMFCM"]:.2f} para o Auto-RMFCM. '
-           f'Nos postos das médias por base ({desc}), os valores foram: ' + '; '.join(out) +
-           f'. A diferença crítica de Nemenyi com {summ["N_all"]} bases é {summ["cd"]:.2f}. ')
-    sig_better = [f'{r[0]} contra {NAMES[r[2]]} ({SHORT[r[1]]})' for r in summ['post'] if r[5] < 0.05 and r[3] > 0]
-    sig_worse = [f'{r[0]} contra {NAMES[r[2]]} ({SHORT[r[1]]})' for r in summ['post'] if r[5] < 0.05 and r[3] < 0]
-    txt += ('Pelo Wilcoxon com Holm, os propostos foram significativamente superiores em: ' +
-            ('; '.join(sig_better) if sig_better else 'nenhuma comparação') +
-            '; e significativamente inferiores em: ' + ('; '.join(sig_worse) if sig_worse else 'nenhuma comparação') + '. ')
-    wins = [f'{r[0]} contra {NAMES[r[2]]} ({SHORT[r[1]]}, {r[3]}/{r[4]}/{r[5]})' for r in summ['wtl']
-            if r[7] < 0.05 and r[3] > r[5]]
-    txt += ('Pelo teste dos sinais com Holm, houve mais vitórias significativas em: ' +
-            ('; '.join(wins) if wins else 'nenhuma comparação') + '. ')
-    better = [f'{r[0]} contra {NAMES[r[2]]} ({SHORT[r[1]]}, {r[5]:.2f})' for r in summ['bayes'] if r[5] > 0.95]
-    equiv = [f'{r[0]} contra {NAMES[r[2]]} ({SHORT[r[1]]}, {r[4]:.2f})' for r in summ['bayes'] if r[4] > 0.95]
-    worse = [f'{r[0]} contra {NAMES[r[2]]} ({SHORT[r[1]]}, {r[3]:.2f})' for r in summ['bayes'] if r[3] > 0.95]
-    txt += ('No teste bayesiano, a probabilidade a posteriori superou 0.95 a favor do proposto em: ' +
-            ('; '.join(better) if better else 'nenhuma comparação') + '; de equivalência prática em: ' +
-            ('; '.join(equiv) if equiv else 'nenhuma comparação') + '; e a favor do concorrente em: ' +
-            ('; '.join(worse) if worse else 'nenhuma comparação') + '.')
+def cond_text(res, P, desc):
+    """Short description of one condition, for the text."""
+    parts = []
+    for met in ['ARI', 'NMI', 'FR']:
+        r = res['rank'][met]
+        order = sorted(r, key=r.get)
+        best_c = min(COMPETITORS, key=r.get)
+        parts.append(f'{met}: Auto-RMFCM {r["Auto_RMFCM"]:.2f} ({order.index("Auto_RMFCM") + 1}.\\textsuperscript{{o}}), '
+                     f'RMFCM {r["RMFCM"]:.2f} ({order.index("RMFCM") + 1}.\\textsuperscript{{o}}), melhor concorrente '
+                     f'{NAMES[best_c]} {r[best_c]:.2f}')
+    fr = res['fried']
+    sigf = [met for met, _ in REAL_METRICS if fr[met][1] < 0.05]
+    nsf = [met for met, _ in REAL_METRICS if fr[met][1] >= 0.05]
+    txt = (f'Em {P}, os postos médios foram: ' + '; '.join(parts) +
+           f'. Com $N={res["N"]}$ e $k=9$, a diferença crítica de Nemenyi é {res["cd"]["ARI"]:.2f}. O teste de Friedman, '
+           f'com Holm nas seis métricas, ' + (f'rejeita a igualdade dos nove métodos em {", ".join(sigf)}' if sigf else
+                                              'não rejeita a igualdade dos nove métodos em nenhuma métrica') +
+           (f' e não a rejeita em {", ".join(nsf)} ($p_{{Holm}}={sci(fr["ARI"][1]).strip("$")}$ em ARI); nessas métricas, '
+            f'a ordenação dos postos é descritiva' if nsf else '') + '. ')
+    sig = [r for r in res['comp'] if r['pw_h'] < 0.05 or r['ps_h'] < 0.05]
+    good = [f'{r["met"]} contra {NAMES[r["other"]]} ({SHORT[r["prop"]]}, {r["w"]}/{r["t"]}/{r["l"]})' for r in sig if r['delta'] > 0]
+    bad = [f'{r["met"]} contra {NAMES[r["other"]]} ({SHORT[r["prop"]]}, {r["w"]}/{r["t"]}/{r["l"]})' for r in sig if r['delta'] < 0]
+    txt += ('Diferenças significativas após Holm (Wilcoxon ou sinais) a favor dos propostos: ' +
+            ('; '.join(good) if good else 'nenhuma') + '; contra os propostos: ' + ('; '.join(bad) if bad else 'nenhuma') + '.')
     return txt
 
 
@@ -563,8 +568,6 @@ def real_section(df, conds, S):
     S['found'], S['complete'] = len(found), len(complete)
     S['incomplete'] = [names[i] for i in found if i not in complete]
     dims = dataset_dims(found)
-    # Why each dataset is incomplete: FR undefined in every run (the reference has a
-    # number of classes different from c), or runs that failed / are missing.
     S['inc_fr'], S['inc_fail'] = [], []
     for i in found:
         if i in complete:
@@ -577,112 +580,130 @@ def real_section(df, conds, S):
             miss = sorted({(NAMES.get(m, m), COND_SHORT[c]) for m in allm for c in conds if (m, c) not in have})
             S['inc_fail'].append(f'{names[i]} ({", ".join(f"{m} em {c}" for m, c in miss)})')
     d = df[df.id.isin(complete)]
-    out = []
+    cont = [i for i in complete if dims[i][3] == 0]
+    S['cont_names'] = [names[i] for i in cont]
+    S['n_cat'] = len(complete) - len(cont)
+    dc = d[d.id.isin(cont)]
+    R = {}
 
     cond_rows = []
     for c in conds:
         prep = dict(study_conditions())[c]
         cond_rows.append(f'{COND_SHORT[c]} & {prep["scaler"]} & {prep["variance"] if prep["variance"] is not None else "sem PCA"} & '
                          f'{"sim" if prep["whiten"] else "não"} \\\\')
-    out.append(table('Condições de pré-processamento do estudo real (\\texttt{experiment\\_real.study\\_conditions}). '
-                     'A PCA é aplicada ao bloco contínuo após a transformação; o bloco categórico entra codificado em 0/1 '
-                     'ou one-hot. Em P9 não há PCA: todas as variáveis entram, com as contínuas padronizadas por z-score.', 'tab:conds', 'Condição & Transformação & Componentes & Branqueamento', cond_rows,
-                     'llrl', '\\small'))
-    out.append(longtable(
+    R['conds'] = table('Condições de pré-processamento do estudo real (\\texttt{experiment\\_real.study\\_conditions}). '
+                       'A PCA é aplicada ao bloco contínuo após a transformação; o bloco categórico entra codificado em 0/1 '
+                       'ou one-hot. Em P9 não há PCA: todas as variáveis entram, com as contínuas padronizadas por z-score.',
+                       'tab:conds', 'Condição & Transformação & Componentes & Branqueamento', cond_rows, 'llrl', '\\small')
+    R['data'] = longtable(
         f'Caracterização das {len(found)} bases UCI: $n$ objetos, $p$ atributos na escala original (após a codificação '
-        'dos categóricos e a remoção de colunas constantes) e $c$ classes.', 'tab:real-data',
-        'Id & Base & $n$ & $p$ & $c$ & Completa',
-        [f'{i} & {names[i]} & {dims[i][0]} & {dims[i][1]} & {dims[i][2]} & {"Sim" if i in complete else "Não"} \\\\'
-         for i in found], 'rlrrrr'))
+        'dos categóricos e a remoção de colunas constantes), $c$ classes e número de variáveis categóricas no registro.',
+        'tab:real-data', 'Id & Base & $n$ & $p$ & $c$ & Categ. & Completa',
+        [f'{i} & {names[i]} & {dims[i][0]} & {dims[i][1]} & {dims[i][2]} & {dims[i][3]} & {"Sim" if i in complete else "Não"} \\\\'
+         for i in found], 'rlrrrrr')
 
-    # Per dataset, mean over the 9 conditions
-    S['real_mean'] = {}
-    for met, col in REAL_METRICS:
-        piv = d[d.method.isin(MAIN)].groupby(['id', 'method'])[col].mean().unstack()[MAIN]
-        ranks = d[d.method.isin(MAIN)].pivot_table(index=['id', 'condition'], columns='method', values=col)[MAIN] \
-            .rank(axis=1, ascending=False).mean()
-        rows = []
-        for i in piv.index:
-            top = piv.loc[i].max()
-            rows.append(f'{names[i]} & ' + ' & '.join(
-                f'\\textbf{{{v:.3f}}}' if np.isclose(v, top) else f'{v:.3f}' for v in piv.loc[i]) + ' \\\\')
-        rows.append('\\midrule\nMédia & ' + ' & '.join(f'{v:.3f}' for v in piv.mean()) + ' \\\\')
-        rows.append('Posto médio & ' + ' & '.join(f'{ranks[m]:.2f}' for m in MAIN) + ' \\\\')
-        wins = piv.eq(piv.max(axis=1), axis=0).sum()
-        rows.append('Vitórias & ' + ' & '.join(str(int(wins[m])) for m in MAIN) + ' \\\\')
-        S['real_mean'][met] = {'mean': piv.mean().to_dict(), 'rank': ranks.to_dict(), 'wins': wins.to_dict()}
-        out.append(longtable(
-            f'{met} por base, média nas nove condições de pré-processamento. RM = RMFCM com $\\lambda=0.001$; '
-            'Auto = Auto-RMFCM. Negrito: maior valor da linha. O posto médio é calculado sobre os pares (base, condição) '
-            '(1 = melhor).', f'tab:r-{met}', 'Base & ' + ' & '.join(SHORT[m] for m in MAIN), rows,
-            'l' + 'r' * len(MAIN)))
+    # Per-condition analyses: main = datasets without categorical variables; appendix = all complete datasets
+    S['cond'], S['cond_all'] = {}, {}
+    R['main'], R['app_all'], R['app_bayes'] = [], [], []
+    for c in conds:
+        P = COND_SHORT[c]
+        blk, res = cond_block(dc, c, 'cont', 'sem variáveis categóricas')
+        S['cond'][c] = res
+        R['main'].append(f'\\subsubsection{{Condição {P}: {cond_tt(c)}}}\n\\label{{sec:real-{P}}}\n'
+                         + cond_text(res, P, 'sem variáveis categóricas') + '\n\n' + blk['rank'] + blk['cd'] + blk['wtl']
+                         + '\\clearpage\n')
+        R['app_bayes'].append(blk['bayes'])
+        blk_a, res_a = cond_block(d, c, 'all', 'completas (com e sem variáveis categóricas)')
+        S['cond_all'][c] = res_a
+        R['app_all'].append(f'\\subsection{{Condição {P}: {cond_tt(c)}}}\n' + cond_text(res_a, P, 'completas') + '\n\n'
+                            + blk_a['rank'] + blk_a['cd'] + blk_a['wtl'] + '\\clearpage\n')
 
-    # lambda and cost
-    rows, info = [], []
-    for i in complete:
-        g = d[d.id == i]
-        a = g[g.method == 'Auto_RMFCM'].set_index('condition')
-        f = g[g.method == 'RMFCM'].set_index('condition')
-        best_grid = g[g.method.isin(grid)].groupby('condition')['mean_ari'].max()
-        grid_t = g[g.method.isin(grid)]['mean_time'].sum()
-        auto_t = a['mean_time'].sum()
-        lam = a['lambda']
-        delta = (a['mean_ari'] - f['mean_ari']).mean()
-        gap = (a['mean_ari'] - best_grid).mean()
-        info.append({'zero': int((lam == 0).sum()), 'lam': lam.median(), 'delta': delta, 'gap': gap,
-                     'grid': grid_t, 'auto': auto_t})
-        rows.append(f'{names[i]} & {lam.min():.1e} & {lam.median():.1e} & {lam.max():.1e} & {int((lam == 0).sum())} & '
-                    f'{delta:+.3f} & {gap:+.3f} & {grid_t:.1f} & {auto_t:.1f} & {grid_t / max(auto_t, 1e-9):.1f} \\\\')
-    info = pd.DataFrame(info)
-    S['lambda'] = {'any_zero': int((info.zero > 0).sum()), 'all_zero': int((info.zero == len(conds)).sum()),
-                   'delta': float(info.delta.mean()), 'ge': int((info.delta >= -1e-12).sum()),
-                   'gap': float(info.gap.mean()), 'speed': float(info.grid.sum() / info.auto.sum()),
-                   'grid_s': float(info.grid.sum()), 'auto_s': float(info.auto.sum())}
-    out.append(longtable(
-        'Calibração e custo da grade. $\\lambda_A$: mínimo, mediana e máximo entre as nove condições; $z$: condições com '
-        '$\\lambda_A=0$; $\\Delta_f$: ARI do Auto menos ARI do RMFCM ($\\lambda=10^{-3}$), média nas condições; '
-        '$\\Delta_g$: ARI do Auto menos o melhor ARI da grade (oráculo com rótulos), média nas condições. Tempos em '
-        'segundos de CPU somados nas nove condições (200 inicializações cada).', 'tab:r-lambda',
-        'Base & min $\\lambda_A$ & med. & máx. & $z$ & $\\Delta_f$ & $\\Delta_g$ & Grade & Auto & Speedup', rows,
-        'lrrrrrrrrr'))
-
-    trows = []
-    for i in complete:
-        g = d[d.id == i].groupby('method')['mean_time'].sum()
-        trows.append(f'{names[i]} & ' + ' & '.join(f'{g[m]:.1f}' for m in MAIN) + ' \\\\')
-    out.append(longtable('Tempos de CPU (s), somados nas nove condições, 200 inicializações por condição.',
-                         'tab:r-times', 'Base & ' + ' & '.join(SHORT[m] for m in MAIN), trows, 'l' + 'r' * len(MAIN)))
-
-    # Statistical comparison: all complete datasets, then only those without categorical variables
-    blk, summ = stats_block(d, conds, 'all', 'completas', S)
-    out += [blk['friedman'], blk['post']]
-    S['stats_all'] = summ
-    cont = [i for i in complete if dims[i][3] == 0]
-    S['cont_names'] = [names[i] for i in cont]
-    blk_c, summ_c = stats_block(d[d.id.isin(cont)], conds, 'cont', 'sem variáveis categóricas')
-    S['stats_cont'] = summ_c
-    extra = {'cd': blk['cd'], 'wtl': blk['wtl'], 'bayes': blk['bayes'],
-             'cont': '\n'.join([blk_c['cd'], blk_c['friedman'], blk_c['post'], blk_c['wtl'], blk_c['bayes']])}
-
-    # Exploratory association
-    piv = d.groupby(['id', 'method'])['mean_ari'].mean().unstack()
+    # Summary of positions per condition (not pooled)
     rows = []
-    for prop in PROPOSED:
-        delta = piv[prop] - piv[COMPETITORS].max(axis=1)
-        S.setdefault('delta_best', {})[prop] = {'mean': float(delta.mean()), 'pos': int((delta > 0).sum()),
-                                                'n': int(len(delta))}
-        desc = {'$p$': [dims[i][1] for i in delta.index], '$c$': [dims[i][2] for i in delta.index],
-                '$n$': [dims[i][0] for i in delta.index]}
-        if prop == 'Auto_RMFCM':
-            desc['$\\lambda_A$ (mediana)'] = d[d.method == prop].groupby('id')['lambda'].median().loc[delta.index]
-        for k, v in desc.items():
-            rho, p = stats.spearmanr(v, delta)
-            rows.append(f'{NAMES[prop]} & {k} & {rho:.3f} & {sci(p)} \\\\')
-    out.append(table('Associação exploratória de Spearman entre descritores sem rótulos e $\\Delta$ = ARI do proposto '
-                     'menos o maior ARI dos sete concorrentes (médias nas nove condições).', 'tab:assoc',
-                     'Proposto & Descritor & $\\rho$ & $p$', rows, 'llrr', '\\small'))
+    for c in conds:
+        row = [COND_SHORT[c], str(S['cond'][c]['N'])]
+        for met in ['ARI', 'NMI', 'FR', 'FARI']:
+            r = S['cond'][c]['rank'][met]
+            order = sorted(r, key=r.get)
+            bc = min(COMPETITORS, key=r.get)
+            row += [f'{r["Auto_RMFCM"]:.2f} ({order.index("Auto_RMFCM") + 1})', f'{r["RMFCM"]:.2f} ({order.index("RMFCM") + 1})',
+                    f'{SHORT[bc]} {r[bc]:.2f}']
+        rows.append(' & '.join(row) + ' \\\\')
+    R['summary'] = longtable(
+        'Resumo por condição, sem agregação entre condições, nas bases sem variáveis categóricas: posto médio entre os '
+        'nove métodos (entre parênteses, a posição de 1 a 9) do Auto-RMFCM e do RMFCM, e o concorrente de menor posto. '
+        'Cada linha resume a tabela de postos da condição correspondente.', 'tab:real-summary',
+        'Cond. & $N$ & \\multicolumn{3}{c}{ARI} & \\multicolumn{3}{c}{NMI} & \\multicolumn{3}{c}{FR} & \\multicolumn{3}{c}{FARI} \\\\\n'
+        ' & & Auto & RM & Melhor conc. & Auto & RM & Melhor conc. & Auto & RM & Melhor conc. & Auto & RM & Melhor conc.',
+        rows, 'lr' + 'rrl' * 4)
 
-    # Appendix: the best value of each dataset (row) in bold; ties at three decimals are all bold.
+    # lambda per dataset and condition, and per-condition calibration summary
+    lam = d[d.method == 'Auto_RMFCM'].pivot(index='id', columns='condition', values='lambda')[conds]
+    cat_mark = {i: '' if i in cont else '$^{c}$' for i in complete}
+    fmt = lambda v: '0' if v == 0 else f'{v:.1e}'
+    R['lambda'] = longtable(
+        'Valor de $\\lambda_A$ do Auto-RMFCM por base e condição (regra restrita às variáveis com MAD positivo). '
+        '$^{c}$: base com variáveis categóricas. $\\lambda_A=0$ somente quando todas as variáveis têm MAD nulo.',
+        'tab:r-lambda', 'Base & ' + ' & '.join(COND_SHORT[c] for c in conds),
+        [f'{names[i]}{cat_mark[i]} & ' + ' & '.join(fmt(lam.loc[i, c]) for c in conds) + ' \\\\' for i in complete],
+        'l' + 'r' * len(conds))
+    rows, S['lam_cond'] = [], {}
+    for c in conds:
+        g = dc[dc.condition == c]
+        a = g[g.method == 'Auto_RMFCM'].set_index('id')
+        f = g[g.method == 'RMFCM'].set_index('id')
+        best_grid = g[g.method.isin(grid)].groupby('id')['mean_ari'].max()
+        best7 = g[g.method.isin(COMPETITORS)].groupby('id')['mean_ari'].max()
+        df_ = a['mean_ari'] - f['mean_ari']
+        dg = a['mean_ari'] - best_grid
+        db = a['mean_ari'] - best7
+        info = {'zero': int((a['lambda'] == 0).sum()), 'med': float(a['lambda'].median()),
+                'df': float(df_.mean()), 'ge': int((df_ >= -1e-12).sum()), 'dg': float(dg.mean()),
+                'beat': int((db > 1e-12).sum()), 'beat_rm': int((f['mean_ari'] - best7 > 1e-12).sum()), 'n': len(a)}
+        S['lam_cond'][c] = info
+        rows.append(f'{COND_SHORT[c]} & {info["n"]} & {info["zero"]} & {info["med"]:.1e} & {info["df"]:+.3f} & {info["ge"]} & '
+                    f'{info["dg"]:+.3f} & {info["beat"]} & {info["beat_rm"]} \\\\')
+    R['lam_sum'] = table(
+        'Calibração por condição nas bases sem variáveis categóricas. $z$: bases com $\\lambda_A=0$; mediana de '
+        '$\\lambda_A$; $\\Delta_f$: ARI do Auto menos ARI do RMFCM ($\\lambda=10^{-3}$), média entre bases, e número de '
+        'bases com $\\Delta_f\\ge0$; $\\Delta_g$: ARI do Auto menos o melhor ARI da grade (oráculo com rótulos); últimas '
+        'colunas: bases em que o Auto e o RMFCM superam o maior ARI dos sete concorrentes.', 'tab:r-lamsum',
+        'Cond. & $N$ & $z$ & med. $\\lambda_A$ & $\\Delta_f$ & $\\Delta_f\\ge0$ & $\\Delta_g$ & Auto $>$ 7 & RM $>$ 7',
+        rows, 'lrrrrrrrr', '\\small')
+
+    rows = []
+    for c in conds:
+        g = dc[dc.condition == c].groupby('method')['mean_time'].sum()
+        gt = g[[m for m in grid]].sum()
+        rows.append(f'{COND_SHORT[c]} & ' + ' & '.join(f'{g[m]:.0f}' for m in MAIN) + f' & {gt:.0f} & {gt / g["Auto_RMFCM"]:.1f} \\\\')
+    R['times'] = table('Tempo de CPU (s) por condição, somado nas bases sem variáveis categóricas (200 inicializações por '
+                       'base). Grade: soma do RMFCM nos cinco valores fixos de $\\lambda$; última coluna: razão Grade/Auto.',
+                       'tab:r-times', 'Cond. & ' + ' & '.join(SHORT[m] for m in MAIN) + ' & Grade & Grade/Auto', rows,
+                       'l' + 'r' * (len(MAIN) + 2))
+
+    rows = []
+    for c in conds:
+        g = dc[dc.condition == c].pivot(index='id', columns='method', values='mean_ari')
+        for prop in PROPOSED:
+            delta = g[prop] - g[COMPETITORS].max(axis=1)
+            cells = []
+            desc = {'$p$': [dims[i][1] for i in delta.index], '$c$': [dims[i][2] for i in delta.index],
+                    '$n$': [dims[i][0] for i in delta.index]}
+            for key, v in desc.items():
+                rho, p = stats.spearmanr(v, delta)
+                cells.append(f'{rho:+.2f} ({p:.3f})')
+            if prop == 'Auto_RMFCM':
+                rho, p = stats.spearmanr(lam.loc[delta.index, c], delta)
+                cells.append(f'{rho:+.2f} ({p:.3f})')
+            else:
+                cells.append('--')
+            rows.append(f'{COND_SHORT[c]} & {SHORT[prop]} & ' + ' & '.join(cells) + ' \\\\')
+    R['assoc'] = longtable('Associação exploratória de Spearman, por condição, entre descritores sem rótulos e $\\Delta$ = '
+                           'ARI do proposto menos o maior ARI dos sete concorrentes, nas bases sem variáveis categóricas. '
+                           'Entre parênteses, o valor $p$ sem correção.', 'tab:assoc',
+                           'Cond. & Proposto & $p$ & $c$ & $n$ & $\\lambda_A$', rows, 'llrrrr')
+
+    # Appendix: per-dataset values by condition and metric, and the fixed-lambda grid by condition
     def bold_row(values):
         txt = [f'{v:.3f}' for v in values]
         top = max(float(t) for t in txt)
@@ -690,73 +711,108 @@ def real_section(df, conds, S):
 
     app = []
     for c in conds:
-        piv = d[(d.condition == c) & d.method.isin(MAIN)].pivot(index='id', columns='method', values='mean_ari')[MAIN]
-        app.append(longtable(f'ARI por base na condição {COND_SHORT[c]} (\\texttt{{{c.replace("_", chr(92) + "_")}}}).',
-                             f'tab:app-{COND_SHORT[c]}', 'Base & ' + ' & '.join(SHORT[m] for m in MAIN),
-                             [f'{names[i]} & ' + bold_row(piv.loc[i]) + ' \\\\' for i in piv.index],
-                             'l' + 'r' * len(MAIN)))
-    for met, col in REAL_METRICS:
-        piv = d.groupby(['id', 'method'])[col].mean().unstack()[grid + ['Auto_RMFCM']]
-        app.append(longtable(f'Grade fixa de $\\lambda$: {met} médio nas nove condições.', f'tab:grid-{met}',
-                             'Base & ' + ' & '.join(f'{l:g}' for l in GRID_REAL) + ' & Auto',
-                             [f'{names[i]} & ' + bold_row(piv.loc[i]) + ' \\\\' for i in piv.index],
-                             'l' + 'r' * (len(grid) + 1)))
-    keys = ['conds', 'data'] + [met for met, _ in REAL_METRICS] + ['lambda', 'times', 'friedman', 'post', 'assoc']
-    R = dict(zip(keys, out))
-    R.update(extra)
-    return R, '\n'.join(app)
+        for met, col in REAL_METRICS:
+            piv = d[(d.condition == c) & d.method.isin(MAIN)].pivot(index='id', columns='method', values=col).reindex(columns=MAIN)
+            rows = [f'{names[i]}{cat_mark[i]} & ' + (bold_row(piv.loc[i]) if piv.loc[i].notna().all() else
+                    ' & '.join('--' if not np.isfinite(v) else f'{v:.3f}' for v in piv.loc[i])) + ' \\\\' for i in piv.index]
+            pc = piv.loc[[i for i in piv.index if i in cont]].dropna()
+            rows.append('\\midrule\nMédia (sem categ.) & ' + ' & '.join(f'{v:.3f}' for v in pc.mean()) + ' \\\\')
+            rk = pc.rank(axis=1, ascending=False).mean()
+            rows.append('Posto médio (sem categ.) & ' + ' & '.join(f'{rk[m]:.2f}' for m in MAIN) + ' \\\\')
+            app.append(longtable(f'{met} por base na condição {COND_SHORT[c]} ({cond_tt(c)}). $^{{c}}$: base com variáveis '
+                                 f'categóricas. Negrito: maior valor da linha (três casas). --: métrica indefinida.',
+                                 f'tab:app-{met}-{COND_SHORT[c]}', 'Base & ' + ' & '.join(SHORT[m] for m in MAIN), rows,
+                                 'l' + 'r' * len(MAIN)))
+    grid_app = []
+    for c in conds:
+        piv = d[d.condition == c].pivot(index='id', columns='method', values='mean_ari')[grid + ['Auto_RMFCM']]
+        grid_app.append(longtable(f'Grade fixa de $\\lambda$ e Auto-RMFCM: ARI por base na condição {COND_SHORT[c]} '
+                                  f'({cond_tt(c)}). Negrito: maior valor da linha.', f'tab:grid-{COND_SHORT[c]}',
+                                  'Base & ' + ' & '.join(f'{l:g}' for l in GRID_REAL) + ' & Auto',
+                                  [f'{names[i]}{cat_mark[i]} & ' + bold_row(piv.loc[i]) + ' \\\\' for i in piv.index],
+                                  'l' + 'r' * (len(grid) + 1)))
+    R['app_values'] = '\n'.join(app)
+    R['app_grid'] = '\n'.join(grid_app)
+    return R
 
 
-def real_text(S):
-    rm = S['real_mean']
-    lam = S['lambda']
+def real_text(S, conds):
     out = []
-    for met, _ in REAL_METRICS:
-        r = rm[met]['rank']
-        best = min(r, key=r.get)
-        out.append(
-            f'Em {met}, os postos médios (sobre bases e condições) foram {r["Auto_RMFCM"]:.2f} para o Auto-RMFCM e '
-            f'{r["RMFCM"]:.2f} para o RMFCM; o menor posto médio foi {r[best]:.2f} ({NAMES[best]}). As médias entre bases '
-            f'foram {rm[met]["mean"]["Auto_RMFCM"]:.3f} (Auto-RMFCM), {rm[met]["mean"]["RMFCM"]:.3f} (RMFCM) e '
-            f'{rm[met]["mean"]["MFCM"]:.3f} (MFCM); Auto-RMFCM e RMFCM tiveram o maior valor médio em '
-            f'{rm[met]["wins"]["Auto_RMFCM"]} e {rm[met]["wins"]["RMFCM"]} bases, respectivamente.')
-    out.append(
-        f'O $\\lambda$ automático foi nulo em pelo menos uma condição em {lam["any_zero"]} bases e em todas as condições em '
-        f'{lam["all_zero"]}. Em média nas condições, o Auto-RMFCM ficou {lam["delta"]:+.3f} em ARI em relação ao RMFCM com '
-        f'$\\lambda=10^{{-3}}$ (maior ou igual em {lam["ge"]} bases) e {lam["gap"]:+.3f} em relação ao melhor valor da '
-        f'grade escolhido com rótulos. O custo total de CPU da grade e do automático foi {lam["grid_s"]:.0f} e '
-        f'{lam["auto_s"]:.0f} segundos, razão de {lam["speed"]:.2f}.')
-    sig = [r for r in S['post'] if r[5] < 0.05]
-    if sig:
-        out.append('Após a correção de Holm, as comparações significativas a 5\\% foram: ' + '; '.join(
-            f'{r[0]}, {NAMES[r[1]]} versus {NAMES[r[2]]} ($\\Delta={r[3]:+.3f}$)' for r in sig) +
-            '. As demais não apresentaram diferença significativa, o que não autoriza concluir equivalência.')
-    else:
-        out.append('Após a correção de Holm, nenhuma comparação pareada foi significativa a 5\\%, o que não autoriza '
-                   'concluir equivalência.')
-    db = S['delta_best']
-    out.append(
-        f'Considerando a média nas condições, o Auto-RMFCM superou o maior ARI dos sete concorrentes em '
-        f'{db["Auto_RMFCM"]["pos"]} de {db["Auto_RMFCM"]["n"]} bases, e o RMFCM em {db["RMFCM"]["pos"]} '
-        f'(diferenças médias {db["Auto_RMFCM"]["mean"]:+.3f} e {db["RMFCM"]["mean"]:+.3f}).')
-    out.append(
-        'Com PCA de duas ou cinco componentes (P1--P8), $p$ é pequeno e o limite superior $p^{-m}$ de $\\lambda_A$ é '
-        'relativamente grande ($0.25$ para $p=2$ e $0.04$ para $p=5$); em P9, sem PCA, $p$ é o número original de '
-        'atributos e o limite é bem menor; com branqueamento, as componentes contínuas '
-        'têm variância unitária e $\\lambda_A$ depende somente dos MADs relativos e das colunas categóricas. Os casos de '
-        '$\\lambda=0$ resultam de colunas 0/1 com MAD nulo, mantidas sem padronização, e não constituem uma nova solução em '
-        'relação ao MFCM, mas uma degenerescência prevista pela regra de calibração. Diferenças entre condições não '
-        'devem ser atribuídas exclusivamente ao ajuste de $\\lambda$, pois a transformação modifica o próprio critério '
-        'de agrupamento. O custo reduzido da versão automática, por si só, não justifica sua adoção quando o ARI ou o '
-        'FR são inferiores aos dos concorrentes.')
+    p9 = conds[-1]
+    lc = S['lam_cond']
+    zeros = ', '.join(f'{COND_SHORT[c]}: {lc[c]["zero"]}' for c in conds if lc[c]['zero'])
+    pos = []
+    for c in conds:
+        r = S['cond'][c]['rank']['ARI']
+        order = sorted(r, key=r.get)
+        pos.append(f'{COND_SHORT[c]}: {order.index("Auto_RMFCM") + 1} e {order.index("RMFCM") + 1}')
+    r9 = S['cond'][p9]['rank']['ARI']
+    f9 = S['cond'][p9]['fried']['ARI'][1]
+    sig9 = [r for r in S['cond'][p9]['comp'] if r['met'] == 'ARI' and (r['pw_h'] < 0.05 or r['ps_h'] < 0.05)]
+    sig9_txt = '; '.join(f'{NAMES[r["prop"]]} {"sobre" if r["delta"] > 0 else "abaixo de"} {NAMES[r["other"]]} '
+                         f'({r["w"]}/{r["t"]}/{r["l"]})' for r in sig9) or 'nenhuma'
+    order9 = sorted(r9, key=r9.get)
+    txt = ('Os resultados variam com a condição de pré-processamento, e por isso cada condição é analisada '
+           'separadamente (Tabela~\\ref{tab:real-summary}). Posições do Auto-RMFCM e do RMFCM entre os nove métodos '
+           'no posto médio de ARI, por condição: ' + '; '.join(pos) + '. ')
+    txt += (f'Na condição sem PCA ({COND_SHORT[p9]}), os postos médios de ARI do RMFCM e do Auto-RMFCM são '
+            f'{r9["RMFCM"]:.2f} ({order9.index("RMFCM") + 1}.\\textsuperscript{{o}}) e {r9["Auto_RMFCM"]:.2f} '
+            f'({order9.index("Auto_RMFCM") + 1}.\\textsuperscript{{o}}); o teste de Friedman em ARI nessa condição '
+            f'{"não " if f9 >= 0.05 else ""}é significativo ($p_{{Holm}}={sci(f9).strip("$")}$), e as diferenças par a '
+            f'par significativas em ARI após Holm são: {sig9_txt}. ')
+    if f9 >= 0.05:
+        txt += ('A vantagem sem PCA é, portanto, de posição média, não de superioridade estatisticamente demonstrada. ')
+    out.append(txt)
+    beat ='; '.join(f'{COND_SHORT[c]}: {lc[c]["beat"]} (Auto) e {lc[c]["beat_rm"]} (RMFCM) de {lc[c]["n"]}' for c in conds)
+    out.append('Número de bases sem variáveis categóricas em que o proposto supera o maior ARI dos sete concorrentes, '
+               'por condição: ' + beat + '.')
+    out.append('Com a calibração restrita às variáveis de MAD positivo, $\\lambda_A=0$ ocorreu, nas bases sem variáveis '
+               'categóricas, apenas onde todas as variáveis têm MAD nulo' + (f' ({zeros})' if zeros else ' (nenhum caso)') +
+               '. Com PCA de duas ou cinco componentes (P1--P8), $p$ é pequeno e o limite superior $p^{-m}$ de '
+               '$\\lambda_A$ é relativamente grande ($0.25$ para $p=2$ e $0.04$ para $p=5$); em P9, sem PCA, $p$ é o '
+               'número original de atributos e o limite é bem menor. Com branqueamento, as componentes contínuas têm '
+               'variância unitária e $\\lambda_A$ depende somente dos MADs relativos. Diferenças entre condições não devem '
+               'ser atribuídas exclusivamente ao ajuste de $\\lambda$, pois a transformação modifica o próprio critério de '
+               'agrupamento. A restrição a MAD positivo foi introduzida depois de observado, nestes mesmos dados, o colapso '
+               'da regra anterior; a melhora correspondente em P9 não é, portanto, uma validação independente da regra.')
     return '\n\n'.join(out)
+
 
 
 # ---------------------------------------------------------------------------
 # Document
 # ---------------------------------------------------------------------------
 
-def build(source, out_path):
+def save_cd_png(S, conds, out_dir=None):
+    """Nemenyi diagrams of every condition as PNG, one image per condition with the six metrics."""
+    from PIL import Image
+    out = Path(out_dir) if out_dir else REAL_DIR / 'nemenyi'
+    out.mkdir(parents=True, exist_ok=True)
+    for key, tag, desc in [('cond', 'sem_categoricas', 'bases sem variáveis categóricas'),
+                           ('cond_all', 'todas', 'todas as bases completas')]:
+        for c in conds:
+            res, P = S[key][c], COND_SHORT[c]
+            files = []
+            for met, _ in REAL_METRICS:
+                ranks = {SHORT[m]: v for m, v in res['rank'][met].items()}
+                f = out / f'_{tag}_{P}_{met}.png'
+                st.plot_cd(ranks, res['cd'][met], f, f'{P} ({c}) - {met} - N={res["n"][met]} {desc}, '
+                                                    f'Friedman p_Holm={res["fried"][met][1]:.3g}')
+                files.append(f)
+            ims = [Image.open(f) for f in files]
+            canvas = Image.new('RGB', (max(i.width for i in ims), sum(i.height for i in ims)), 'white')
+            y = 0
+            for i in ims:
+                canvas.paste(i, (0, y))
+                y += i.height
+                i.close()
+            canvas.save(out / f'nemenyi_{tag}_{P}.png')
+            for f in files:
+                f.unlink()
+    print(f'Nemenyi PNGs in {out}')
+
+
+def build(source, out_path, png=True):
     S = {}
     lines = Path(source).read_text(encoding='utf-8').splitlines(keepends=True)
     preamble = section_between(lines, '\\documentclass', '\\begin{document}')
@@ -770,7 +826,10 @@ def build(source, out_path):
     R, appendix = ({}, '')
     if has_real:
         rdf, conds = load_real()
-        R, appendix = real_section(rdf, conds, S)
+        R = real_section(rdf, conds, S)
+        if png:
+            save_cd_png(S, conds)
+        appendix = ''
 
     reps = S['reps']
     comp = ', '.join(NAMES[c] for c in COMPETITORS)
@@ -786,7 +845,9 @@ def build(source, out_path):
         f'({reps} réplicas) e em {S.get("found", 0)} bases reais da UCI sob nove condições de pré-processamento. Nos '
         'cenários favoráveis, o Auto-RMFCM apresenta ARI médio próximo ao do RMFCM com a referência fixa comum, sem busca '
         'de hiperparâmetro; nos controles, distâncias adaptativas convencionais são superiores. A avaliação também '
-        'evidencia sensibilidade a unidades de medida, dimensionalidade e MAD nulo. A contribuição é delimitada a uma '
+        'evidencia sensibilidade a unidades de medida e à dimensionalidade, e mostra que a calibração deve ignorar variáveis '
+        'com MAD nulo, que antes reduziam o Auto-RMFCM ao MFCM. Os resultados reais são analisados separadamente em cada '
+        'condição de pré-processamento. A contribuição é delimitada a uma '
         'hipótese de adequação, não a uma superioridade universal.\n\\end{abstract}\n'
         '\\noindent\\textbf{Palavras-chave:} agrupamento fuzzy; pertinências multivariadas; regularização; '
         'heterogeneidade; Rand difuso.\n\n')
@@ -908,59 +969,54 @@ Utilizam-se as bases do registro \\texttt{{datasets\\_real.py}}, obtidas do repo
 
 {R['conds']}
 {R['data']}
-\\subsection{{Resultados por base}}
-As tabelas seguintes registram, por base, a média nas nove condições da solução selecionada pelo menor critério. RM denota o RMFCM ($\\lambda=10^{{-3}}$) e Auto o Auto-RMFCM. Os valores por condição estão no Apêndice~\\ref{{app:real}}.
+\\subsection{{Organização da análise}}
+As condições de pré-processamento alteram o espaço em que o agrupamento é feito e, portanto, o próprio problema. Por isso, nenhuma análise desta seção agrega resultados de condições diferentes: postos, testes e contagens são calculados dentro de cada condição, com as bases como blocos. A análise principal usa as {len(S['cont_names'])} bases completas sem variáveis categóricas no registro ({', '.join(S['cont_names'])}), nas quais nenhuma coluna é codificada em 0/1 ou one-hot; algumas variáveis desse recorte são numéricas discretas no repositório (por exemplo, contagens e escalas ordinais) e foram mantidas como estão. A mesma análise sobre todas as {S['complete']} bases completas, incluindo as {S['n_cat']} com variáveis categóricas, está no Apêndice~\\ref{{app:real-all}}.
 
-{R['ARI']}
-{R['NMI']}
-{R['FR']}
-{R['FARI']}
-{R['FJ']}
-{R['FS']}
+Em cada condição, seguindo Dem\\v{{s}}ar~\\cite{{demsar2006}}, aplica-se o teste de Friedman aos nove métodos principais (sete concorrentes, RMFCM e Auto-RMFCM) em cada métrica, com correção de Holm nas seis métricas da condição, e apresentam-se os diagramas de diferença crítica de Nemenyi. Como o pós-teste baseado em postos médios depende do conjunto de métodos comparados~\\cite{{benavoli2016}}, as conclusões par a par usam a contagem de vitórias, empates e derrotas com o teste dos sinais e o teste de Wilcoxon pareado, ambos com correção de Holm dentro da condição, e o teste bayesiano signed-rank~\\cite{{benavoli2017}}, cujas tabelas estão no Apêndice~\\ref{{app:real-bayes}}. Os valores por base, condição e métrica estão no Apêndice~\\ref{{app:real}}.
+
+{R['summary']}
+\\clearpage
+\\subsection{{Resultados por condição}}
+{''.join(R['main'])}
+\\subsection{{Calibração, custo e associação exploratória}}
+A Tabela~\\ref{{tab:r-lambda}} registra $\\lambda_A$ por base e condição, e a Tabela~\\ref{{tab:r-lamsum}} compara, em cada condição, o Auto-RMFCM com o RMFCM de referência e com o melhor valor da grade. A Tabela~\\ref{{tab:r-times}} apresenta o custo por condição e a Tabela~\\ref{{tab:assoc}} relaciona, em caráter exploratório, a diferença de ARI a descritores disponíveis sem rótulos.
+
 {R['lambda']}
+{R['lam_sum']}
 {R['times']}
-\\subsection{{Comparação estatística em múltiplas bases}}
-Seguindo Dem\\v{{s}}ar~\\cite{{demsar2006}}, aplica-se o teste de Friedman aos nove métodos principais (sete concorrentes, RMFCM e Auto-RMFCM), com as bases como blocos, em cada condição e métrica, e os diagramas de diferença crítica (Nemenyi) sobre as médias por base nas condições (Figura~\\ref{{fig:cd}}). Como o resultado do pós-teste baseado em postos médios depende do conjunto de métodos comparados~\\cite{{benavoli2016}}, as conclusões par a par usam o teste de Wilcoxon pareado de cada método proposto contra os demais, com correção de Holm, a contagem de vitórias, empates e derrotas com o teste dos sinais e o teste bayesiano signed-rank~\\cite{{benavoli2017}}, que permite afirmar equivalência prática por meio de uma região de equivalência. A Tabela~\\ref{{tab:assoc}} relaciona, em caráter exploratório, a diferença de ARI a descritores disponíveis sem rótulos.
-
-{R['friedman']}
-{R['cd']}
-{R['post']}
-{R['wtl']}
-{R['bayes']}
 {R['assoc']}
-\\paragraph{{Síntese da comparação estatística.}} {stats_text(S['stats_all'], 'completas')}
-
-\\subsection{{Recorte: bases sem variáveis categóricas}}
-\\label{{sec:real-cont}}
-O recorte mantém somente as bases completas sem bloco categórico no registro ({len(S['cont_names'])} bases: {', '.join(S['cont_names'])}). Nelas, nenhuma coluna é codificada em 0/1 ou one-hot pelo pré-processamento, de modo que a calibração do Auto-RMFCM não é afetada pelo MAD nulo das variáveis categóricas codificadas. Algumas variáveis desse recorte são numéricas discretas no repositório (por exemplo, contagens e escalas ordinais), e foram mantidas como estão. As análises repetem as da seção anterior sobre esse subconjunto.
-
-{R['cont']}
-\\paragraph{{Síntese do recorte.}} {stats_text(S['stats_cont'], 'sem variáveis categóricas')}
-
 \\subsection{{Discussão dos resultados reais}}
-{real_text(S)}
+{real_text(S, conds)}
 \\clearpage
 """
     discussion = """\\section{Discussão e ameaças à validade}
 A contribuição do RMFCM é a ligação explícita entre a pertinência por variável e a pertinência agregada. A regularização corrige a dissimilaridade nula causada por coincidência em uma única coordenada quando $\\lambda>0$, preserva a proporcionalidade intragrupo do MFCM para protótipos fixos e não introduz métricas aprendidas. A propriedade $p^{-m}$ explica a escala reduzida da regularização, mas não implica que a razão de dispersões marginais seja um estimador consistente do melhor $\\lambda$. A versão automática oferece uma parametrização determinística, não uma minimização conjunta do critério de agrupamento.
 
-As principais ameaças à validade são: a seleção exploratória dos cenários sintéticos, com dois grupos e duas dimensões; a sensibilidade a unidades e à presença de MAD nulo, agravada pela codificação 0/1 de variáveis categóricas; a redução por PCA a duas ou cinco componentes em oito das nove condições reais, que altera a heterogeneidade marginal usada pela calibração; a exclusão das seis bases de maior custo; os critérios de parada distintos entre as implementações concorrentes e as propostas; a definição comum de protótipos induzidos para $E_V$; e a comparação com um conjunto limitado de concorrentes. O benchmark fixa $m=2$ e conhece $c$. Os tempos dependem da implementação, da tolerância e da grade de busca.
+As principais ameaças à validade são: a seleção exploratória dos cenários sintéticos, com dois grupos e duas dimensões; a sensibilidade a unidades; a restrição da calibração às variáveis de MAD positivo, introduzida depois de observado o colapso da regra anterior nos mesmos dados reais e, portanto, sem validação independente; a redução por PCA a duas ou cinco componentes em oito das nove condições reais, que altera a heterogeneidade marginal usada pela calibração; a exclusão das seis bases de maior custo; os critérios de parada distintos entre as implementações concorrentes e as propostas; a definição comum de protótipos induzidos para $E_V$; e a comparação com um conjunto limitado de concorrentes. O benchmark fixa $m=2$ e conhece $c$. Os tempos dependem da implementação, da tolerância e da grade de busca.
 
 \\section{Conclusão}
-Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão de dispersões entre grupos, o RMFCM regularizado pode melhorar a recuperação dos grupos e dos protótipos em relação ao MFCM e ao FCM adaptativo. O Auto-RMFCM pode aproximar-se do desempenho do RMFCM com a referência fixa nessas condições, evitando a busca completa. Quando uma métrica global ou por grupo descreve adequadamente as dispersões, os concorrentes adaptativos podem ser mais adequados. Em dados reais, a regra marginal não garante desempenho semelhante à referência fixa e recupera o MFCM quando há MAD nulo. A recomendação é condicional: considerar o RMFCM em estruturas de dispersão muito distintas, avaliando a escala, a dimensionalidade e a adequação de distâncias adaptativas, sem adotar a calibração automática como regra universal.
+Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão de dispersões entre grupos, o RMFCM regularizado pode melhorar a recuperação dos grupos e dos protótipos em relação ao MFCM e ao FCM adaptativo. O Auto-RMFCM pode aproximar-se do desempenho do RMFCM com a referência fixa nessas condições, evitando a busca completa. Quando uma métrica global ou por grupo descreve adequadamente as dispersões, os concorrentes adaptativos podem ser mais adequados. Em dados reais, o desempenho depende da condição de pré-processamento: sem PCA, a calibração restrita às variáveis de MAD positivo deixa de reduzir o Auto-RMFCM ao MFCM, mas a regra marginal não garante desempenho semelhante à referência fixa em todas as bases, e com PCA os concorrentes adaptativos tendem a ser superiores. A recomendação é condicional: considerar o RMFCM em estruturas de dispersão muito distintas, avaliando a escala, a dimensionalidade e a adequação de distâncias adaptativas, sem adotar a calibração automática como regra universal.
 
 """
     app = ('\\appendix\n\\section{Comparações par a par nos sintéticos}\n\\label{app:syn}\n' + S['syn_app'] + '\n')
     if has_real:
-        app += ('\\section{Resultados por condição e grade em dados reais}\n\\label{app:real}\nAs tabelas '
-               'registram o ARI de cada método em cada condição de pré-processamento e ARI, NMI e FR da grade fixa de '
-               '$\\lambda$ (média nas nove condições); em cada base, o melhor valor está em negrito. Os valores completos, '
-               'por condição e métrica, estão em \\texttt{results\\_real/<MÉTODO>/idXXX.txt}.\n\n' + appendix + '\n')
+        app += ('\\section{Valores por base, condição e métrica em dados reais}\n\\label{app:real}\nAs tabelas '
+                'registram o valor de cada método em cada base, separadamente por condição e métrica, e a grade fixa de '
+                '$\\lambda$ em cada condição. As linhas de média e posto médio usam somente as bases sem variáveis '
+                'categóricas da condição. Os valores completos estão em \\texttt{results\\_real/<MÉTODO>/idXXX.txt}.\n\n'
+                + R['app_values'] + '\n' + R['app_grid'] + '\n\\clearpage\n'
+                '\\section{Teste bayesiano por condição}\n\\label{app:real-bayes}\nBases sem variáveis categóricas.\n\n'
+                + '\n'.join(R['app_bayes']) + '\n\\clearpage\n'
+                '\\section{Análise por condição com todas as bases completas}\n\\label{app:real-all}\nRepete a análise '
+                'da Seção~\\ref{sec:real} sobre todas as bases completas, incluindo as que têm variáveis categóricas '
+                'codificadas em 0/1 ou one-hot.\n\n' + '\n'.join(R['app_all']) + '\n')
     repro = """\\section{Reprodutibilidade}
 Os sintéticos são executados com \\texttt{experiment\\_synthetic\\_parallel.py} (um processo por método e cenário, \\texttt{--dataset 47} a \\texttt{50}, \\texttt{--mc 100 --nrep 100}) e gravados em \\texttt{results/<id>/<método>.txt}; os reais, com \\texttt{experiment\\_real\\_datasets\\_parallel.py} (\\texttt{--nrep 200}, nove condições) e gravados em \\texttt{results\\_real/<MÉTODO>/}. Os métodos RMFCM, Auto\\_RMFCM e RMFCM\\_$\\langle\\lambda\\rangle$ estão registrados em \\texttt{methods/registry.py}. Este documento é gerado por \\texttt{build\\_rmfcm\\_tex.py}. A semente é 42 no início de cada execução. Os resultados podem variar em últimos dígitos e nos tempos em outras plataformas.
 
 """
-    bib = bib.replace('\\bibitem{demsar2006}',
+    # The extra references are inserted only once (the source may be a previous output).
+    if '\\bibitem{decarvalho2006}' not in bib:
+      bib = bib.replace('\\bibitem{demsar2006}',
                       '\\bibitem{decarvalho2006} F. A. T. de Carvalho, C. P. Tenório e N. L. Cavalcanti Junior. Partitional '
                       'fuzzy clustering methods based on adaptive quadratic distances. \\textit{Fuzzy Sets and Systems}, '
                       '157, 2833--2857, 2006. \\url{https://doi.org/10.1016/j.fss.2006.06.004}.\n'
@@ -989,5 +1045,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--source', required=True)
     parser.add_argument('--out', default=str(SCRIPT_DIR / 'RMFCM_Auto_RMFCM_novos_experimentos.tex'))
+    parser.add_argument('--no-png', action='store_true', help='Do not write the Nemenyi PNGs of the real data.')
     args = parser.parse_args()
-    build(args.source, args.out)
+    build(args.source, args.out, png=not args.no_png)
