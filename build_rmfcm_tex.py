@@ -1,6 +1,6 @@
 """Builds the LaTeX report of the RMFCM / Auto-RMFCM experiments from the standard outputs.
 
-    python build_rmfcm_tex.py --source RMFCM_Auto_RMFCM_novos_experimentos.tex [--out file.tex] [--no-png]
+    python build_rmfcm_tex.py --source RMFCM_Auto_RMFCM_novos_experimentos.tex [--out file.tex]
 
 Reads the results written by the usual experiment scripts:
   * synthetic: results/<id>/<method>.txt, ids 47-50 (scenarios S1-S4),
@@ -15,8 +15,10 @@ The real-data results are analyzed separately in each of the 9 preprocessing con
 (never pooled over conditions): Friedman, Nemenyi critical-difference diagrams (TikZ),
 wins/ties/losses with the sign test and Wilcoxon (Holm within the condition) and the
 Bayesian signed-rank test. Main analysis: complete datasets without categorical
-variables; appendix: all complete datasets. The same Nemenyi diagrams are also saved as
-PNG in results_real/nemenyi/ (nemenyi_sem_categoricas_P<k>.png, nemenyi_todas_P<k>.png).
+variables; appendix: all complete datasets. The real-data Nemenyi diagrams are drawn as PNG,
+one image per condition with the six metrics, in figuras_rmfcm/ next to the output .tex
+(cd_sem_categoricas_P<k>.png, cd_todas_P<k>.png), and included with \\includegraphics; that
+folder must travel with the .tex (e.g. uploaded to Overleaf with it).
 """
 import argparse
 import contextlib
@@ -381,6 +383,10 @@ def scatter_figure():
 # ---------------------------------------------------------------------------
 
 COND_SHORT = {}
+# Real-data CD figures: PNG files in a folder next to the output .tex (set by build()).
+FIG_SUBDIR = 'figuras_rmfcm'
+FIG_DIR = SCRIPT_DIR / FIG_SUBDIR
+FIG_TAG = {'cont': 'sem_categoricas', 'all': 'todas'}
 
 
 def load_real():
@@ -464,12 +470,12 @@ def cond_block(d, c, tag, desc):
         'lrrr' + 'r' * len(MAIN))
 
     k = len(MAIN)
-    panels = []
-    for (met, n, stat, p, ranks, top), a in zip(fr, adj):
-        panels.append(f'\\textbf{{{met}}} ($N={n}$, Friedman $\\chi^2_F={stat:.1f}$, $p_{{Holm}}={sci(a).strip("$")}$)\\\\[2pt]\n'
-                      + '\\scalebox{0.8}{' + st.cd_tikz(ranks.to_dict(), st.nemenyi_cd(k, n), SHORT) + '}')
-    out['cd'] = ('\\begin{figure}[p]\n\\centering\n' + '\n\\par\\medskip\n'.join(panels) +
-                 f'\n\\caption{{Diagramas de diferença crítica de Nemenyi na condição {P} ({cond_tt(c)}), {N} bases {desc} '
+    fig_name = f'cd_{FIG_TAG[tag]}_{P}.png'
+    st.cd_figure(pivs, FIG_DIR / fig_name, SHORT)
+    out['cd'] = ('\\begin{figure}[htbp]\n\\centering\n'
+                 f'\\includegraphics[width=\\textwidth]{{{FIG_SUBDIR}/{fig_name}}}\n'
+                 f'\\caption{{Diagramas de diferença crítica de Nemenyi na condição {P} ({cond_tt(c)}), {N} bases {desc}, '
+                 f'um painel por métrica '
                  f'($\\alpha=0.05$, $q_{{0.05}}={NEMENYI_Q[k]:.3f}$, $k={k}$; 1 = melhor, à esquerda). Métodos ligados '
                  f'por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos '
                  f'incluídos~\\cite{{benavoli2016}}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste '
@@ -783,36 +789,10 @@ def real_text(S, conds):
 # Document
 # ---------------------------------------------------------------------------
 
-def save_cd_png(S, conds, out_dir=None):
-    """Nemenyi diagrams of every condition as PNG, one image per condition with the six metrics."""
-    from PIL import Image
-    out = Path(out_dir) if out_dir else REAL_DIR / 'nemenyi'
-    out.mkdir(parents=True, exist_ok=True)
-    for key, tag, desc in [('cond', 'sem_categoricas', 'bases sem variáveis categóricas'),
-                           ('cond_all', 'todas', 'todas as bases completas')]:
-        for c in conds:
-            res, P = S[key][c], COND_SHORT[c]
-            files = []
-            for met, _ in REAL_METRICS:
-                ranks = {SHORT[m]: v for m, v in res['rank'][met].items()}
-                f = out / f'_{tag}_{P}_{met}.png'
-                st.plot_cd(ranks, res['cd'][met], f, f'{P} ({c}) - {met} - N={res["n"][met]} {desc}, '
-                                                    f'Friedman p_Holm={res["fried"][met][1]:.3g}')
-                files.append(f)
-            ims = [Image.open(f) for f in files]
-            canvas = Image.new('RGB', (max(i.width for i in ims), sum(i.height for i in ims)), 'white')
-            y = 0
-            for i in ims:
-                canvas.paste(i, (0, y))
-                y += i.height
-                i.close()
-            canvas.save(out / f'nemenyi_{tag}_{P}.png')
-            for f in files:
-                f.unlink()
-    print(f'Nemenyi PNGs in {out}')
-
-
-def build(source, out_path, png=True):
+def build(source, out_path):
+    global FIG_DIR
+    FIG_DIR = Path(out_path).resolve().parent / FIG_SUBDIR
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
     S = {}
     lines = Path(source).read_text(encoding='utf-8').splitlines(keepends=True)
     preamble = section_between(lines, '\\documentclass', '\\begin{document}')
@@ -827,8 +807,6 @@ def build(source, out_path, png=True):
     if has_real:
         rdf, conds = load_real()
         R = real_section(rdf, conds, S)
-        if png:
-            save_cd_png(S, conds)
         appendix = ''
 
     reps = S['reps']
@@ -1045,6 +1023,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--source', required=True)
     parser.add_argument('--out', default=str(SCRIPT_DIR / 'RMFCM_Auto_RMFCM_novos_experimentos.tex'))
-    parser.add_argument('--no-png', action='store_true', help='Do not write the Nemenyi PNGs of the real data.')
     args = parser.parse_args()
-    build(args.source, args.out, png=not args.no_png)
+    build(args.source, args.out)

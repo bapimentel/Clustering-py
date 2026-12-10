@@ -9,17 +9,24 @@ are kept (the fuzzy silhouette, an internal index undefined for a single-cluster
 is not required: its tables keep the datasets where every method has it), so the comparison is always made on the same datasets.
 
 Then, on the per-dataset means over the conditions (statistical_tests.py, the same tests as
-analysis_synthetic.py), for every metric: Friedman test and critical-difference diagram
-(Nemenyi), and each proposed method against every other one with the Wilcoxon signed-rank
-test (Holm), wins/ties/losses with the sign test and the Bayesian signed-rank test.
+analysis_synthetic.py), for every metric: Friedman test, and each proposed method against
+every other one with the Wilcoxon signed-rank test (Holm), wins/ties/losses with the sign
+test and the Bayesian signed-rank test.
+
+Critical-difference diagrams (Friedman with Holm over the metrics + Nemenyi) are drawn per
+condition, never pooled over conditions: one image per condition with a panel per metric, on
+a list of datasets given by --cd-datasets (default: the complete datasets without
+categorical variables).
 
 Usage:
     python analysis_real.py                    # reads results_real/ next to this file
     python analysis_real.py --dir other_folder
     python analysis_real.py --proposed RMFCM Auto_RMFCM --methods FCM GK ... RMFCM Auto_RMFCM
-    python analysis_real.py --datasets 1 2 3   # only these dataset ids (e.g. a continuous-only cut)
+    python analysis_real.py --datasets 1 2 3   # only these dataset ids in the whole analysis
+    python analysis_real.py --cd-datasets all  # CD figures on every complete dataset
+    python analysis_real.py --cd-datasets 1 2 3   # CD figures on these dataset ids
 The workbook is saved as <folder>/results_analysis.xlsx, one table per sheet, and the
-critical-difference diagrams as <folder>/cd_<metric>.png.
+critical-difference figures as <folder>/cd/cd_<tag>_P<k>.png (tag: continuous, all or selected).
 """
 import argparse
 import ast
@@ -45,6 +52,7 @@ except ImportError as exc:
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_DIR = SCRIPT_DIR / "results_real"
 OUTPUT_FILE = "results_analysis.xlsx"
+CD_DIR = "cd"   # critical-difference figures, <folder>/cd/cd_<tag>_P<k>.png
 FILE_PATTERN = "id[0-9][0-9][0-9].txt"
 
 METRICS = {
@@ -593,6 +601,8 @@ def analyze_print_and_save(
     dataset_labels,
     output_path,
     proposed=(),
+    cd_datasets=None,
+    cd_tag="all",
 ):
     dataset_order = sorted(eligible, key=dataset_sort_key)
     filtered = aggregated[aggregated["_dataset_key"].isin(eligible)].copy()
@@ -659,13 +669,55 @@ def analyze_print_and_save(
                     "RANKING",
                 )
 
-        write_statistics(writer, filtered, algorithms, dataset_order, dataset_labels,
-                         proposed, Path(output_path).parent)
+        write_statistics(writer, filtered, algorithms, dataset_order, dataset_labels, proposed)
+
+    if cd_datasets is not None:
+        write_cd_figures(filtered, algorithms, cd_datasets, Path(output_path).parent / CD_DIR, cd_tag)
 
 
-def write_statistics(writer, filtered, algorithms, dataset_order, dataset_labels, proposed, out_dir):
-    """Friedman + critical-difference diagram per metric and the pairwise tests of the proposed
-    methods, on the per-dataset means over the conditions."""
+def datasets_without_categorical(ids):
+    """The dataset ids, among `ids`, without categorical variables in the raw data of the registry."""
+    import contextlib
+    import io
+    import datasets_real
+    import experiment_real_datasets_parallel as edp
+    paths = edp.local_cache_paths()
+    keep = []
+    for i in ids:
+        i = int(i)
+        with contextlib.redirect_stdout(io.StringIO()):
+            raw = datasets_real._RAW_CACHE.get(i) or edp.load_raw(i, paths.get(i, (None, 0))[0])
+        datasets_real._RAW_CACHE[i] = raw
+        cat = raw[1]
+        if cat is None or cat.shape[1] == 0:
+            keep.append(str(i))
+    return keep
+
+
+def write_cd_figures(filtered, algorithms, datasets, out_dir, tag="all"):
+    """One critical-difference figure per preprocessing condition (never pooled over conditions),
+    with one panel per metric, on the given dataset ids: <out_dir>/cd_<tag>_P<k>.png."""
+    if len(algorithms) not in st.NEMENYI_Q:
+        print(f"No CD figures: the Nemenyi table covers 2-10 methods, not {len(algorithms)}.")
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    sub = filtered[filtered["_dataset_key"].isin(datasets)]
+    print("\n" + "=" * 100)
+    print(f"CRITICAL-DIFFERENCE DIAGRAMS PER CONDITION ({sub['_dataset_key'].nunique()} datasets, tag '{tag}')")
+    print("=" * 100)
+    for condition_id, (scaler, variance, whiten) in enumerate(EXPECTED_CONDITIONS, start=1):
+        cond = sub[(sub["_scaler"] == scaler) & (sub["_variance"] == variance) & (sub["_whiten"] == whiten)]
+        tables = {label: cond.pivot(index="_dataset_key", columns="algorithm", values=metric)
+                  .reindex(columns=algorithms) for metric, label in METRICS.items()}
+        path = out_dir / f"cd_{tag}_P{condition_id}.png"
+        res = st.cd_figure(tables, path)
+        print(f"P{condition_id} (scaler={scaler} | pca={variance} | whiten={whiten}): " + "; ".join(
+            f"{m} N={n} p_Holm={p:.3g}" for m, (n, _, p, _, _) in res.items()) + f" -> {path.name}")
+
+
+def write_statistics(writer, filtered, algorithms, dataset_order, dataset_labels, proposed):
+    """Friedman per metric and the pairwise tests of the proposed methods, on the per-dataset
+    means over the conditions (the CD diagrams are drawn per condition by write_cd_figures)."""
     print("\n" + "=" * 100)
     print("STATISTICAL COMPARISON (per-dataset means over the conditions)")
     print("=" * 100)
@@ -683,11 +735,7 @@ def write_statistics(writer, filtered, algorithms, dataset_order, dataset_labels
         stat, p = st.friedman(table)
         row = {"metric": metric_label, "N": N, "chi2_F": stat, "p": p}
         if k in st.NEMENYI_Q:
-            cd = st.nemenyi_cd(k, N)
-            row["CD"] = cd
-            path = Path(out_dir) / f"cd_{metric_label}.png"
-            st.plot_cd(ranks.to_dict(), cd, path, f"{metric_label}: Friedman chi2 = {stat:.1f}, p = {p:.2g}, N = {N}")
-            print(f"Figure saved to {path}")
+            row["CD"] = st.nemenyi_cd(k, N)
         row.update({f"rank_{a}": ranks[a] for a in algorithms})
         summary.append(row)
         print(f"\n--- {metric_label}: mean ranks (Friedman chi2 = {stat:.1f}, p = {p:.3g}) ---")
@@ -726,6 +774,10 @@ def main():
                         help="methods compared with every other one in the pairwise tests.")
     parser.add_argument("--datasets", nargs="+", default=None,
                         help="only these dataset ids (e.g. the datasets without categorical variables).")
+    parser.add_argument("--cd-datasets", nargs="+", default=["continuous"],
+                        help="datasets of the critical-difference figures (one per condition): dataset ids, "
+                             "'continuous' (the complete datasets without categorical variables, default), "
+                             "'all' (every complete dataset) or 'none' (no figures).")
     args = parser.parse_args()
 
     results_dir = Path(args.dir).resolve()
@@ -763,6 +815,17 @@ def main():
 
     output_path = results_dir / OUTPUT_FILE
 
+    choice = [str(v).lower() for v in args.cd_datasets]
+    if choice == ["none"]:
+        cd_datasets, cd_tag = None, None
+    elif choice == ["all"]:
+        cd_datasets, cd_tag = list(eligible), "all"
+    elif choice == ["continuous"]:
+        cd_datasets, cd_tag = datasets_without_categorical(eligible), "continuous"
+    else:
+        cd_datasets = [str(int(i)) for i in args.cd_datasets if str(int(i)) in set(eligible)]
+        cd_tag = "selected"
+
     analyze_print_and_save(
         aggregated,
         algorithms,
@@ -770,6 +833,8 @@ def main():
         dataset_labels,
         output_path,
         [p for p in args.proposed if p in algorithms],
+        cd_datasets,
+        cd_tag,
     )
 
     print("\n" + "=" * 100)

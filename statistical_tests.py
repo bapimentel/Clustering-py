@@ -11,6 +11,8 @@ real and the synthetic experiments are compared in the same way.
     nemenyi_cd(k, N)                 critical difference of the Nemenyi test (alpha = 0.05)
     cd_cliques(ranks, cd)            groups of methods whose ranks differ by less than CD
     plot_cd(ranks, cd, path, title)  critical-difference diagram saved as an image
+    plot_cd_grid(panels, path)       several critical-difference diagrams in one image
+    cd_figure(tables, path, names)   Friedman (Holm over metrics) + one CD panel per metric, one image
     cd_tikz(ranks, cd, names)        the same diagram as TikZ code (for LaTeX)
     pairwise_comparisons(table, proposed, others, rope)
                                      Wilcoxon (Holm), wins/ties/losses and Bayesian test of each
@@ -106,29 +108,24 @@ def cd_cliques(ranks, cd):
     return cliques
 
 
-def plot_cd(ranks, cd, path, title=None):
-    """Critical-difference diagram (Demsar, 2006) saved to `path` (rank 1 = best, at the left)."""
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-
+def draw_cd(ax, ranks, cd, title=None, fontsize=8, margin=2.6):
+    """Draws the critical-difference diagram on the matplotlib axes `ax` (rank 1 = best, at the left)."""
     k = len(ranks)
     order = sorted(ranks, key=ranks.get)
     r = [ranks[m] for m in order]
     cliques = cd_cliques(ranks, cd)
     half = (k + 1) // 2
-    fig, ax = plt.subplots(figsize=(8, 1.2 + 0.32 * half))
-    ax.set_xlim(-2.6, k + 2.6)
+    ax.set_xlim(-margin, k + margin)
     ax.set_ylim(-0.6 - 0.32 * half - 0.12 * len(cliques), 1.0)
     ax.axis('off')
     ax.plot([1, k], [0, 0], color='black', lw=1)
     for t in range(1, k + 1):
         ax.plot([t, t], [0, 0.08], color='black', lw=1)
-        ax.text(t, 0.12, str(t), ha='center', va='bottom', fontsize=8)
+        ax.text(t, 0.12, str(t), ha='center', va='bottom', fontsize=fontsize)
     ax.plot([1, 1 + cd], [0.6, 0.6], color='black', lw=1)
     for xx in (1, 1 + cd):
         ax.plot([xx, xx], [0.55, 0.65], color='black', lw=1)
-    ax.text(1 + cd / 2, 0.68, f'CD = {cd:.2f}', ha='center', va='bottom', fontsize=8)
+    ax.text(1 + cd / 2, 0.68, f'CD = {cd:.2f}', ha='center', va='bottom', fontsize=fontsize)
     for q, (a, b) in enumerate(cliques):
         y = -0.12 - 0.1 * q
         ax.plot([r[a] - 0.03, r[b] + 0.03], [y, y], color='gray', lw=3, solid_capstyle='butt')
@@ -137,16 +134,68 @@ def plot_cd(ranks, cd, path, title=None):
         if idx < half:
             y = y0 - 0.32 * idx
             ax.plot([r[idx], r[idx], 0.6], [0, y, y], color='black', lw=0.8)
-            ax.text(0.5, y, f'{m} ({r[idx]:.2f})', ha='right', va='center', fontsize=8)
+            ax.text(0.5, y, f'{m} ({r[idx]:.2f})', ha='right', va='center', fontsize=fontsize)
         else:
             y = y0 - 0.32 * (k - 1 - idx)
             ax.plot([r[idx], r[idx], k + 0.4], [0, y, y], color='black', lw=0.8)
-            ax.text(k + 0.5, y, f'({r[idx]:.2f}) {m}', ha='left', va='center', fontsize=8)
+            ax.text(k + 0.5, y, f'({r[idx]:.2f}) {m}', ha='left', va='center', fontsize=fontsize)
     if title:
-        ax.set_title(title, fontsize=9)
+        ax.set_title(title, fontsize=fontsize + 1)
+
+
+def plot_cd(ranks, cd, path, title=None):
+    """Critical-difference diagram (Demsar, 2006) saved to `path` (rank 1 = best, at the left)."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    half = (len(ranks) + 1) // 2
+    fig, ax = plt.subplots(figsize=(8, 1.2 + 0.32 * half))
+    draw_cd(ax, ranks, cd, title)
     fig.tight_layout()
     fig.savefig(path, dpi=200)
     plt.close(fig)
+
+
+def plot_cd_grid(panels, path, ncols=2):
+    """Several critical-difference diagrams in one image, `panels` = [(ranks, cd, title), ...],
+    filled row by row in `ncols` columns (one figure per condition, one panel per metric)."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    nrows = -(-len(panels) // ncols)
+    half = max((len(r) + 1) // 2 for r, _, _ in panels)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(5.6 * ncols, (1.5 + 0.34 * half) * nrows), squeeze=False)
+    for ax, (ranks, cd, title) in zip(axes.flat, panels):
+        draw_cd(ax, ranks, cd, title, fontsize=10, margin=3.0)
+    for ax in list(axes.flat)[len(panels):]:
+        ax.axis('off')
+    fig.tight_layout(h_pad=1.2, w_pad=0.5)
+    fig.savefig(path, dpi=200, bbox_inches='tight')
+    plt.close(fig)
+
+
+def cd_figure(tables, path, names=None, ncols=2):
+    """One image with a critical-difference diagram per metric, for ONE condition.
+
+    `tables` = {metric label: DataFrame blocks (datasets or replications) x methods, higher is
+    better}; rows with a missing value are dropped per metric. Friedman p-values are corrected by
+    Holm over the metrics of the figure. Returns {metric: (N, chi2, p_holm, CD, mean ranks)}."""
+    names = names or {}
+    tabs = {met: t.dropna() for met, t in tables.items()}
+    fr = {met: friedman(t) for met, t in tabs.items()}
+    adj = dict(zip(fr, holm([p for _, p in fr.values()])))
+    out, panels = {}, []
+    for met, t in tabs.items():
+        k, n = t.shape[1], len(t)
+        ranks = mean_ranks(t)
+        cd = nemenyi_cd(k, n)
+        out[met] = (n, fr[met][0], adj[met], cd, ranks)
+        panels.append(({names.get(m, m): v for m, v in ranks.items()}, cd,
+                       f'{met}  (N = {n}, Friedman $\\chi^2_F$ = {fr[met][0]:.1f}, $p_{{Holm}}$ = {adj[met]:.3g})'))
+    plot_cd_grid(panels, path, ncols)
+    return out
 
 
 def cd_tikz(ranks, cd, names=None, width=9.0):
