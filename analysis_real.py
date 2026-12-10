@@ -2,15 +2,24 @@
 
 For each of the 9 preprocessing conditions of the study (experiment_real.study_conditions:
 standard/Yeo-Johnson x PCA 2/5 x whitening, plus z-score without PCA) and each metric
-(ARI, NMI and FR), prints and saves a table of values (dataset x method) and a table of
-ranks per dataset (1 = best) with the mean rank of every method. Only the
-datasets for which every method has all 9 conditions and the three metrics are
-kept, so the comparison is always made on the same datasets.
+(ARI, NMI, FR and the fuzzy FARI, FJaccard and FSilhouette), prints and saves a table of
+values (dataset x method) and a table of ranks per dataset (1 = best) with the mean rank of
+every method. Only the datasets for which every method has all 9 conditions and every metric
+are kept (the fuzzy silhouette, an internal index undefined for a single-cluster partition,
+is not required: its tables keep the datasets where every method has it), so the comparison is always made on the same datasets.
+
+Then, on the per-dataset means over the conditions (statistical_tests.py, the same tests as
+analysis_synthetic.py), for every metric: Friedman test and critical-difference diagram
+(Nemenyi), and each proposed method against every other one with the Wilcoxon signed-rank
+test (Holm), wins/ties/losses with the sign test and the Bayesian signed-rank test.
 
 Usage:
     python analysis_real.py                    # reads results_real/ next to this file
     python analysis_real.py --dir other_folder
-The workbook is saved as <folder>/results_analysis.xlsx, one table per sheet.
+    python analysis_real.py --proposed RMFCM Auto_RMFCM --methods FCM GK ... RMFCM Auto_RMFCM
+    python analysis_real.py --datasets 1 2 3   # only these dataset ids (e.g. a continuous-only cut)
+The workbook is saved as <folder>/results_analysis.xlsx, one table per sheet, and the
+critical-difference diagrams as <folder>/cd_<metric>.png.
 """
 import argparse
 import ast
@@ -20,6 +29,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+import statistical_tests as st
 
 try:
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -40,7 +51,14 @@ METRICS = {
     "mean_ari": "ARI",
     "mean_nmi": "NMI",
     "mean_fr": "FR",
+    "mean_fari": "FARI",
+    "mean_fjaccard": "FJaccard",
+    "mean_fsilhouette": "FSilhouette",
 }
+# Internal index, undefined when a partition has a single cluster: it does not decide which
+# datasets are complete, and each of its tables keeps the datasets where every method has it.
+INTERNAL_METRICS = {"mean_fsilhouette"}
+EXTERNAL_METRICS = [m for m in METRICS if m not in INTERNAL_METRICS]
 
 SCALERS = ("standard", "yeojohnson")
 VARIANCES = (2, 5)
@@ -411,7 +429,7 @@ def complete_datasets(aggregated, algorithms):
                 complete = False
                 break
 
-            if alg_sub[list(METRICS)].isna().any().any():
+            if alg_sub[EXTERNAL_METRICS].isna().any().any():
                 complete = False
                 break
 
@@ -439,7 +457,7 @@ def print_completeness_summary(aggregated, algorithms, eligible, dataset_labels)
     if excluded:
         print(
             "\nDatasets discarded because at least one algorithm does not have "
-            f"a complete result in the {N_CONDITIONS} conditions for ARI, NMI and FR:"
+            f"a complete result in the {N_CONDITIONS} conditions for every metric:"
         )
         for key in excluded:
             print(f"  - {dataset_labels.get(key, key)}")
@@ -450,7 +468,9 @@ def pivot_metric(sub, metric, algorithms, dataset_order, dataset_labels):
     pivot = sub.pivot(index="_dataset_key", columns="algorithm", values=metric)
     pivot = pivot.reindex(index=dataset_order, columns=algorithms)
 
-    if pivot.isna().any().any():
+    if metric in INTERNAL_METRICS:
+        pivot = pivot.dropna()
+    elif pivot.isna().any().any():
         missing = pivot.isna().stack()
         missing = missing[missing]
         raise RuntimeError(
@@ -572,6 +592,7 @@ def analyze_print_and_save(
     eligible,
     dataset_labels,
     output_path,
+    proposed=(),
 ):
     dataset_order = sorted(eligible, key=dataset_sort_key)
     filtered = aggregated[aggregated["_dataset_key"].isin(eligible)].copy()
@@ -638,12 +659,59 @@ def analyze_print_and_save(
                     "RANKING",
                 )
 
+        write_statistics(writer, filtered, algorithms, dataset_order, dataset_labels,
+                         proposed, Path(output_path).parent)
+
+
+def write_statistics(writer, filtered, algorithms, dataset_order, dataset_labels, proposed, out_dir):
+    """Friedman + critical-difference diagram per metric and the pairwise tests of the proposed
+    methods, on the per-dataset means over the conditions."""
+    print("\n" + "=" * 100)
+    print("STATISTICAL COMPARISON (per-dataset means over the conditions)")
+    print("=" * 100)
+    k = len(algorithms)
+    summary, pairwise = [], []
+    for metric, metric_label in METRICS.items():
+        table = (filtered.groupby(["_dataset_key", "algorithm"])[metric].mean().unstack()
+                 .reindex(index=dataset_order, columns=algorithms))
+        if metric in INTERNAL_METRICS:
+            # only datasets where every method has the index in every condition
+            has_nan = filtered.groupby("_dataset_key")[metric].apply(lambda v: v.isna().any())
+            table = table[~has_nan.reindex(table.index).fillna(True).astype(bool)]
+        N = len(table)
+        ranks = st.mean_ranks(table)
+        stat, p = st.friedman(table)
+        row = {"metric": metric_label, "N": N, "chi2_F": stat, "p": p}
+        if k in st.NEMENYI_Q:
+            cd = st.nemenyi_cd(k, N)
+            row["CD"] = cd
+            path = Path(out_dir) / f"cd_{metric_label}.png"
+            st.plot_cd(ranks.to_dict(), cd, path, f"{metric_label}: Friedman chi2 = {stat:.1f}, p = {p:.2g}, N = {N}")
+            print(f"Figure saved to {path}")
+        row.update({f"rank_{a}": ranks[a] for a in algorithms})
+        summary.append(row)
+        print(f"\n--- {metric_label}: mean ranks (Friedman chi2 = {stat:.1f}, p = {p:.3g}) ---")
+        print(ranks.sort_values().to_string(float_format=format_rank_terminal))
+        if proposed:
+            pc = st.pairwise_comparisons(table, proposed, algorithms)
+            pc.insert(0, "metric", metric_label)
+            pairwise.append(pc)
+    pd.DataFrame(summary).to_excel(writer, sheet_name="STATS_FRIEDMAN", index=False)
+    if pairwise:
+        report = pd.concat(pairwise, ignore_index=True)
+        report["p_wilcoxon_holm"] = st.holm(report["p_wilcoxon"])
+        report["p_sign_holm"] = st.holm(report["p_sign"])
+        report.to_excel(writer, sheet_name="STATS_PAIRWISE", index=False)
+        print("\n--- Pairwise tests (wins/ties/losses, Wilcoxon Holm, Bayesian P) ---")
+        print(report[["metric", "proposed", "other", "delta", "wins", "ties", "losses", "p_wilcoxon_holm",
+                      "P_proposed", "P_equivalent", "P_other"]].to_string(index=False, float_format="%.3f"))
+
 
 
 def main():
     parser = argparse.ArgumentParser(
         description=(
-            "Analyze ARI, NMI and FR in results_real/<algorithm>/, "
+            "Analyze ARI, NMI, FR, FARI, FJaccard and FSilhouette in results_real/<algorithm>/, "
             f"using exactly the {N_CONDITIONS} preprocessing conditions."
         )
     )
@@ -652,6 +720,12 @@ def main():
         default=str(DEFAULT_DIR),
         help="results_real folder (default: results_real next to this script)",
     )
+    parser.add_argument("--methods", nargs="+", default=None,
+                        help="methods (folders) to analyze. Default: every folder found.")
+    parser.add_argument("--proposed", nargs="+", default=["RMFCM", "Auto_RMFCM"],
+                        help="methods compared with every other one in the pairwise tests.")
+    parser.add_argument("--datasets", nargs="+", default=None,
+                        help="only these dataset ids (e.g. the datasets without categorical variables).")
     args = parser.parse_args()
 
     results_dir = Path(args.dir).resolve()
@@ -659,6 +733,11 @@ def main():
         raise SystemExit(f"Folder not found: {results_dir}")
 
     df, algorithms, total_files = load_results(results_dir)
+    if args.methods:
+        algorithms = [a for a in args.methods if a in algorithms]
+        df = df[df["algorithm"].isin(algorithms)]
+    if args.datasets:
+        df = df[df["id"].astype(str).isin([str(int(i)) for i in args.datasets])]
 
     print(f"Folder analyzed: {results_dir}")
     print(f"Files loaded: {total_files}")
@@ -679,7 +758,7 @@ def main():
     if not eligible:
         raise SystemExit(
             "No dataset has complete results for every algorithm "
-            "in the 8 conditions and the three metrics (ARI, NMI and FR)."
+            f"in the {N_CONDITIONS} conditions and every metric."
         )
 
     output_path = results_dir / OUTPUT_FILE
@@ -690,6 +769,7 @@ def main():
         eligible,
         dataset_labels,
         output_path,
+        [p for p in args.proposed if p in algorithms],
     )
 
     print("\n" + "=" * 100)

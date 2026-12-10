@@ -26,7 +26,7 @@ import pandas as pd
 
 from datasets_real import REAL_DATASETS, selectDataset
 from methods.registry import AVAILABLE_METHODS, execute
-from metrics import calculate_accuracy
+from metrics import FUZZY_EXTRA, evaluate
 
 
 SEED = 42
@@ -78,6 +78,7 @@ def run_once(indexData, mc, nRep, method, prep=None, verbose=True):
     silhouette_scores, db_scores, fr_scores = [], [], []
     J_scores, m_scores = [], []
     time_scores, lambda_scores = [], []
+    fuzzy_scores = {k: [] for k in FUZZY_EXTRA}
 
     dataName = None
 
@@ -106,7 +107,10 @@ def run_once(indexData, mc, nRep, method, prep=None, verbose=True):
 
         # calculate_accuracy handles each metric that may be undefined on its own;
         # ARI/NMI are never discarded because of that.
-        metrics = calculate_accuracy(L, ref, U, dataset)
+        scores = evaluate(L, ref, U, dataset)
+        metrics = [scores[k] for k in ['ARI', 'NMI', 'Silhouette', 'Davies-Bouldin', 'FR']]
+        for k in FUZZY_EXTRA:
+            fuzzy_scores[k].append(scores[k])
 
         metrics = metrics + [result['Jmin']] + [result['bestPar']]
 
@@ -136,6 +140,11 @@ def run_once(indexData, mc, nRep, method, prep=None, verbose=True):
         'mean_silhouette': np.nanmean(silhouette_scores), 'sd_silhouette': np.nanstd(silhouette_scores),
         'mean_db': np.nanmean(db_scores), 'sd_db': np.nanstd(db_scores),
         'mean_fr': np.nanmean(fr_scores), 'sd_fr': np.nanstd(fr_scores),
+        # fuzzy ARI, fuzzy Jaccard (Anderson et al. 2010) and fuzzy silhouette (Campello & Hruschka 2006)
+        'mean_fari': np.nanmean(fuzzy_scores['FARI']), 'sd_fari': np.nanstd(fuzzy_scores['FARI']),
+        'mean_fjaccard': np.nanmean(fuzzy_scores['FJaccard']), 'sd_fjaccard': np.nanstd(fuzzy_scores['FJaccard']),
+        'mean_fsilhouette': np.nanmean(fuzzy_scores['FSilhouette']),
+        'sd_fsilhouette': np.nanstd(fuzzy_scores['FSilhouette']),
         'mean_J': np.nanmean(J_scores), 'sd_J': np.nanstd(J_scores),
         # CPU seconds of the nRep initializations, and lambda of RMFCM / Auto_RMFCM (NaN otherwise)
         'mean_time': np.mean(time_scores),

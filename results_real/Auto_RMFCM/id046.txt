@@ -1,10 +1,10 @@
-dataset	id	method	mean_ari	sd_ari	mean_nmi	sd_nmi	mean_silhouette	sd_silhouette	mean_db	sd_db	mean_fr	sd_fr	mean_J	sd_J	mean_time	lambda	condition
-Chronic Kidney Disease	46	Auto_RMFCM	0.8326161435627688	0.0	0.7687603590834358	0.0	0.6196072361106238	0.0	0.6165252055033508	0.0			81.29583266207295	0.0	1.25	0.0797091805186622	standard|pca=2|whiten=False
-Chronic Kidney Disease	46	Auto_RMFCM	0.8156975142397133	0.0	0.7519834353252968	0.0	0.5066927116248814	0.0	0.949648539044551	0.0			51.168871349005926	0.0	0.953125	0.1948553918326668	standard|pca=2|whiten=True
-Chronic Kidney Disease	46	Auto_RMFCM	0.0	0.0	0.0	0.0							0.0	0.0	0.359375	0.0	standard|pca=5|whiten=False
-Chronic Kidney Disease	46	Auto_RMFCM	0.0	0.0	0.0	0.0							0.0	0.0	0.40625	0.0	standard|pca=5|whiten=True
-Chronic Kidney Disease	46	Auto_RMFCM	0.7335411458135744	0.0	0.6530625577148086	0.0	0.5755728605476139	0.0	0.6314270287138801	0.0			64.1140551715853	0.0	3.234375	0.0679757209186272	yeojohnson|pca=2|whiten=False
-Chronic Kidney Disease	46	Auto_RMFCM	0.8843878872165896	0.0	0.8237095132373432	0.0	0.4762780284572682	0.0	0.9555226209659892	0.0			53.70732587006985	0.0	1.71875	0.2148286620763713	yeojohnson|pca=2|whiten=True
-Chronic Kidney Disease	46	Auto_RMFCM	0.0	0.0	0.0	0.0							0.0	0.0	0.59375	0.0	yeojohnson|pca=5|whiten=False
-Chronic Kidney Disease	46	Auto_RMFCM	0.0	0.0	0.0	0.0							0.0	0.0	0.5625	0.0	yeojohnson|pca=5|whiten=True
-Chronic Kidney Disease	46	Auto_RMFCM	0.0	0.0	0.0	0.0							0.0	0.0	0.234375	0.0	standard|pca=None|whiten=False
+dataset	id	method	mean_ari	sd_ari	mean_nmi	sd_nmi	mean_silhouette	sd_silhouette	mean_db	sd_db	mean_fr	sd_fr	mean_fari	sd_fari	mean_fjaccard	sd_fjaccard	mean_fsilhouette	sd_fsilhouette	mean_J	sd_J	mean_time	lambda	condition
+Chronic Kidney Disease	46	Auto_RMFCM	0.8326161435627688	0.0	0.7687603590834358	0.0	0.6196072361106238	0.0	0.6165252055033508	0.0			0.5643817467405099	0.0	0.65759046479175	0.0	0.6689319325785476	0.0	81.29583266207295	0.0	1.453125	0.07970918051866227	standard|pca=2|whiten=False
+Chronic Kidney Disease	46	Auto_RMFCM	0.8156975142397133	0.0	0.7519834353252968	0.0	0.5066927116248814	0.0	0.949648539044551	0.0			0.5052879585816946	0.0	0.6204104848016583	0.0	0.5657825706843251	0.0	51.168871349005926	0.0	0.921875	0.19485539183266687	standard|pca=2|whiten=True
+Chronic Kidney Disease	46	Auto_RMFCM	0.0	0.0	0.0	0.0							-0.00455842446357178	0.0	0.33561860411636196	0.0			0.0	0.0	0.515625	0.0	standard|pca=5|whiten=False
+Chronic Kidney Disease	46	Auto_RMFCM	0.0	0.0	0.0	0.0							-0.00455842446357178	0.0	0.33561860411636196	0.0			0.0	0.0	0.640625	0.0	standard|pca=5|whiten=True
+Chronic Kidney Disease	46	Auto_RMFCM	0.7335411458135744	0.0	0.6530625577148086	0.0	0.5755728605476139	0.0	0.6314270287138801	0.0			0.5320301961609144	0.0	0.636366974275843	0.0	0.6362184706623837	0.0	64.1140551715853	0.0	2.75	0.06797572091862727	yeojohnson|pca=2|whiten=False
+Chronic Kidney Disease	46	Auto_RMFCM	0.8843878872165896	0.0	0.8237095132373432	0.0	0.47627802845726824	0.0	0.9555226209659893	0.0			0.5085575456353209	0.0	0.6182964823734375	0.0	0.5175842010676386	0.0	53.70732587006985	0.0	1.609375	0.2148286620763713	yeojohnson|pca=2|whiten=True
+Chronic Kidney Disease	46	Auto_RMFCM	0.0	0.0	0.0	0.0							-0.00455842446357178	0.0	0.33561860411636196	0.0			0.0	0.0	0.515625	0.0	yeojohnson|pca=5|whiten=False
+Chronic Kidney Disease	46	Auto_RMFCM	0.0	0.0	0.0	0.0							-0.00455842446357178	0.0	0.33561860411636196	0.0			0.0	0.0	0.609375	0.0	yeojohnson|pca=5|whiten=True
+Chronic Kidney Disease	46	Auto_RMFCM	0.0	0.0	0.0	0.0							-0.00455842446357178	0.0	0.33561860411636196	0.0			0.0	0.0	0.46875	0.0	standard|pca=None|whiten=False

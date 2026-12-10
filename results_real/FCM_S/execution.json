@@ -2,265 +2,265 @@
   "method": "FCM_S",
   "mc": 1,
   "nrep": 200,
-  "total_time_s": 5056.8,
+  "total_time_s": 16412.0,
   "datasets": [
     {
       "id": 1,
       "dataset": "Heart Statlog",
       "status": "ok",
-      "time_s": 8.5
+      "time_s": 35.6
     },
     {
       "id": 2,
       "dataset": "Ionosphere",
       "status": "ok",
-      "time_s": 0.8
+      "time_s": 13.2
     },
     {
       "id": 3,
       "dataset": "Liver Disorders",
       "status": "ok",
-      "time_s": 4.3
+      "time_s": 30.2
     },
     {
       "id": 4,
       "dataset": "Lymphography",
       "status": "ok",
-      "time_s": 2.6
+      "time_s": 32.2
     },
     {
       "id": 5,
       "dataset": "Monk's Problem",
       "status": "ok",
-      "time_s": 0.8
+      "time_s": 22.0
     },
     {
       "id": 6,
       "dataset": "Sonar",
       "status": "ok",
-      "time_s": 4.1
+      "time_s": 45.0
     },
     {
       "id": 7,
       "dataset": "WDBC",
       "status": "ok",
-      "time_s": 7.0
+      "time_s": 39.3
     },
     {
       "id": 8,
       "dataset": "Wine",
       "status": "ok",
-      "time_s": 0.6
+      "time_s": 16.4
     },
     {
       "id": 9,
       "dataset": "Zoo",
       "status": "ok",
-      "time_s": 4.3
+      "time_s": 29.5
     },
     {
       "id": 10,
       "dataset": "Iris",
       "status": "ok",
-      "time_s": 0.6
+      "time_s": 25.3
     },
     {
       "id": 11,
       "dataset": "Glass",
       "status": "ok",
-      "time_s": 12.0
+      "time_s": 49.6
     },
     {
       "id": 12,
       "dataset": "Balance Scale",
       "status": "ok",
-      "time_s": 1.2
+      "time_s": 15.2
     },
     {
       "id": 13,
       "dataset": "Primary Tumor",
       "status": "ok",
-      "time_s": 20.1
+      "time_s": 58.3
     },
     {
       "id": 14,
       "dataset": "Maternal Health Risk",
       "status": "ok",
-      "time_s": 48.1
+      "time_s": 106.0
     },
     {
       "id": 15,
       "dataset": "Thoracic Surgery",
       "status": "ok",
-      "time_s": 3.3
+      "time_s": 25.7
     },
     {
       "id": 16,
       "dataset": "Tic-Tac-Toe",
       "status": "ok",
-      "time_s": 1.0
+      "time_s": 19.0
     },
     {
       "id": 17,
       "dataset": "Car Evaluation",
       "status": "ok",
-      "time_s": 17.0
+      "time_s": 122.0
     },
     {
       "id": 19,
       "dataset": "Congressional Voting",
       "status": "ok",
-      "time_s": 0.4
+      "time_s": 12.7
     },
     {
       "id": 20,
       "dataset": "Hayes-Roth",
       "status": "ok",
-      "time_s": 12.2
+      "time_s": 40.4
     },
     {
       "id": 21,
       "dataset": "SPECT Heart",
       "status": "ok",
-      "time_s": 10.1
+      "time_s": 24.9
     },
     {
       "id": 22,
       "dataset": "Chess kr-vs-kp",
       "status": "ok",
-      "time_s": 61.3
+      "time_s": 124.9
     },
     {
       "id": 23,
       "dataset": "Soybean Small",
       "status": "ok",
-      "time_s": 5.5
+      "time_s": 24.5
     },
     {
       "id": 25,
       "dataset": "Breast Cancer Wisconsin Original",
       "status": "ok",
-      "time_s": 0.8
+      "time_s": 37.9
     },
     {
       "id": 26,
       "dataset": "Credit Approval",
       "status": "ok",
-      "time_s": 5.3
+      "time_s": 39.5
     },
     {
       "id": 27,
       "dataset": "Dermatology",
       "status": "ok",
-      "time_s": 73.7
+      "time_s": 73.8
     },
     {
       "id": 28,
       "dataset": "Ecoli",
       "status": "ok",
-      "time_s": 39.9
+      "time_s": 108.2
     },
     {
       "id": 29,
       "dataset": "Haberman Survival",
       "status": "ok",
-      "time_s": 0.7
+      "time_s": 23.8
     },
     {
       "id": 30,
       "dataset": "Hepatitis",
       "status": "ok",
-      "time_s": 2.8
+      "time_s": 16.7
     },
     {
       "id": 31,
       "dataset": "Mushroom",
       "status": "ok",
-      "time_s": 976.0
+      "time_s": 3777.5
     },
     {
       "id": 32,
       "dataset": "Page Blocks",
       "status": "ok",
-      "time_s": 596.1
+      "time_s": 1629.8
     },
     {
       "id": 35,
       "dataset": "Spambase",
       "status": "ok",
-      "time_s": 156.4
+      "time_s": 179.9
     },
     {
       "id": 36,
       "dataset": "German Credit",
       "status": "ok",
-      "time_s": 7.2
+      "time_s": 51.7
     },
     {
       "id": 38,
       "dataset": "Vehicle Silhouettes",
       "status": "ok",
-      "time_s": 76.8
+      "time_s": 108.5
     },
     {
       "id": 39,
       "dataset": "MAGIC Gamma",
       "status": "ok",
-      "time_s": 312.2
+      "time_s": 2329.7
     },
     {
       "id": 40,
       "dataset": "Mammographic Mass",
       "status": "ok",
-      "time_s": 1.4
+      "time_s": 21.4
     },
     {
       "id": 41,
       "dataset": "Parkinsons",
       "status": "ok",
-      "time_s": 1.0
+      "time_s": 50.6
     },
     {
       "id": 42,
       "dataset": "Blood Transfusion",
       "status": "ok",
-      "time_s": 6.0
+      "time_s": 39.5
     },
     {
       "id": 43,
       "dataset": "Vertebral Column",
       "status": "ok",
-      "time_s": 1.1
+      "time_s": 50.7
     },
     {
       "id": 44,
       "dataset": "Banknote Authentication",
       "status": "ok",
-      "time_s": 20.3
+      "time_s": 47.7
     },
     {
       "id": 45,
       "dataset": "Phishing Websites",
       "status": "ok",
-      "time_s": 457.4
+      "time_s": 1892.7
     },
     {
       "id": 46,
       "dataset": "Chronic Kidney Disease",
       "status": "ok",
-      "time_s": 0.7
+      "time_s": 16.9
     },
     {
       "id": 48,
       "dataset": "Image Segmentation",
       "status": "ok",
-      "time_s": 10.7
+      "time_s": 74.5
     },
     {
       "id": 49,
       "dataset": "Contraceptive Method Choice",
       "status": "ok",
-      "time_s": 84.6
+      "time_s": 228.3
     }
   ]
 }

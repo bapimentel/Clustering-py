@@ -6,15 +6,21 @@ Statistical analysis and plots of the synthetic experiments (the files in result
     collect_statistics              mean and standard deviation of every metric
     wilcoxon_test                   signed-rank test of one method against each of the others
     wilcoxon_ranksum_test           rank-sum test with Holm's correction (independent samples)
+    pairwise_report                 Wilcoxon signed-rank (Holm), wins/ties/losses with the sign
+                                    test and Bayesian signed-rank test of the proposed methods
+                                    against the others (statistical_tests.py, as in analysis_real.py)
     load_m_results                  results of a fuzzifier sweep (results/<dataset>_m/)
     plot_metrics                    ARI, NMI and FR as a function of m
     plot_analysis_J3, plot_analysis_J_all   J(m) and its derivatives
-    plot_nemenyi_test               critical difference diagrams (autorank)
+    plot_nemenyi_test               critical difference diagrams (Nemenyi, statistical_tests.py)
     print_latex_tables_statistics   LaTeX tables with mean and standard deviation
 
 Every figure is saved under results/ (results/<dataset>_m/ for the plots against m,
-results/<dataset>/ for the Nemenyi diagrams) and closed, never shown, so the script
+results/<dataset>/ for the Nemenyi diagrams and pairwise tables) and closed, never shown, so the script
 never stops waiting for a window.
+
+The replications are paired: experiment_synthetic.py gives every method the same samples
+(GK included), so the replications are the blocks of the Friedman/Nemenyi and paired tests.
 
 Created on Fri Feb 14 13:09:43 2025
 
@@ -27,17 +33,24 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 from scipy.stats import wilcoxon, ranksums
-from autorank import autorank, plot_stats
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+
+import statistical_tests as st
 
 
 # Folder written by experiment_synthetic.py (next to this file).
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
+# Metrics saved by experiment_synthetic.py; for these lower is better.
+METRICS = ["ARI", "NMI", "FR", "FARI", "FJaccard", "FSilhouette", "Silhouette", "Davies-Bouldin", "EV"]
+LOWER_IS_BETTER = {"Davies-Bouldin", "EV"}
+
 M_VALUES = [1.1, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.7, 3, 3.2, 3.5, 3.7, 4, 4.3, 4.5, 4.7, 5]
 
 
-def collect_txt(dataset, methods, desired_metrics={"ARI", "NMI", "FR"}):
+def collect_txt(dataset, methods, desired_metrics=("ARI", "NMI", "FR", "FARI", "FJaccard", "FSilhouette")):
     """Read results/<dataset>/<method>.txt of every method in `methods`.
 
     Returns {method: DataFrame with one row per Monte Carlo replication and one
@@ -129,9 +142,9 @@ def wilcoxon_ranksum_test(results, method='IMFCM'):
     """
     Two-sided Wilcoxon rank-sum test of `method` against each other algorithm,
     per metric, with Holm's adjustment over the comparisons of each metric.
-    The Monte Carlo replications are not paired across algorithms (GK uses the
-    same random generator that draws the samples), so the test is for
-    independent samples.
+    Kept for results produced before the replications were paired (then GK consumed
+    the generator that draws the samples); for paired results prefer wilcoxon_test
+    or pairwise_report.
     Returns {metric: {algorithm: (p_holm, sign)}}, with sign +1 if `method`
     has the larger median and -1 if it has the smaller one.
     """
@@ -337,8 +350,13 @@ def consolidate_metric(results, metric):
         data[algorithm] = df[metric].values
     return pd.DataFrame(data)
 
+def oriented(table, metric):
+    """Table with higher = better (sign flipped for the metrics where lower is better)."""
+    return -table if metric in LOWER_IS_BETTER else table
+
+
 def plot_nemenyi_test(results, dataset=None):
-    """Critical difference diagram (Nemenyi test, autorank) for every metric.
+    """Critical difference diagram (Friedman + Nemenyi, replications as blocks) for every metric.
 
     Saves results/<dataset>/nemenyi_<metric>.png (results/nemenyi_<metric>.png without a dataset).
     """
@@ -349,17 +367,37 @@ def plot_nemenyi_test(results, dataset=None):
         metrics.update(df.columns)
 
     for metric in sorted(metrics):
-        df_metric = consolidate_metric(results, metric)
-        order = "descending"
-        if metric == 'Davies-Bouldin':
-            order = 'ascending'
-        result = autorank(df_metric, alpha=0.05, verbose=False, order=order)
-        plot_stats(result)
-        plt.title(f"Nemenyi test - {metric}")
+        table = oriented(consolidate_metric(results, metric), metric).dropna()
+        ranks = st.mean_ranks(table).to_dict()
+        cd = st.nemenyi_cd(table.shape[1], len(table))
+        stat, p = st.friedman(table)
         save_path = out_dir / f"nemenyi_{metric}.png"
-        plt.savefig(save_path, dpi=300, bbox_inches="tight")
-        plt.close("all")
+        st.plot_cd(ranks, cd, save_path, f"{metric}: Friedman chi2 = {stat:.1f}, p = {p:.2g}")
         print(f"Figure saved to {save_path}")
+
+
+def pairwise_report(results, proposed, dataset=None, rope=st.ROPE):
+    """Each method of `proposed` against every other method, per metric, with the replications
+    as blocks: mean difference, Wilcoxon signed-rank (Holm), wins/ties/losses with the sign test
+    (Holm) and the Bayesian signed-rank test (ROPE `rope`). For the metrics where lower is
+    better the comparison uses the negated values, so 'wins' and P_proposed always mean the
+    proposed method is better. Saves results/<dataset>/pairwise_tests.txt (tab-separated)
+    when a dataset is given, and returns the table."""
+    metrics = sorted(set.intersection(*[set(df.columns) for df in results.values()]))
+    frames = []
+    for metric in metrics:
+        table = oriented(consolidate_metric(results, metric), metric).dropna()
+        out = st.pairwise_comparisons(table, [p for p in proposed if p in table], list(table.columns), rope)
+        out.insert(0, "metric", metric)
+        frames.append(out)
+    report = pd.concat(frames, ignore_index=True)
+    report["p_wilcoxon_holm"] = st.holm(report["p_wilcoxon"])
+    report["p_sign_holm"] = st.holm(report["p_sign"])
+    if dataset is not None:
+        path = RESULTS_DIR / str(dataset) / "pairwise_tests.txt"
+        report.to_csv(path, sep="\t", index=False, float_format="%.6g")
+        print(f"Table saved to {path}")
+    return report
 
 def print_latex_tables_statistics(statistics, methods, dataset, results):
     """Print one LaTeX table per metric with the mean and standard deviation of every method.
@@ -477,7 +515,7 @@ def print_latex_tables_derivatives(dataset):
 #   dataset = '39'
 #   methods = ['FCM_D', 'FCM_PFCV', 'GK', 'FCM', 'MFCM', 'FCM_WD', 'FCM_Mahalanobis', 'FCM_CM', 'FCM_SM', 'FCM_MahalanobisFisher']
 #   # methods = ['GK', 'FCM', 'FCM_D', 'FCM_S', 'MFCM', 'FCM_MFCM', 'FCM_WD', 'IMFCM']
-#   desired_metrics = {"ARI", "NMI", "FR"}
+#   desired_metrics = ("ARI", "NMI", "FR", "FARI", "FJaccard", "FSilhouette")
 #   results = collect_txt(dataset, methods, desired_metrics)
 #   statistics = collect_statistics(results)
 #   p_values = wilcoxon_test(results, method='FCM_MahalanobisFisher')
@@ -485,6 +523,7 @@ def print_latex_tables_derivatives(dataset):
 #   plot_analysis_J_all(dataset)
 #   plot_metrics(dataset)
 #   plot_nemenyi_test(results, dataset)
+#   pairwise_report(results, ['RMFCM', 'Auto_RMFCM'], dataset)
 #   print_latex_tables_statistics(statistics, methods, dataset, results)
 #   print_latex_tables_derivatives(dataset)
 

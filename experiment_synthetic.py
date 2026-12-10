@@ -33,7 +33,7 @@ import numpy as np
 
 from datasets_synthetic import selectDataset
 from methods.registry import AVAILABLE_METHODS, execute
-from metrics import calculate_accuracy
+from metrics import FUZZY_EXTRA, calculate_accuracy, evaluate
 
 
 SEED = 42
@@ -73,11 +73,18 @@ def experiment(indexData, mc, nRep, method, temPCA=False, save_plot=True, save_r
 
     results_list = []
 
-    for i in range(mc):
-        # np.random.seed(i + int(time.time()))
-        # random.seed(i + int(time.time()))
+    # The samples come from a stream of np.random of their own: the state after each
+    # sample is kept and restored before the next one, so a method that draws from
+    # np.random (GK initializes its memberships with it) does not change the following
+    # samples. Every method then gets the same B samples, and the comparisons can be
+    # paired by replication. For the methods that do not use np.random the samples are
+    # the same as with a single shared stream.
+    data_state = np.random.get_state()
 
+    for i in range(mc):
+        np.random.set_state(data_state)
         synthetic = selectDataset(indexData, temPCA)
+        data_state = np.random.get_state()
         dataset = synthetic[0]
         ref = synthetic[1]
         nClusters = synthetic[2]
@@ -102,11 +109,13 @@ def experiment(indexData, mc, nRep, method, temPCA=False, save_plot=True, save_r
         L = result['bestL']
         U = result['bestM']
 
-        metrics = calculate_accuracy(L, ref, U, dataset)
+        scores = evaluate(L, ref, U, dataset)
+        metrics = [scores[k] for k in ['ARI', 'NMI', 'Silhouette', 'Davies-Bouldin', 'FR']]
         # Population centers, when the generator gives them (ids 47-50): prototype error E_V.
         centers = synthetic[4] if len(synthetic) > 4 and isinstance(synthetic[4], np.ndarray) else None
         ev = prototype_error(centers, induced_prototypes(dataset, U)) if centers is not None else np.nan
         metrics = metrics + [result['Jmin'], result['bestPar'], result['total_time'], result['lambda'], ev]
+        metrics = metrics + [scores[k] for k in FUZZY_EXTRA]   # fuzzy ARI, fuzzy Jaccard, fuzzy silhouette
 
         ari_scores.append(metrics[0])
         nmi_scores.append(metrics[1])
@@ -321,13 +330,15 @@ def prototype_error(centers, prototypes):
     return float(cost[rows, cols].sum())
 
 
-METRIC_COLUMNS = ["ARI", "NMI", "Silhouette", "Davies-Bouldin", "FR", "J", "m", "time", "lambda", "EV"]
+METRIC_COLUMNS = ["ARI", "NMI", "Silhouette", "Davies-Bouldin", "FR", "J", "m", "time", "lambda", "EV",
+                  "FARI", "FJaccard", "FSilhouette"]
 
 
 def save_metrics_to_file(indexData, method, results_list, results_dir=None):
     """Write one row per replication to results/<indexData>/<method>.txt, with the columns
     ARI, NMI, Silhouette, Davies-Bouldin, FR, J, m and, for experiment(), time (CPU seconds
-    of the nRep initializations), lambda (RMFCM / Auto_RMFCM) and EV (prototype error)."""
+    of the nRep initializations), lambda (RMFCM / Auto_RMFCM), EV (prototype error) and the
+    fuzzy scores FARI (fuzzy ARI), FJaccard (fuzzy Jaccard) and FSilhouette (fuzzy silhouette)."""
     results_dir = Path(results_dir) if results_dir is not None else RESULTS_DIR
     filename = results_dir / str(indexData) / f"{method}.txt"
     os.makedirs(os.path.dirname(filename), exist_ok=True)

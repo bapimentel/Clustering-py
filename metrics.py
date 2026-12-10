@@ -1,10 +1,14 @@
 """Evaluation metrics used by the experiments.
 
 FR_Index            fuzzy Rand index between a membership matrix and the reference classes
+fuzzy_ari           fuzzy adjusted Rand index (fuzzy contingency table, Anderson et al. 2010)
+fuzzy_jaccard       fuzzy Jaccard index (same table)
+fuzzy_silhouette    fuzzy silhouette (Campello & Hruschka 2006)
+evaluate            every score of one clustering result, as a dict
 calculate_accuracy  ARI, NMI, Silhouette, Davies-Bouldin and FR of one clustering result
 """
 import numpy as np
-from sklearn.metrics import davies_bouldin_score, normalized_mutual_info_score, silhouette_score
+from sklearn.metrics import davies_bouldin_score, normalized_mutual_info_score, silhouette_samples
 from sklearn.metrics.cluster import adjusted_rand_score
 
 _TOL = 1e-9  # rows whose squared norm exceeds 1 by more than this get the exact pair correction
@@ -124,6 +128,113 @@ def _pairwise_sum(U, labels, nClass):
     return total
 
 
+def _as_objects_by_clusters(U, nObj):
+    U = np.asarray(U, dtype=float)
+    if U.ndim != 2:
+        raise ValueError(f'U must be a two-dimensional matrix, got shape={U.shape}.')
+    if U.shape[0] != nObj and U.shape[1] == nObj:
+        U = U.T
+    if U.shape[0] != nObj:
+        raise ValueError(f'The shape of U does not match the number of labels: U.shape={U.shape}, n={nObj}.')
+    return U
+
+
+def fuzzy_pair_counts(U, ref):
+    """Pair counts (a, b, c, d) between the fuzzy partition U and the reference classes,
+    from the fuzzy contingency table N = U^T R (Anderson, Bezdek, Popescu & Keller, 2010,
+    IEEE Trans. Fuzzy Systems 18(5)), with R the 0/1 matrix of the classes. N is scaled
+    so that its entries sum to n (they already do when the rows of U sum to 1). With a
+    crisp U these are the usual pair counts. ref may have any number of classes."""
+    ref = np.asarray(ref).reshape(-1)
+    n = ref.size
+    U = _as_objects_by_clusters(U, n)
+    _, codes = np.unique(ref, return_inverse=True)
+    R = np.zeros((n, codes.max() + 1))
+    R[np.arange(n), codes] = 1.0
+    N = U.T @ R
+    total = N.sum()
+    if not total > 0:
+        raise ValueError('Empty fuzzy contingency table.')
+    N = N * (n / total)
+    sum_sq = np.sum(N ** 2)
+    rows_sq = np.sum(N.sum(axis=1) ** 2)
+    cols_sq = np.sum(N.sum(axis=0) ** 2)
+    a = 0.5 * (sum_sq - n)
+    b = 0.5 * (rows_sq - sum_sq)
+    c = 0.5 * (cols_sq - sum_sq)
+    d = 0.5 * (n * n + sum_sq - rows_sq - cols_sq)
+    return a, b, c, d
+
+
+def fuzzy_ari(U, ref):
+    """Fuzzy adjusted Rand index (Anderson et al., 2010): the ARI of the fuzzy pair counts.
+    Equals the ARI when U is crisp."""
+    a, b, c, d = fuzzy_pair_counts(U, ref)
+    M = a + b + c + d
+    expected = (a + b) * (a + c) / M
+    maximum = 0.5 * ((a + b) + (a + c))
+    return (a - expected) / (maximum - expected)
+
+
+def fuzzy_jaccard(U, ref):
+    """Fuzzy Jaccard index (Anderson et al., 2010): a / (a + b + c) of the fuzzy pair counts."""
+    a, b, c, _ = fuzzy_pair_counts(U, ref)
+    return a / (a + b + c)
+
+
+def fuzzy_silhouette(U, sil_samples, alpha=1.0):
+    """Fuzzy silhouette (Campello & Hruschka, 2006, Fuzzy Sets and Systems 157): the mean of the
+    crisp silhouettes s_k weighted by (u_(1)k - u_(2)k)^alpha, the difference between the two
+    largest memberships of each object."""
+    sil_samples = np.asarray(sil_samples, dtype=float)
+    U = _as_objects_by_clusters(U, sil_samples.size)
+    top2 = np.sort(U, axis=1)[:, -2:]
+    w = (top2[:, 1] - top2[:, 0]) ** alpha
+    if not w.sum() > 0:
+        raise ValueError('All objects have ties in their two largest memberships.')
+    return float(np.sum(w * sil_samples) / w.sum())
+
+
+def evaluate(L, ref, U, dataset):
+    """Every score of one clustering result, as a dict:
+    ARI, NMI, Silhouette, Davies-Bouldin, FR (fuzzy Rand), FARI (fuzzy ARI), FJaccard
+    (fuzzy Jaccard) and FSilhouette (fuzzy silhouette). Each score that cannot be computed
+    is NaN on its own (see calculate_accuracy)."""
+    out = {'ARI': adjusted_rand_score(L, ref),
+           'NMI': normalized_mutual_info_score(ref, L, average_method='arithmetic')}
+
+    n_labels = len(np.unique(L))
+    sil_samples = None
+    if 2 <= n_labels < len(dataset):
+        try:
+            sil_samples = silhouette_samples(dataset, L)
+            out['Silhouette'] = float(np.mean(sil_samples))   # = silhouette_score
+        except (ValueError, FloatingPointError):
+            out['Silhouette'] = np.nan
+        try:
+            db = davies_bouldin_score(dataset, L)
+            out['Davies-Bouldin'] = db if np.isfinite(db) else np.nan
+        except (ValueError, FloatingPointError, ZeroDivisionError):
+            out['Davies-Bouldin'] = np.nan
+    else:
+        out['Silhouette'] = out['Davies-Bouldin'] = np.nan
+
+    for name, fn in [('FR', lambda: FR_Index(U, ref)), ('FARI', lambda: fuzzy_ari(U, ref)),
+                     ('FJaccard', lambda: fuzzy_jaccard(U, ref)),
+                     ('FSilhouette', lambda: fuzzy_silhouette(U, sil_samples))]:
+        try:
+            if name == 'FSilhouette' and sil_samples is None:
+                raise ValueError('no silhouette')
+            value = float(fn())
+            out[name] = value if np.isfinite(value) else np.nan
+        except (ValueError, IndexError, FloatingPointError, ZeroDivisionError):
+            out[name] = np.nan
+    return out
+
+
+FUZZY_EXTRA = ['FARI', 'FJaccard', 'FSilhouette']
+
+
 def calculate_accuracy(L, ref, U, dataset):
     """Scores of one clustering result, as the list [ARI, NMI, Silhouette, Davies-Bouldin, FR].
 
@@ -136,34 +247,7 @@ def calculate_accuracy(L, ref, U, dataset):
     never discarded. Silhouette and Davies-Bouldin are NaN when the partition has fewer than two
     clusters (or one cluster per object), and FR is NaN when it cannot be computed (for
     instance, when U has a different number of clusters than ref has classes).
+    The fuzzy scores FARI, FJaccard and FSilhouette are given by evaluate().
     """
-    ari = adjusted_rand_score(L, ref)
-    nmi = normalized_mutual_info_score(ref, L, average_method='arithmetic')
-
-    n_labels = len(np.unique(L))
-    valid_internal = 2 <= n_labels < len(dataset)
-
-    if valid_internal:
-        try:
-            silhouette = silhouette_score(dataset, L)
-        except (ValueError, FloatingPointError):
-            silhouette = np.nan
-
-        try:
-            db = davies_bouldin_score(dataset, L)
-            if not np.isfinite(db):
-                db = np.nan
-        except (ValueError, FloatingPointError, ZeroDivisionError):
-            db = np.nan
-    else:
-        silhouette = np.nan
-        db = np.nan
-
-    try:
-        fr = FR_Index(U, ref)
-        if not np.isfinite(fr):
-            fr = np.nan
-    except (ValueError, IndexError, FloatingPointError, ZeroDivisionError):
-        fr = np.nan
-
-    return [ari, nmi, silhouette, db, fr]
+    s = evaluate(L, ref, U, dataset)
+    return [s['ARI'], s['NMI'], s['Silhouette'], s['Davies-Bouldin'], s['FR']]
