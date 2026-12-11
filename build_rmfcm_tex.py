@@ -15,14 +15,18 @@ The real-data results are analyzed separately in each of the 9 preprocessing con
 (never pooled over conditions): Friedman, Nemenyi critical-difference diagrams (TikZ),
 wins/ties/losses with the sign test and Wilcoxon (Holm within the condition) and the
 Bayesian signed-rank test. Main analysis: complete datasets without categorical
-variables; appendix: all complete datasets. The real-data Nemenyi diagrams are drawn as PNG,
-one image per condition with the six metrics, in figuras_rmfcm/ next to the output .tex
+variables; appendix: all complete datasets. In the reference condition P9 it also writes the
+partition and cluster interpretation indices of the proposals (Section 4 of Pimentel & de Souza,
+2016, adapted in methods/RMFCM.py), read from results_real/interpretation/<METHOD>_P9.json, which
+interpretation_real.py writes. The real-data Nemenyi diagrams are drawn as PNG,
+one image per condition with the six metrics, in figuras/ next to the output .tex
 (cd_sem_categoricas_P<k>.png, cd_todas_P<k>.png), and included with \\includegraphics; that
 folder must travel with the .tex (e.g. uploaded to Overleaf with it).
 """
 import argparse
 import contextlib
 import io
+import json
 from pathlib import Path
 
 import numpy as np
@@ -384,7 +388,7 @@ def scatter_figure():
 
 COND_SHORT = {}
 # Real-data CD figures: PNG files in a folder next to the output .tex (set by build()).
-FIG_SUBDIR = 'figuras_rmfcm'
+FIG_SUBDIR = 'figuras'
 FIG_DIR = SCRIPT_DIR / FIG_SUBDIR
 FIG_TAG = {'cont': 'sem_categoricas', 'all': 'todas'}
 
@@ -1285,6 +1289,649 @@ def case_text(S):
 
 
 # ---------------------------------------------------------------------------
+# Partition and cluster interpretation (Section sec:interpretacao) in the reference condition P9
+# ---------------------------------------------------------------------------
+
+INTERP_DIR = REAL_DIR / 'interpretation'   # written by interpretation_real.py
+# Dataset of the interpretation example, chosen after the screening of R in P9 (Table tab:interp-R):
+# both proposals have high R, the partition agrees with the classes (the cluster profiles can be
+# checked against them) and p, c are close to the example of Pimentel & de Souza (2016). interp_text
+# lists the datasets with higher R and why they were not taken.
+INTERP_ID = 8
+# Variables (order of datasets_real, i.e. the UCI order, after removing constant columns) and classes
+# (codes of the reference partition) of the datasets that can be used as the example.
+INTERP_INFO = {
+    8: {'vars': ['Álcool', 'Ácido málico', 'Cinzas', 'Alcalinidade das cinzas', 'Magnésio', 'Fenóis totais',
+                 'Flavonoides', 'Fenóis não flavonoides', 'Proantocianidinas', 'Intensidade de cor', 'Matiz',
+                 'OD280/OD315', 'Prolina'],
+        # Classes 1, 2, 3 of the data are Barolo (59), Grignolino (71) and Barbera (48): Table 1 of Forina et al.
+        # (1986, Vitis 25, 189-201), the source of the data (same order and sizes).
+        'classes': {'0': 'Barolo', '1': 'Grignolino', '2': 'Barbera'},
+        'about': 'A base Wine reúne {n} vinhos do Piemonte (Itália), das safras de 1970 a 1979, analisados '
+                 'por Forina et al.~\\cite{{forina1986}}: {sizes}, as classes 1, 2 e 3 da base (Tabela 1 daquele '
+                 'artigo). Cada '
+                 'vinho provém de uma única cultivar, e o Barolo é elaborado com a Nebbiolo~\\cite{{cravero2023}}; as '
+                 'áreas de produção das três classes se sobrepõem em parte. As {p} variáveis são um subconjunto das 28 '
+                 'variáveis químicas e físico-químicas do estudo original.'},
+}
+INTERP_PROFILE = 0.5   # |prototype| (in standard deviations) from which a variable enters a cluster profile
+
+# Wine (INTERP_ID == 8): univariate Fisher weights (between/within class variance) of Forina et al. (1986),
+# Table 2, for the variables of this dataset that the text uses: (all classes, Barolo-Grignolino,
+# Barolo-Barbera, Grignolino-Barbera). FORINA_HIGH: the variables of this dataset among the 9 that the authors
+# found of high univariate discriminant ability (p. 192; the other two, sulphate and OD280/OD315 of the
+# flavanoids, are not in the UCI data), in decreasing order of the total weight.
+FORINA_FISHER = {'Flavonoides': (8.13, 1.3, 20.2, 2.9), 'OD280/OD315': (5.07, 0.4, 11.0, 3.8),
+                 'Prolina': (3.03, 4.9, 3.9, 0.3), 'Matiz': (2.70, 0.0, 5.5, 2.6),
+                 'Fenóis totais': (2.44, 0.8, 5.7, 0.8), 'Álcool': (2.14, 4.3, 0.7, 1.4),
+                 'Intensidade de cor': (2.04, 2.5, 0.5, 3.1), 'Alcalinidade das cinzas': (0.79, 0.6, 1.7, 0.1),
+                 'Ácido málico': (0.66, 0.0, 1.1, 0.9)}
+FORINA_HIGH = ['Flavonoides', 'OD280/OD315', 'Prolina', 'Matiz', 'Fenóis totais', 'Álcool', 'Intensidade de cor']
+# References of the Wine reading (inserted in the bibliography by build when missing).
+WINE_BIB = (
+    '\\bibitem{forina1986} M. Forina, C. Armanino, M. Castino e M. Ubigli. Multivariate data analysis as a '
+    'discriminating method of the origin of wines. \\textit{Vitis}, 25, 189--201, 1986. '
+    '\\url{https://doi.org/10.5073/vitis.1986.25.189-201}.\n'
+    '\\bibitem{guaita2019} M. Guaita e A. Bosso. Polyphenolic characterization of grape skins and seeds of four '
+    'Italian red cultivars at harvest and after fermentative maceration. \\textit{Foods}, 8(9), 395, 2019. '
+    '\\url{https://doi.org/10.3390/foods8090395}.\n'
+    '\\bibitem{rolle2007} L. Rolle e S. Guidoni. Color and anthocyanin evaluation of red winegrapes by CIE $L^*$, '
+    '$a^*$, $b^*$ parameters. \\textit{Journal International des Sciences de la Vigne et du Vin} (atual '
+    '\\textit{OENO One}), 41(4), 193--201, 2007. \\url{https://doi.org/10.20870/oeno-one.2007.41.4.838}.\n'
+    '\\bibitem{cravero2023} M. C. Cravero, F. Bonello, A. Asproudi, S. Gianotti, M. Ronco e M. Petrozziello. '
+    'Sensory profile of Monferace wine: an ``old-style\'\' vinification approach for Grignolino, a red indigenous '
+    'Italian variety. \\textit{Beverages}, 9(2), 46, 2023. \\url{https://doi.org/10.3390/beverages9020046}.\n'
+    '\\bibitem{ough1968} C. S. Ough. Proline content of grapes and wines. \\textit{Vitis}, 7, 321--331, 1968. '
+    '\\url{https://doi.org/10.5073/vitis.1968.7.321-332}.\n')
+
+
+def _join(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ', '.join(items[:-1]) + ' e ' + items[-1]
+
+
+def _bold_max(values, fmt='{:.4f}'):
+    """Formats a vector, with its largest finite value in bold."""
+    v = np.asarray(values, dtype=float)
+    top = np.nanargmax(v) if np.isfinite(v).any() else -1
+    return [('--' if not np.isfinite(x) else (f'\\textbf{{{fmt.format(x)}}}' if q == top else fmt.format(x)))
+            for q, x in enumerate(v)]
+
+
+def interpretation_study(rdf, conds, S):
+    """Section 4 of Pimentel & de Souza (2016) adapted to the proposals (methods/RMFCM.py,
+    interpretation_indices), in condition P9: R of both proposals on every dataset without
+    categorical variables, and the full interpretation (partition, clusters, cluster x variable)
+    of dataset INTERP_ID. Reads results_real/interpretation/<METHOD>_P9.json."""
+    p9 = conds[-1]
+    P = COND_SHORT[p9]
+    data = {}
+    for m in PROPOSED:
+        path = INTERP_DIR / f'{m}_{P}.json'
+        if not path.exists():
+            return ('', f'Os índices de interpretação ainda não foram calculados (execute '
+                        f'\\texttt{{interpretation\\_real.py}}; arquivo ausente: \\texttt{{{path.name.replace("_", chr(92) + "_")}}}).')
+        data[m] = {int(k): v for k, v in json.loads(path.read_text(encoding='utf-8')).items()}
+    names = S['names']
+    ids = [i for i in S['cont_ids'] if all(i in data[m] for m in PROPOSED)]
+    # The partitions must be those of the experiment (same ARI as results_real).
+    ref_ari = rdf[(rdf.condition == p9)].set_index(['method', 'id'])['mean_ari']
+    mism = [(m, i) for m in PROPOSED for i in ids if abs(data[m][i]['ARI'] - ref_ari.get((m, i), np.nan)) > 1e-9]
+    if mism:
+        print('WARNING: interpretation partitions differ from results_real in', mism)
+
+    RM, AU = PROPOSED
+    Rv = {m: {i: data[m][i]['R'] for i in ids} for m in PROPOSED}
+    rows = []
+    for i in ids:
+        r, a = data[RM][i], data[AU][i]
+        nm = f'\\textbf{{{names[i]}}}' if i == INTERP_ID else names[i]
+        rows.append(f'{nm} & {r["n"]} & {r["p"]} & {r["c"]} & {a["lambda"]:.1e} & {r["R"]:.4f} & {a["R"]:.4f} & '
+                    f'{r["ARI"]:.3f} & {a["ARI"]:.3f} \\\\')
+    tab_R = table(
+        f'Índice de heterogeneidade global $R=B/T$~\\eqref{{eq:interp-R}} da partição selecionada (menor $J$ em 200 '
+        f'inicializações, a mesma das demais tabelas) do RMFCM ($\\lambda=0.001$) e do Auto-RMFCM ($\\lambda_A$) em cada '
+        f'base sem variáveis categóricas, condição {P} ({cond_tt(p9)}), com o ARI da mesma partição. $R$ descreve a '
+        f'partição de cada método e não se compara entre métodos ou valores de $\\lambda$ '
+        f'(Seção~\\ref{{sec:interpretacao}}). Em negrito, a base usada na interpretação.', 'tab:interp-R',
+        'Base & $n$ & $p$ & $c$ & $\\lambda_A$ & $R$ RMFCM & $R$ Auto & ARI RMFCM & ARI Auto', rows, 'lrrrrrrrr')
+
+    # ---- example dataset
+    i0 = INTERP_ID
+    if i0 not in ids:
+        return tab_R, 'A base escolhida para a interpretação não está entre as bases completas sem variáveis categóricas.'
+    import datasets_real
+    from scipy.optimize import linear_sum_assignment
+    info = INTERP_INFO[i0]
+    E = {m: data[m][i0] for m in PROPOSED}
+    p, c = E[RM]['p'], E[RM]['c']
+    var = info['vars']
+    if len(var) != p:
+        raise ValueError(f'INTERP_INFO[{i0}] has {len(var)} variables, the clustered data have {p}.')
+    with contextlib.redirect_stdout(io.StringIO()):
+        X, ref, _, _ = datasets_real.selectDataset(i0, dict(study_conditions())[p9])
+    X, ref = np.asarray(X, float), np.asarray(ref).astype(str)
+    raw = np.asarray(datasets_real._RAW_CACHE[i0][0], float)
+    raw = raw[:, raw.var(axis=0) > 0]
+    classes = E[RM]['classes']
+    cname = lambda k: info['classes'].get(k, f'classe {k}')
+    size = {k: int(np.sum(ref == k)) for k in classes}
+    cmean = np.array([X[ref == k].mean(axis=0) for k in classes])          # (K, p), z-scores
+
+    # Clusters ordered by the class they match (Hungarian assignment on the contingency table),
+    # so that G_q of both methods refers to the same class.
+    order, match = {}, {}
+    for m in PROPOSED:
+        cont = np.asarray(E[m]['contingency'], float)
+        if cont.shape[0] == cont.shape[1]:
+            r_, k_ = linear_sum_assignment(-cont)
+            cls = dict(zip(r_, k_))
+        else:
+            cls = {q: int(np.argmax(cont[q])) for q in range(cont.shape[0])}
+        order[m] = sorted(range(c), key=lambda q: (cls[q], q))
+        match[m] = [cls[q] for q in order[m]]
+    A = {m: {key: np.asarray(E[m][key], float)[order[m]] for key in
+             ['T_rel', 'J_rel', 'B_rel', 'COR_ij', 'CTR_ij', 'CE_ij', 'prototypes', 'mass']} for m in PROPOSED}
+    for m in PROPOSED:
+        A[m].update({key: np.asarray(E[m][key], float) for key in ['COR_j', 'CTR_j', 'center']})
+        A[m]['cont'] = np.asarray(E[m]['contingency'], int)[order[m]]
+    glab = {m: [f'G{q + 1} ({cname(classes[match[m][q]])})' for q in range(c)] for m in PROPOSED}
+    G = [f'G{q + 1}' for q in range(c)]
+    short = {RM: 'RMFCM', AU: 'Auto-RMFCM'}
+
+    # Table: global sums of squares (Table 14 of the paper)
+    tab_glob = table(
+        f'{names[i0]}, condição {P}: somas de quadrados~\\eqref{{eq:interp-T}}--\\eqref{{eq:interp-JB}} e índice de '
+        f'heterogeneidade global $R$ de cada proposto, com $T=J+B$ (Proposição 12) e $J$ igual ao critério '
+        f'minimizado.', 'tab:interp-global', 'Método & $\\lambda$ & $T$ & $J$ & $B$ & $R$ & ARI',
+        [f'{short[m]} & {E[m]["lambda"]:.2e} & {E[m]["T"]:.3f} & {E[m]["J"]:.4f} & {E[m]["B"]:.3f} & '
+         f'{E[m]["R"]:.4f} & {E[m]["ARI"]:.3f} \\\\' for m in PROPOSED], 'lrrrrrr', '\\small')
+
+    # Table: contingency with the classes
+    crow = []
+    for m in PROPOSED:
+        for q in range(c):
+            crow.append(f'{short[m] if q == 0 else ""} & {G[q]} & ' + ' & '.join(str(x) for x in A[m]['cont'][q]) +
+                        f' & {A[m]["cont"][q].sum()} \\\\')
+        crow.append('\\midrule' if m != PROPOSED[-1] else '')
+    tab_cont = table(
+        f'{names[i0]}, condição {P}: grupos da partição rígida de cada proposto contra as classes. Os grupos foram '
+        f'numerados pela classe que lhes corresponde (atribuição de máxima concordância), para que G$q$ designe a mesma '
+        f'classe nos dois métodos e nas tabelas seguintes.', 'tab:interp-cont',
+        'Método & Grupo & ' + ' & '.join(f'{cname(k)} ({size[k]})' for k in classes) + ' & Total',
+        [r for r in crow if r], 'll' + 'r' * (len(classes) + 1), '\\small')
+
+    # Table: COR(j), CTR(j) (Table 15 of the paper)
+    corj = {m: _bold_max(A[m]['COR_j']) for m in PROPOSED}
+    ctrj = {m: _bold_max(A[m]['CTR_j']) for m in PROPOSED}
+    tab_var = table(
+        f'{names[i0]}, condição {P}: qualidade da partição segundo cada variável, $COR(j)=B_j/T_j$, e contribuição '
+        f'relativa da variável à separação dos protótipos, $CTR(j)=B_j/B$~\\eqref{{eq:interp-R}}. Em negrito, o maior '
+        f'valor de cada coluna.', 'tab:interp-var',
+        ' & & \\multicolumn{2}{c}{RMFCM} & \\multicolumn{2}{c}{Auto-RMFCM} \\\\\n\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}\n'
+        '$j$ & Variável & $COR(j)$ & $CTR(j)$ & $COR(j)$ & $CTR(j)$',
+        [f'{j + 1} & {var[j]} & {corj[RM][j]} & {ctrj[RM][j]} & {corj[AU][j]} & {ctrj[AU][j]} \\\\' for j in range(p)],
+        'rlrrrr', '\\small')
+
+    # Table: prototypes and class means (z-scores), with the mean and sd of the raw variable
+    prow = []
+    for j in range(p):
+        vals = ([f'{A[m]["prototypes"][q, j]:+.2f}' for m in PROPOSED for q in range(c)] +
+                [f'{cmean[k, j]:+.2f}' for k in range(len(classes))])
+        prow.append(f'{j + 1} & {var[j]} & {raw[:, j].mean():.2f} & {raw[:, j].std():.2f} & ' + ' & '.join(vals) + ' \\\\')
+    K = len(classes)
+    tab_proto = table(
+        f'{names[i0]}, condição {P}: protótipos $v_{{ij}}$ de cada proposto e médias das classes, no espaço de '
+        f'agrupamento (z-escore: desvios-padrão em relação à média da base; o valor original é média $+$ '
+        f'$v_{{ij}}\\times$ d.p.). Média e d.p. na unidade original. Os rótulos só entram nas médias das classes' +
+        (', em que C$q$ é a cultivar $q$.' if all(cname(k).startswith('cultivar ') for k in classes) else '.'),
+        'tab:interp-proto',
+        f' & & & & \\multicolumn{{{c}}}{{c}}{{RMFCM}} & \\multicolumn{{{c}}}{{c}}{{Auto-RMFCM}} & '
+        f'\\multicolumn{{{K}}}{{c}}{{Médias das classes}} \\\\\n'
+        f'\\cmidrule(lr){{5-{4 + c}}}\\cmidrule(lr){{{5 + c}-{4 + 2 * c}}}\\cmidrule(lr){{{5 + 2 * c}-{4 + 2 * c + K}}}\n'
+        '$j$ & Variável & Média & D.p. & ' + ' & '.join(G * 2) + ' & ' +
+        ' & '.join(cname(k).replace('cultivar ', 'C') for k in classes),
+        prow, 'rlrr' + 'r' * (2 * c + K), '\\scriptsize')
+
+    # Table: T(i), B(i), J(i) (Table 16 of the paper)
+    gcols = {m: [_bold_max(A[m][key]) for key in ['T_rel', 'B_rel', 'J_rel']] for m in PROPOSED}
+    tab_grp = table(
+        f'{names[i0]}, condição {P}: contribuições relativas de cada grupo à soma de quadrados total, intergrupos e '
+        f'intragrupos, $T(i)$, $B(i)$ e $J(i)$~\\eqref{{eq:interp-grupo}}. Em negrito, o maior valor de cada coluna.',
+        'tab:interp-grupo',
+        ' & \\multicolumn{3}{c}{RMFCM} & \\multicolumn{3}{c}{Auto-RMFCM} \\\\\n\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}\n'
+        'Grupo & $T(i)$ & $B(i)$ & $J(i)$ & $T(i)$ & $B(i)$ & $J(i)$',
+        [f'{glab[RM][q]} & ' + ' & '.join(col[q] for col in gcols[RM]) + ' & ' +
+         ' & '.join(col[q] for col in gcols[AU]) + ' \\\\' for q in range(c)], 'lrrrrrr', '\\small')
+
+    # Tables: COR(i,j), CTR(i,j), CE(i,j) (Tables 17-19 of the paper)
+    tabs_ij = ''
+    for m in PROPOSED:
+        cols = [_bold_max(A[m][key][q]) for q in range(c) for key in ['COR_ij', 'CTR_ij', 'CE_ij']]
+        tabs_ij += table(
+            f'{names[i0]}, condição {P}, {short[m]}: índices por grupo e variável~\\eqref{{eq:interp-ij}}, '
+            f'$COR(i,j)=B_{{ij}}/T_j$, $CTR(i,j)=B_{{ij}}/B_i$ e $CE(i,j)=B_{{ij}}/B$. Em negrito, o maior valor de '
+            f'cada coluna.', f'tab:interp-ij-{m}',
+            ' & & ' + ' & '.join(f'\\multicolumn{{3}}{{c}}{{{glab[m][q]}}}' for q in range(c)) + ' \\\\\n' +
+            ''.join(f'\\cmidrule(lr){{{3 + 3 * q}-{5 + 3 * q}}}' for q in range(c)) + '\n'
+            '$j$ & Variável & ' + ' & '.join(['$COR$ & $CTR$ & $CE$'] * c),
+            [f'{j + 1} & {var[j]} & ' + ' & '.join(col[j] for col in cols) + ' \\\\' for j in range(p)],
+            'rl' + 'r' * (3 * c), '\\scriptsize')
+
+    S['interp'] = {'data': data, 'ids': ids, 'R': Rv, 'E': E, 'A': A, 'glab': glab, 'var': var, 'classes': classes,
+                   'match': match, 'size': size, 'cmean': cmean, 'cname': cname, 'P': P, 'info': info,
+                   'mism': mism, 'short': short}
+    return (tab_R + tab_glob + tab_cont + tab_var + tab_proto + tab_grp + tabs_ij), interp_text(S)
+
+
+def interp_text(S):
+    it = S['interp']
+    names, ids, data, E, A = S['names'], it['ids'], it['data'], it['E'], it['A']
+    RM, AU = PROPOSED
+    short, var, glab, P = it['short'], it['var'], it['glab'], it['P']
+    i0 = INTERP_ID
+    c, p = E[RM]['c'], E[RM]['p']
+    gl = lambda m, q: glab[m][q]
+    out = []
+
+    # ---- screening of R over the datasets of P9
+    hi = {m: [i for i in ids if data[m][i]['R'] >= 0.9] for m in PROPOSED}
+    med = {m: float(np.median([data[m][i]['R'] for i in ids])) for m in PROPOSED}
+    degen = [(m, i) for m in PROPOSED for i in ids if data[m][i]['R'] > 0.9999 and data[m][i]['J'] < 1e-9 * max(data[m][i]['T'], 1)]
+    low = [i for i in ids if any(data[m][i]['R'] < 0.05 for m in PROPOSED)]
+    hiR_loARI = [(m, i) for m in PROPOSED for i in ids if data[m][i]['R'] >= 0.9 and data[m][i]['ARI'] < 0.1
+                 and (m, i) not in degen]
+    s = (f'Os índices da Seção~\\ref{{sec:interpretacao}} foram calculados, na condição {P}, para a partição '
+         f'selecionada de cada proposto em cada uma das {len(ids)} bases sem variáveis categóricas '
+         f'(\\texttt{{interpretation\\_real.py}}, com as mesmas inicializações do experimento'
+         + ('; o ARI reproduz o valor registrado em todas as bases' if not it['mism'] else
+            f'; atenção: o ARI difere do registrado em {len(it["mism"])} casos') +
+         f'). A Tabela~\\ref{{tab:interp-R}} mostra que $R\\geq0.9$ em {len(hi[RM])} bases para o RMFCM e em '
+         f'{len(hi[AU])} para o Auto-RMFCM, com medianas {med[RM]:.3f} e {med[AU]:.3f}. ')
+    if hiR_loARI:
+        s += ('Um valor alto de $R$ não implica concordância com as classes: ' +
+              '; '.join(f'{names[i]} ({short[m]}, $R={data[m][i]["R"]:.3f}$, ARI $={data[m][i]["ARI"]:.3f}$)'
+                        for m, i in hiR_loARI[:4]) + '. ')
+    if low:
+        def low_case(i):
+            ms = [m for m in PROPOSED if data[m][i]['R'] < 0.05]
+            who = 'nos dois propostos' if len(ms) == 2 else f'no {short[ms[0]]}'
+            return f'{names[i]} ({who}, ARI de ' + ' e '.join(f'{data[m][i]["ARI"]:.3f}' for m in ms) + ')'
+        s += (f'Em sentido oposto, $R<0.05$ em {_join([low_case(i) for i in low])}: os protótipos quase coincidem com '
+              f'o centro global, e quase toda a soma de quadrados é intragrupo, embora o ARI não seja nulo em todas; '
+              f'$R$ e o ARI medem aspectos diferentes da partição. ')
+    for m, i in degen:
+        other = AU if m == RM else RM
+        s += (f'Em {names[i]}, o {short[m]} tem $\\lambda={data[m][i]["lambda"]:g}$' +
+              (' (todas as variáveis têm MAD nulo) e equivale ao MFCM' if data[m][i]['lambda'] == 0 else '') +
+              f': $J=0$ e $R=1$ com ARI $={data[m][i]["ARI"]:.3f}$, exatamente o caso degenerado da Proposição 13; '
+              f'o {short[other]}, com $\\lambda={data[other][i]["lambda"]:.3g}$, tem $R={data[other][i]["R"]:.3f}$ na '
+              f'mesma base. ')
+    out.append(s.strip())
+
+    # ---- choice of the example
+    mn = {i: min(data[m][i]['R'] for m in PROPOSED) for i in ids if (RM, i) not in degen and (AU, i) not in degen}
+    rank = {m: 1 + sum(data[m][j]['R'] > data[m][i0]['R'] for j in ids) for m in PROPOSED}
+    above = sorted([i for i in mn if mn[i] > mn[i0]], key=lambda i: -mn[i])
+    s = (f'Para a interpretação, escolheu-se a base {names[i0]}: os dois propostos têm $R$ alto '
+         f'({E[RM]["R"]:.4f} e {E[AU]["R"]:.4f}, nas posições {rank[RM]} e {rank[AU]} da ordem decrescente entre as '
+         f'{len(ids)} bases), a partição concorda com as classes (ARI de {E[RM]["ARI"]:.3f} e {E[AU]["ARI"]:.3f}), o '
+         f'que permite conferir os perfis dos grupos com elas, e $p={p}$ e $c={c}$ são próximos do exemplo '
+         f'de~\\cite{{pimentel2016}} (Abalone, $p=8$, $c=3$). ')
+    if above:
+        def why(i):
+            ari = max(data[m][i]['ARI'] for m in PROPOSED)
+            if ari < 0.3:
+                return f'cuja partição não corresponde às classes (ARI de no máximo {ari:.3f})'
+            if data[RM][i]['p'] < 8:
+                return f'com apenas {data[RM][i]["p"]} variáveis'
+            return f'com ARI de {data[RM][i]["ARI"]:.3f} e {data[AU][i]["ARI"]:.3f} e $p={data[RM][i]["p"]}$'
+        s += ('O menor dos dois $R$ é maior que o de ' + names[i0] + ' em ' +
+              _join([f'{names[i]} ($\\min R={mn[i]:.3f}$), {why(i)}' for i in above]) + '. ')
+    s += ('A escolha foi feita depois de calculados os índices e tem caráter ilustrativo, como o exemplo do artigo '
+          'original; não é uma avaliação dos métodos.')
+    out.append(s)
+
+    # ---- the dataset and the partition
+    cls, size, cname, match = it['classes'], it['size'], it['cname'], it['match']
+    about = it['info']['about'].format(n=E[RM]['n'], p=p,
+                                       sizes=_join([f'{cname(k)} ({size[k]} vinhos)' for k in cls]))
+    corr = {m: ', '.join(f'{A[m]["cont"][q, match[m][q]]}/{size[cls[match[m][q]]]}' for q in range(c)) for m in PROPOSED}
+    out.append(
+        f'\\paragraph{{Base e partição.}} {about} Em {P}, as variáveis são padronizadas; os protótipos estão em '
+        f'desvios-padrão (Tabela~\\ref{{tab:interp-proto}}). Cada grupo dos dois propostos corresponde a uma classe '
+        f'(Tabela~\\ref{{tab:interp-cont}}): G1, \\ldots, G{c} contêm, respectivamente, {corr[RM]} objetos de suas '
+        f'classes no RMFCM e {corr[AU]} no Auto-RMFCM.')
+
+    # ---- partition indices
+    def top(vec, k=3, rev=True):
+        v = np.asarray(vec, float)
+        o = [j for j in np.argsort(-v if rev else v) if np.isfinite(v[j])]
+        return o[:k]
+    tv = lambda m, key, j: f'{var[j]} ({A[m][key][j]:.3f})'
+    lam_up = E[AU]['lambda'] > E[RM]['lambda']
+    s = (f'\\paragraph{{Partição.}} $R={E[RM]["R"]:.4f}$ no RMFCM e ${E[AU]["R"]:.4f}$ no Auto-RMFCM '
+         f'(Tabela~\\ref{{tab:interp-global}})' +
+         (': nos dois casos, os objetos são bem representados pelos protótipos de seus grupos. '
+          if min(E[m]['R'] for m in PROPOSED) >= 0.8 else '. ') +
+         f'Os dois valores não ordenam os métodos: $T$ é calculado com os pesos de cada partição '
+         f'({E[RM]["T"]:.2f} e {E[AU]["T"]:.2f})' +
+         (f', e o $\\lambda$ {"maior" if lam_up else "menor"} do Auto-RMFCM {"aumenta" if lam_up else "diminui"} o peso '
+          f'da componente euclidiana, que não concentra a massa nas coordenadas próximas dos protótipos. '
+          if E[AU]['lambda'] != E[RM]['lambda'] else '. '))
+    for m in PROPOSED:
+        lo_, hi_ = top(A[m]['COR_j'], 2, False), top(A[m]['COR_j'], 3)
+        ct = top(A[m]['CTR_j'], 3)
+        floor_ = A[m]['COR_j'][lo_[0]]
+        s += (f'No {short[m]}, $COR(j)$ vai de {floor_:.3f} ({var[lo_[0]]}) a {A[m]["COR_j"][hi_[0]]:.3f} '
+              f'({var[hi_[0]]})' +
+              (f': todas as variáveis contribuem para a qualidade da partição, e as de menor $COR(j)$ são '
+               if floor_ >= 0.8 else '; as variáveis menos úteis para a qualidade da partição são ') +
+              f'{_join([tv(m, "COR_j", j) for j in lo_])}, e as mais úteis, {_join([tv(m, "COR_j", j) for j in hi_])}. '
+              f'As maiores contribuições à separação dos protótipos, $CTR(j)$, são de {_join([tv(m, "CTR_j", j) for j in ct])}, '
+              f'que somam {sum(A[m]["CTR_j"][j] for j in ct):.3f} de $B$. ')
+    common = [j for j in top(A[RM]['CTR_j'], 5) if j in top(A[AU]['CTR_j'], 5)]
+    if common:
+        s += (f'Entre as cinco maiores $CTR(j)$ de cada método, {_join([var[j] for j in common])} '
+              f'{"é comum" if len(common) == 1 else "são comuns"} aos dois.')
+    out.append(s.strip())
+
+    # ---- cluster indices
+    s = '\\paragraph{Grupos.} Na Tabela~\\ref{tab:interp-grupo}, '
+    parts = []
+    for m in PROPOSED:
+        b, j_ = A[m]['B_rel'], A[m]['J_rel']
+        parts.append(
+            f'no {short[m]}, o grupo mais afastado do centro global é {gl(m, int(np.argmax(b)))}, com $B(i)={b.max():.3f}$, '
+            f'e o mais próximo, {gl(m, int(np.argmin(b)))}, com ${b.min():.3f}$; o mais heterogêneo é '
+            f'{gl(m, int(np.argmax(j_)))}, com $J(i)={j_.max():.3f}$, e o mais homogêneo, {gl(m, int(np.argmin(j_)))}, '
+            f'com ${j_.min():.3f}$')
+    s += '; '.join(parts) + '. '
+    same_b = list(np.argsort(A[RM]['B_rel'])) == list(np.argsort(A[AU]['B_rel']))
+    s += 'A ordenação dos grupos por $B(i)$ é a mesma nos dois métodos' if same_b else \
+        'A ordenação dos grupos por $B(i)$ muda entre os métodos'
+    follows = all(list(np.argsort(A[m]['T_rel'])) == list(np.argsort(A[m]['B_rel'])) for m in PROPOSED)
+    s += ((f', e $T(i)$ segue a mesma ordem, porque $B$ é {100 * E[RM]["B"] / E[RM]["T"]:.0f}\\% de $T$ no RMFCM e '
+           f'{100 * E[AU]["B"] / E[AU]["T"]:.0f}\\% no Auto-RMFCM. ') if follows else '. ')
+    jlo = min(A[m]['J_rel'].min() for m in PROPOSED)
+    jhi = max(A[m]['J_rel'].max() for m in PROPOSED)
+    s += (f'Os valores de $J(i)$ ficam entre {jlo:.3f} e {jhi:.3f}' +
+          (f', próximos de $1/{c}$: a heterogeneidade interna está distribuída de forma equilibrada entre os grupos.'
+           if jhi - jlo < 0.1 else '.'))
+    out.append(s)
+
+    # ---- cluster x variable indices
+    for m in PROPOSED:
+        a = A[m]
+        cor_top = [int(np.nanargmax(a['COR_ij'][q])) for q in range(c)]
+        ctr_top = [int(np.nanargmax(a['CTR_ij'][q])) for q in range(c)]
+        qe, je = np.unravel_index(int(np.nanargmax(a['CE_ij'])), a['CE_ij'].shape)
+        s = (f'\\paragraph{{Grupos e variáveis, {short[m]}.}} Na Tabela~\\ref{{tab:interp-ij-{m}}}, o maior $COR(i,j)$ '
+             f'de cada grupo é o de ' +
+             _join([f'{var[cor_top[q]]} em G{q + 1} (${a["COR_ij"][q, cor_top[q]]:.3f}$)' for q in range(c)]) +
+             ': é nessas variáveis que o afastamento do protótipo do grupo em relação ao centro global explica a maior '
+             'parcela da dispersão total da variável, isto é, que o grupo mais se distingue. '
+             'A variável que mais contribui para separar cada grupo, pelo $CTR(i,j)$, é ' +
+             _join([f'{var[ctr_top[q]]} em G{q + 1} (${a["CTR_ij"][q, ctr_top[q]]:.3f}$)' for q in range(c)]) +
+             f'. O par de maior contribuição a toda a separação é {var[je]} em G{qe + 1} ($CE={a["CE_ij"][qe, je]:.3f}$).')
+        out.append(s)
+
+    # ---- profiles of the clusters, checked against the class means
+    cmean, cut = it['cmean'], INTERP_PROFILE
+    s = (f'\\paragraph{{Perfis dos grupos.}} Os protótipos da Tabela~\\ref{{tab:interp-proto}} descrevem cada grupo pelas '
+         f'variáveis em que se afastam da média da base em pelo menos {cut} desvio-padrão. No RMFCM: ')
+    prof = []
+    for q in range(c):
+        v = A[RM]['prototypes'][q]
+        up = [j for j in np.argsort(-v) if v[j] >= cut]
+        dn = [j for j in np.argsort(v) if v[j] <= -cut]
+        txt = []
+        if up:
+            txt.append('acima em ' + _join([f'{var[j]} (${v[j]:+.2f}$)' for j in up]))
+        if dn:
+            txt.append('abaixo em ' + _join([f'{var[j]} (${v[j]:+.2f}$)' for j in dn]))
+        prof.append(f'{gl(RM, q)}, ' + ('; '.join(txt) if txt else 'sem afastamentos desse porte'))
+    s += '; '.join(prof) + '. '
+    agree = {}
+    for m in PROPOSED:
+        ok = tot = 0
+        for q in range(c):
+            k = match[m][q]
+            sel = np.abs(cmean[k]) >= cut
+            tot += int(sel.sum())
+            ok += int(np.sum(np.sign(A[m]['prototypes'][q][sel]) == np.sign(cmean[k][sel])))
+        agree[m] = (ok, tot)
+    s += (f'Nas variáveis em que a média da classe correspondente se afasta da média da base em pelo menos {cut} '
+          f'desvio-padrão, o sinal do protótipo coincide com o da média da classe em {agree[RM][0]} de {agree[RM][1]} '
+          f'casos no RMFCM e em {agree[AU][0]} de {agree[AU][1]} no Auto-RMFCM')
+    s += (': os grupos reproduzem as diferenças entre as classes.'
+          if all(agree[m][1] and agree[m][0] >= 0.9 * agree[m][1] for m in PROPOSED) else '.')
+    gap = {m: float(np.max(np.abs(A[m]['prototypes'] - cmean[match[m]]))) for m in PROPOSED}
+    jq = {m: np.unravel_index(int(np.argmax(np.abs(A[m]['prototypes'] - cmean[match[m]]))), (c, p)) for m in PROPOSED}
+    s += (' As magnitudes, porém, não são as médias das classes: a maior diferença entre protótipo e média da classe é '
+          + _join([f'{gap[m]:.2f} desvio-padrão no {short[m]} ({var[jq[m][1]]}, G{jq[m][0] + 1})' for m in PROPOSED]) +
+          ', porque o protótipo é a média ponderada pelos pesos $w_{ijk}$, e não a média dos objetos do grupo.')
+    out.append(s)
+
+    # ---- the masses omega_ij (particularity (i) of Section sec:interpretacao)
+    if all('mass' in E[m] for m in PROPOSED):
+        share = {m: A[m]['mass'] / A[m]['mass'].sum(axis=1, keepdims=True) for m in PROPOSED}
+        q0, j0 = np.unravel_index(int(np.argmax(share[RM])), share[RM].shape)
+        k0 = match[RM][q0]
+        rk = lambda m, q, j: 1 + int(np.sum(A[m]['CTR_ij'][q] > A[m]['CTR_ij'][q, j]))
+        qa = match[AU].index(k0) if k0 in match[AU] else q0
+        s = (f'\\paragraph{{Massas por variável.}} A particularidade (i) da Seção~\\ref{{sec:interpretacao}} aparece '
+             f'nesta base. No RMFCM, a maior parcela da massa de um grupo em uma única variável é a de {var[j0]} em '
+             f'{gl(RM, q0)}: ${share[RM][q0, j0]:.3f}$ de $\\sum_j\\omega_{{ij}}$, contra $1/{p}={1 / p:.3f}$ se a massa '
+             f'fosse uniforme. O protótipo nessa variável é ${A[RM]["prototypes"][q0, j0]:+.2f}$, contra '
+             f'${cmean[k0, j0]:+.2f}$ na média da classe {cname(it["classes"][k0])}; {var[j0]} ' +
+             ('é a variável de maior' if rk(RM, q0, j0) == 1 else f'ocupa a posição {rk(RM, q0, j0)} entre os') +
+             f' $CTR(i,j)$ do grupo (${A[RM]["CTR_ij"][q0, j0]:.3f}$) e tem $CTR(j)={A[RM]["CTR_j"][j0]:.3f}$. '
+             f'No Auto-RMFCM, a parcela de {var[j0]} em {gl(AU, qa)} é ${share[AU][qa, j0]:.3f}$, o protótipo é '
+             f'${A[AU]["prototypes"][qa, j0]:+.2f}$ e $CTR(j)={A[AU]["CTR_j"][j0]:.3f}$. A contribuição de uma variável '
+             f'à separação reflete, portanto, também a concentração das pertinências do grupo nessa variável, e não '
+             f'apenas a distância entre médias.')
+        if lam_up and share[AU][qa, j0] < share[RM][q0, j0]:
+            s += (' Com o $\\lambda$ maior do Auto-RMFCM, a parcela $\\lambda\\sum_k(\\sum_\\ell u_{i\\ell k})^m$ de '
+                  '$\\omega_{ij}$, comum a todas as variáveis do grupo, pesa mais, e a concentração em ' + var[j0] +
+                  ' é menor.')
+        out.append(s)
+
+    if i0 == 8:
+        out.extend(interp_literature_wine(S))
+
+    out.append('\\paragraph{Alcance.} Os índices descrevem a partição de cada método no espaço em que ela foi obtida; '
+               'o exemplo é de uma única base, escolhida depois do cálculo de $R$, e não sustenta conclusões gerais sobre '
+               'os métodos. A leitura por variável depende da padronização de ' + P + ', que dá a todas as variáveis a '
+               'mesma dispersão marginal.' +
+               (' Os trabalhos enológicos citados analisam uvas~\\cite{guaita2019,rolle2007} e vinhos de outro '
+                'estilo~\\cite{cravero2023} décadas depois dos vinhos da base (safras de 1970 a 1979), ou cultivares da '
+                'Califórnia~\\cite{ough1968}: a concordância com eles é de sentido, não de magnitude, e não valida os '
+                'métodos.' if i0 == 8 else ''))
+    return '\n\n'.join(out)
+
+
+def interp_literature_wine(S):
+    """Wine (INTERP_ID == 8): reads the clusters against the study that produced the data (Forina et al., 1986)
+    and the literature on the three cultivars. The cited values are fixed; the values of the partition come
+    from S. A sentence that links the two is written only when the partition supports it; otherwise a WARNING
+    is printed and the sentence is left out."""
+    it = S['interp']
+    A, var, glab, match, cmean, cname, cls, short = (it[k] for k in ['A', 'var', 'glab', 'match', 'cmean', 'cname',
+                                                                     'classes', 'short'])
+    RM, AU = PROPOSED
+    c, cut, F, hi = len(glab[RM]), INTERP_PROFILE, FORINA_FISHER, set(FORINA_HIGH)
+    J = {v: j for j, v in enumerate(var)}
+    g = {m: {cname(cls[match[m][q]]): q for q in range(c)} for m in PROPOSED}      # cultivar -> group, per method
+    if (any(set(g[m]) != {'Barolo', 'Grignolino', 'Barbera'} for m in PROPOSED) or any(v not in J for v in F) or
+            any(glab[RM][g[RM][n]] != glab[AU][g[AU][n]] for n in g[RM])):
+        print('WARNING (Wine literature): paragraphs left out, classes or variables not as expected')
+        return []
+    warn = lambda msg: print('WARNING (Wine literature):', msg)
+    kc = {cname(k): i for i, k in enumerate(cls)}
+    cm = lambda n, v: cmean[kc[n], J[v]]                                    # class mean (z-score)
+    pr = lambda m, n, v: A[m]['prototypes'][g[m][n], J[v]]                 # prototype of the cultivar's group
+    G = lambda n: glab[RM][g[RM][n]]                                         # same label in both methods
+    topk = lambda vec, k: [int(j) for j in np.argsort(-np.asarray(vec, float))[:k]]
+    t3 = {m: [topk(A[m]['CTR_ij'][q], 3) for q in range(c)] for m in PROPOSED}
+    ctop = {m: [int(np.nanargmax(A[m]['COR_ij'][q])) for q in range(c)] for m in PROPOSED}
+    lst = lambda m, n: _join([var[j] for j in t3[m][g[m][n]]])
+    rank = lambda m, n, v: 1 + int(np.sum(A[m]['CTR_ij'][g[m][n]] > A[m]['CTR_ij'][g[m][n], J[v]]))
+    both = lambda f: f(RM) and f(AU)
+    pp = lambda n, v: f'${pr(RM, n, v):+.2f}$ e ${pr(AU, n, v):+.2f}$'
+    out = []
+
+    # ---- the variables of the partition against the original study
+    s = ('\\paragraph{Comparação com o estudo original.} Forina et al.~\\cite{forina1986} ordenaram as 28 variáveis do '
+         'estudo pelo peso de Fisher, razão entre as variâncias entre e dentro das classes (Tabela 2 daquele artigo). '
+         f'Entre as {len(var)} variáveis desta base, os maiores pesos no conjunto das três classes são os de ' +
+         _join([f'{v} ({F[v][0]:.2f})' for v in FORINA_HIGH]) +
+         '; elas estão entre as nove variáveis de alto poder discriminante univariado do estudo (as outras duas não '
+         'estão nesta base), e os autores observam que os compostos fenólicos estão amplamente representados entre as '
+         'variáveis selecionadas. No mesmo estudo, OD280/OD315 se correlaciona com Flavonoides ($r=0.78$) e com Fenóis '
+         'totais ($r=0.70$). ')
+    out5 = {m: [var[j] for j in topk(A[m]['CTR_j'], 5) if var[j] not in hi] for m in PROPOSED}
+    s += ('Nos propostos, das cinco maiores $CTR(j)$ (Tabela~\\ref{tab:interp-var}), ' +
+          _join([f'{5 - len(out5[m])} no {short[m]}' for m in PROPOSED]) + ' estão entre essas sete')
+    exc = [f'{v} no {short[m]}' for m in PROPOSED for v in out5[m]]
+    s += (f'; {"a exceção é" if len(exc) == 1 else "as exceções são"} {_join(exc)}' if exc else '') + '. '
+    tot = sum(len(t3[m][q]) for m in PROPOSED for q in range(c))
+    exg = {}                                         # (variable, method) -> groups whose top 3 CTR(i,j) include it
+    for m in PROPOSED:
+        for q in range(c):
+            for j in t3[m][q]:
+                if var[j] not in hi:
+                    exg.setdefault((var[j], m), []).append(f'G{q + 1}')
+    nex = sum(len(v) for v in exg.values())
+    s += (f'Das três maiores $CTR(i,j)$ de cada grupo, nos dois métodos, {tot - nex} de {tot} estão entre elas' +
+          (f'; {"a exceção é" if nex == 1 else "as exceções são"} ' +
+           _join([f'{v} em {_join(gs)} do {short[m]}' for (v, m), gs in exg.items()]) if exg else '') + '. ')
+    if 'Magnésio' in {v for vs in out5.values() for v in vs} | {v for v, _ in exg}:
+        s += ('Magnésio não está entre as variáveis de alto poder discriminante, e os autores lembram que os '
+              'constituintes inorgânicos se relacionam, em parte, com a composição do solo; seu destaque no RMFCM não '
+              'tem apoio no estudo original e é compatível com a concentração de massa descrita em \\emph{Massas por '
+              'variável}.')
+    out.append(s.strip())
+
+    # ---- what separates each pair of cultivars
+    pair = lambda col, vs: _join([f'{v} ({F[v][col]:.1f})' for v in vs])
+    s = ('\\paragraph{Pares de cultivares.} Pelos pesos de Fisher de cada par de classes no estudo original, entre as '
+         f'variáveis desta base, Barolo e Grignolino se separam sobretudo por {pair(1, ["Prolina", "Álcool", "Intensidade de cor"])}; Barolo e '
+         f'Barbera, por {pair(2, ["Flavonoides", "OD280/OD315", "Fenóis totais", "Matiz"])}; Grignolino e Barbera, por '
+         f'{pair(3, ["OD280/OD315", "Intensidade de cor", "Flavonoides", "Matiz"])}. Na análise de componentes '
+         'principais, os autores associam a separação entre Grignolino e Barbera a um fator cromático, e a separação '
+         'entre Barolo e Grignolino a um fator químico. ')
+    sep_bb = {'Flavonoides', 'OD280/OD315', 'Fenóis totais', 'Matiz', 'Intensidade de cor'}
+    ok_bb = both(lambda m: all(var[j] in sep_bb for j in t3[m][g[m]['Barbera']]))
+    ok_gc = both(lambda m: var[ctop[m][g[m]['Grignolino']]] == 'Intensidade de cor')
+    ok_ga = both(lambda m: {'Álcool', 'Prolina'} <= {var[j] for j in t3[m][g[m]['Grignolino']]})
+    ok_lf = both(lambda m: {'Flavonoides', 'Fenóis totais'} <= {var[j] for j in t3[m][g[m]['Barolo']]})
+    if ok_bb:
+        s += (f'Nos índices por grupo e variável, as três maiores $CTR(i,j)$ de {G("Barbera")} são {lst(RM, "Barbera")} '
+              f'no RMFCM e {lst(AU, "Barbera")} no Auto-RMFCM, todas entre as que separam a Barbera das outras duas '
+              'cultivares. ')
+    else:
+        warn('top CTR(i,j) of the Barbera group outside the variables that separate Barbera')
+    if ok_gc and ok_ga:
+        s += (f'Em {G("Grignolino")}, o maior $COR(i,j)$ é o de Intensidade de cor nos dois métodos, variável do fator '
+              'cromático que separa o Grignolino da Barbera, e Álcool e Prolina, que o separam do Barolo, estão entre as '
+              f'três maiores $CTR(i,j)$ ({lst(RM, "Grignolino")} no RMFCM; {lst(AU, "Grignolino")} no Auto-RMFCM). ')
+    else:
+        warn('Grignolino group does not stand out in colour intensity / alcohol and proline')
+    if ok_lf:
+        s += (f'Em {G("Barolo")}, as três maiores $CTR(i,j)$ são {lst(RM, "Barolo")} no RMFCM e {lst(AU, "Barolo")} no '
+              'Auto-RMFCM: Flavonoides e Fenóis totais, que separam o Barolo da Barbera, estão nas duas listas, e '
+              'Prolina, que mais o separa do Grignolino, ocupa a posição '
+              f'{rank(RM, "Barolo", "Prolina")} no RMFCM e {rank(AU, "Barolo", "Prolina")} no Auto-RMFCM.')
+    else:
+        warn('Barolo group does not stand out in flavonoids and total phenols')
+    out.append(s.strip())
+
+    # ---- what each group represents
+    ph = ['Fenóis totais', 'Flavonoides', 'Proantocianidinas']
+    ok_ph = (all(cm('Barolo', v) > 0 > cm('Barbera', v) for v in ph) and
+             both(lambda m: all(pr(m, 'Barolo', v) > 0 > pr(m, 'Barbera', v) for v in ph)))
+    ic = {m: [A[m]['prototypes'][q, J['Intensidade de cor']] for q in range(c)] for m in PROPOSED}
+    ok_icmax = both(lambda m: int(np.argmax(ic[m])) == g[m]['Barbera'])
+    ok_icmin = both(lambda m: int(np.argmin(ic[m])) == g[m]['Grignolino'])
+    ok_hue = both(lambda m: [q for q in range(c) if abs(A[m]['prototypes'][q, J['Matiz']]) >= cut] == [g[m]['Barbera']])
+    ok_pro = cm('Barolo', 'Prolina') > 0 > cm('Grignolino', 'Prolina')
+    ok_low = both(lambda m: all(pr(m, 'Grignolino', v) <= -cut for v in ['Álcool', 'Prolina']))
+    s = (f'\\paragraph{{O que cada grupo representa.}} \\emph{{{G("Barolo")}.}} O Barolo é um vinho de longo '
+         'envelhecimento, elaborado com a Nebbiolo~\\cite{cravero2023}. Em uvas do Piemonte, Guaita e '
+         'Bosso~\\cite{guaita2019} descrevem a Nebbiolo como pobre em antocianinas e rica em taninos, e a Barbera, ao '
+         'contrário, como rica em antocianinas e pobre em taninos: nas cascas, 43.2 mg/g de proantocianidinas (massa '
+         'seca) na Nebbiolo, contra 16.6 na Barbera, e 9.4 mg/g de antocianinas, contra 17.1; nas sementes, 125.4 contra '
+         '85.2 mg/g de proantocianidinas. ')
+    if ok_ph:
+        s += ('Os grupos seguem o mesmo sentido: as médias das classes Barolo e Barbera estão, respectivamente, acima e abaixo '
+              'da média da base em ' + _join([f'{v} (${cm("Barolo", v):+.2f}$ e ${cm("Barbera", v):+.2f}$)' for v in ph]) +
+              f', e os protótipos de {G("Barolo")} e {G("Barbera")} têm os mesmos sinais nos dois métodos. ')
+    else:
+        warn('phenolic variables do not oppose the Barolo and Barbera groups')
+    if ok_pro:
+        s += (f'A Prolina é mais alta no Barolo (média da classe ${cm("Barolo", "Prolina"):+.2f}$) e mais baixa no '
+              f'Grignolino (${cm("Grignolino", "Prolina"):+.2f}$); Ough~\\cite{{ough1968}} mostra, com cultivares da '
+              'Califórnia, que o teor de prolina do mosto varia de forma marcada entre cultivares e aumenta com a '
+              'maturação, o que é compatível com a Prolina como variável ligada à cultivar. ')
+    else:
+        warn('proline does not oppose Barolo and Grignolino')
+    s += (f'\\emph{{{G("Barbera")}.}} Na casca da Barbera, predomina a malvidina-3-glicosídeo (42.5\\% das '
+          'antocianinas monoméricas, contra 23.7\\% na Nebbiolo), e na da Nebbiolo, a peonidina-3-glicosídeo (48.7\\%, '
+          'contra 6.9\\% na Barbera)~\\cite{guaita2019}; segundo Rolle e Guidoni~\\cite{rolle2007}, as antocianinas '
+          'di-substituídas, como a peonidina, situam-se na região dos tons alaranjados do espaço CIELAB, e as '
+          'tri-substituídas, como a malvidina, na região vermelho-violácea. ')
+    if ok_icmax and ok_hue:
+        s += ('O grupo é o de maior Intensidade de cor nos dois métodos (protótipos '
+              f'{pp("Barbera", "Intensidade de cor")}; média da classe ${cm("Barbera", "Intensidade de cor"):+.2f}$) e o '
+              f'único cujo protótipo se afasta da média em Matiz em pelo menos {cut} desvio-padrão '
+              f'({pp("Barbera", "Matiz")}); no estudo original, o Matiz separa a Barbera do Barolo e do Grignolino (pesos '
+              f'{F["Matiz"][2]:.1f} e {F["Matiz"][3]:.1f}), mas não Barolo e Grignolino ({F["Matiz"][1]:.1f}). ')
+    else:
+        warn('Barbera group is not the one of highest colour intensity / the only one apart in hue')
+    s += (f'\\emph{{{G("Grignolino")}.}} Entre 18 cultivares tintas do Piemonte, a Grignolino teve o '
+          'menor valor do índice de cor CIRWG (0.9, contra até 10.6), índice ligado linearmente ao teor de antocianinas '
+          'da casca ($R^2=0.87$), e foi agrupada com a Nebbiolo pela cor da uva~\\cite{rolle2007}, o que é compatível com '
+          'o peso nulo do Matiz entre Barolo e Grignolino; seus vinhos costumam ser consumidos jovens, no ano seguinte à '
+          'produção~\\cite{cravero2023}. ')
+    if ok_icmin and ok_low:
+        s += ('O grupo é o de menor Intensidade de cor nos dois métodos (protótipos '
+              f'{pp("Grignolino", "Intensidade de cor")}; média da classe '
+              f'${cm("Grignolino", "Intensidade de cor"):+.2f}$) e está abaixo da média em Álcool '
+              f'({pp("Grignolino", "Álcool")}) e Prolina ({pp("Grignolino", "Prolina")}), as variáveis que, no estudo '
+              'original, mais o separam do Barolo.')
+    else:
+        warn('Grignolino group is not the one of lowest colour intensity / low in alcohol and proline')
+    out.append(s.strip())
+
+    # ---- readings without support in the cited works
+    unsup = [(m, q, ctop[m][q]) for m in PROPOSED for q in range(c) if var[ctop[m][q]] not in hi]
+    if unsup:
+        byv = {}
+        for m, q, j in unsup:
+            byv.setdefault((q, j), []).append(m)
+        items = []
+        for (q, j), ms in byv.items():
+            who = 'nos dois métodos' if len(ms) == 2 else f'no {short[ms[0]]}'
+            vals = ' e '.join(f'${A[m]["COR_ij"][q, j]:.3f}$' for m in ms)
+            items.append(f'{var[j]} em {glab[RM][q]}, {who} ({vals})')
+        wv = sorted({var[j] for _, _, j in unsup}, key=lambda v: -F.get(v, (0,))[0])
+        known = [v for v in wv if v in F]
+        s = ('\\paragraph{Leituras sem apoio na literatura citada.} O maior $COR(i,j)$ de um grupo cai fora das variáveis '
+             f'de alto poder discriminante em {_join(items)}. ')
+        if known:
+            s += ('No estudo original, seus pesos de Fisher são modestos (' +
+                  '; '.join(f'{v}: {F[v][0]:.2f} no conjunto e {F[v][2]:.1f} entre Barolo e Barbera' for v in known) +
+                  '), e ')
+        else:
+            s += 'No estudo original, essas variáveis não estão entre as discriminantes, e '
+        s += ('nenhum dos trabalhos enológicos citados as relaciona com as três cultivares; para elas, a interpretação '
+              'fica restrita aos dados.')
+        out.append(s)
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Document
 # ---------------------------------------------------------------------------
 
@@ -1307,6 +1954,7 @@ def build(source, out_path):
         rdf, conds = load_real()
         R = real_section(rdf, conds, S)
         R['case_tabs'], R['case_text'] = case_study(rdf, conds, S)
+        R['interp_tabs'], R['interp_text'] = interpretation_study(rdf, conds, S)
         appendix = ''
 
     reps = S['reps']
@@ -1318,7 +1966,10 @@ def build(source, out_path):
         'Regularized Multivariate Fuzzy C-Means (RMFCM), que combina a pertinência multivariada e a pertinência agregada '
         'em um critério de dissimilaridades euclidianas por variável, e sua variante automática Auto-RMFCM, cuja '
         'regularização é calibrada pela heterogeneidade das dispersões marginais. São deduzidas atualizações analíticas, '
-        'propriedades de normalização, casos-limite, não degenerescência e convergência dos valores do critério. A '
+        'propriedades de normalização, casos-limite, não degenerescência e convergência dos valores do critério. Os '
+        'índices de interpretação da partição e dos grupos baseados em somas de quadrados, já adaptados ao MFCM, são '
+        'estendidos aos dois métodos, com decomposição exata da soma de quadrados por grupo e variável, e ilustrados em '
+        'uma base real. A '
         f'avaliação compara RMFCM e Auto-RMFCM com sete concorrentes ({comp}) em quatro cenários gaussianos de Monte Carlo '
         f'({reps} réplicas) e em {S.get("found", 0)} bases reais da UCI sob nove condições de pré-processamento. Nos '
         'cenários favoráveis, o Auto-RMFCM apresenta ARI médio próximo ao do RMFCM com a referência fixa comum, sem busca '
@@ -1381,6 +2032,8 @@ Nos sintéticos, os centros populacionais são conhecidos e utiliza-se o erro de
 E_V=\\min_{{\\pi\\in\\mathfrak{{S}}_c}}\\sum_{{i=1}}^c\\lVert\\boldsymbol{{\\mu}}_i-\\mathbf{{v}}_{{\\pi(i)}}\\rVert_2,
 \\end{{equation}}
 com os protótipos induzidos pelas pertinências agregadas, $\\mathbf{{v}}_i=\\sum_k z_{{ik}}^m\\mathbf{{x}}_k/\\sum_k z_{{ik}}^m$, a mesma definição para todos os métodos. Para FCM, FCM-S, FCM-D e GK, ela coincide com os protótipos do próprio método; para os métodos multivariados e para o FCM-WD, é uma aproximação comum.
+
+Para os dois propostos, calculam-se ainda os índices de interpretação da Seção~\\ref{{sec:interpretacao}} sobre a partição selecionada (Seção~\\ref{{sec:interp-real}}). Eles descrevem a partição de cada método e não entram nas comparações entre métodos.
 
 \\subsection{{Tempo de execução}}
 O tempo de CPU corresponde à execução de todas as inicializações de um método e à seleção da de menor critério; no Auto-RMFCM, inclui o cálculo de $\\lambda$. Cada método é executado em um processo próprio, com uma única thread de BLAS. A busca sequencial tem custo
@@ -1471,6 +2124,13 @@ Para verificar se as conclusões dos sintéticos se mantêm em dados reais, esco
 {R['case_tabs']}
 {R['case_text']}
 
+\\clearpage
+\\subsection{{Interpretação da partição e dos grupos na condição {S['case']['P']}}}
+\\label{{sec:interp-real}}
+{R['interp_text']}
+
+{R['interp_tabs']}
+\\clearpage
 \\subsection{{Discussão dos resultados reais}}
 {real_text(S, conds)}
 \\clearpage
@@ -1497,7 +2157,7 @@ Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão 
                 'da Seção~\\ref{sec:real} sobre todas as bases completas, incluindo as que têm variáveis categóricas '
                 'codificadas em 0/1 ou one-hot.\n\n' + '\n'.join(R['app_all']) + '\n')
     repro = """\\section{Reprodutibilidade}
-Os sintéticos são executados com \\texttt{experiment\\_synthetic\\_parallel.py} (um processo por método e cenário, \\texttt{--dataset 47} a \\texttt{50}, \\texttt{--mc 100 --nrep 100}) e gravados em \\texttt{results/<id>/<método>.txt}; os reais, com \\texttt{experiment\\_real\\_datasets\\_parallel.py} (\\texttt{--nrep 200}, nove condições) e gravados em \\texttt{results\\_real/<MÉTODO>/}. Os métodos RMFCM, Auto\\_RMFCM e RMFCM\\_$\\langle\\lambda\\rangle$ estão registrados em \\texttt{methods/registry.py}. Este documento é gerado por \\texttt{build\\_rmfcm\\_tex.py}. A semente é 42 no início de cada execução. Os resultados podem variar em últimos dígitos e nos tempos em outras plataformas.
+Os sintéticos são executados com \\texttt{experiment\\_synthetic\\_parallel.py} (um processo por método e cenário, \\texttt{--dataset 47} a \\texttt{50}, \\texttt{--mc 100 --nrep 100}) e gravados em \\texttt{results/<id>/<método>.txt}; os reais, com \\texttt{experiment\\_real\\_datasets\\_parallel.py} (\\texttt{--nrep 200}, nove condições) e gravados em \\texttt{results\\_real/<MÉTODO>/}. Os métodos RMFCM, Auto\\_RMFCM e RMFCM\\_$\\langle\\lambda\\rangle$ estão registrados em \\texttt{methods/registry.py}. Os índices de interpretação são calculados por \\texttt{interpretation\\_indices} (\\texttt{methods/RMFCM.py}) ao final de cada execução e, para as partições selecionadas na condição P9, por \\texttt{interpretation\\_real.py}, que os grava em \\texttt{results\\_real/interpretation/<MÉTODO>\\_P9.json}. Este documento é gerado por \\texttt{build\\_rmfcm\\_tex.py}. A semente é 42 no início de cada execução. Os resultados podem variar em últimos dígitos e nos tempos em outras plataformas.
 
 """
     # The extra references are inserted only once (the source may be a previous output).
@@ -1521,6 +2181,8 @@ Os sintéticos são executados com \\texttt{experiment\\_synthetic\\_parallel.py
                       '\\bibitem{benavoli2017} A. Benavoli, G. Corani, J. Dem\\v{s}ar e M. Zaffalon. Time for a change: '
                       'a tutorial for comparing multiple classifiers through Bayesian analysis. \\textit{Journal of '
                       'Machine Learning Research}, 18(77), 1--36, 2017.\n\\bibitem{demsar2006}')
+    if '\\bibitem{forina1986}' not in bib:
+        bib = bib.replace('\\bibitem{uci}', WINE_BIB + '\\bibitem{uci}')
     doc = (preamble + '\\begin{document}\n\\maketitle\n' + abstract + theory + protocol + synthetic + real +
            discussion + app + repro + bib + '\\end{document}\n')
     Path(out_path).write_text(doc, encoding='utf-8')

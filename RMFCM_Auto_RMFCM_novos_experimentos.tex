@@ -24,7 +24,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-O Multivariate Fuzzy C-Means (MFCM) atribui pertinências a combinações de grupos e variáveis, mas o custo reduzido pode se anular quando apenas uma coordenada coincide com o protótipo. Propõe-se o Regularized Multivariate Fuzzy C-Means (RMFCM), que combina a pertinência multivariada e a pertinência agregada em um critério de dissimilaridades euclidianas por variável, e sua variante automática Auto-RMFCM, cuja regularização é calibrada pela heterogeneidade das dispersões marginais. São deduzidas atualizações analíticas, propriedades de normalização, casos-limite, não degenerescência e convergência dos valores do critério. A avaliação compara RMFCM e Auto-RMFCM com sete concorrentes (FCM-D, FCM-S, GK, FCM, MFCM, FCM-MFCM, FCM-WD) em quatro cenários gaussianos de Monte Carlo (100 réplicas) e em 43 bases reais da UCI sob nove condições de pré-processamento. Nos cenários favoráveis, o Auto-RMFCM apresenta ARI médio próximo ao do RMFCM com a referência fixa comum, sem busca de hiperparâmetro; nos controles, distâncias adaptativas convencionais são superiores. A avaliação também evidencia sensibilidade a unidades de medida e à dimensionalidade, e mostra que a calibração deve ignorar variáveis com MAD nulo, que antes reduziam o Auto-RMFCM ao MFCM. Os resultados reais são analisados separadamente em cada condição de pré-processamento. A contribuição é delimitada a uma hipótese de adequação, não a uma superioridade universal.
+O Multivariate Fuzzy C-Means (MFCM) atribui pertinências a combinações de grupos e variáveis, mas o custo reduzido pode se anular quando apenas uma coordenada coincide com o protótipo. Propõe-se o Regularized Multivariate Fuzzy C-Means (RMFCM), que combina a pertinência multivariada e a pertinência agregada em um critério de dissimilaridades euclidianas por variável, e sua variante automática Auto-RMFCM, cuja regularização é calibrada pela heterogeneidade das dispersões marginais. São deduzidas atualizações analíticas, propriedades de normalização, casos-limite, não degenerescência e convergência dos valores do critério. Os índices de interpretação da partição e dos grupos baseados em somas de quadrados, já adaptados ao MFCM, são estendidos aos dois métodos, com decomposição exata da soma de quadrados por grupo e variável, e ilustrados em uma base real. A avaliação compara RMFCM e Auto-RMFCM com sete concorrentes (FCM-D, FCM-S, GK, FCM, MFCM, FCM-MFCM, FCM-WD) em quatro cenários gaussianos de Monte Carlo (100 réplicas) e em 43 bases reais da UCI sob nove condições de pré-processamento. Nos cenários favoráveis, o Auto-RMFCM apresenta ARI médio próximo ao do RMFCM com a referência fixa comum, sem busca de hiperparâmetro; nos controles, distâncias adaptativas convencionais são superiores. A avaliação também evidencia sensibilidade a unidades de medida e à dimensionalidade, e mostra que a calibração deve ignorar variáveis com MAD nulo, que antes reduziam o Auto-RMFCM ao MFCM. Os resultados reais são analisados separadamente em cada condição de pré-processamento. A contribuição é delimitada a uma hipótese de adequação, não a uma superioridade universal.
 \end{abstract}
 \noindent\textbf{Palavras-chave:} agrupamento fuzzy; pertinências multivariadas; regularização; heterogeneidade; Rand difuso.
 
@@ -538,6 +538,87 @@ Após a calibração, o Auto-RMFCM minimiza~\eqref{eq:rmfcm-objetivo}, exatament
 
 Como $\lambda$ é constante durante o agrupamento, a Proposição 6 permanece válida, inclusive para a convenção $\lambda=0$. O armazenamento explícito das pertinências requer $O(ncp)$ de memória. As somas comuns de~\eqref{eq:rmfcm-u} devem ser calculadas uma vez por par indivíduo--grupo, permitindo atualizar todos os graus de pertinência em $O(ncp)$, sem calcular novamente o denominador para cada elemento. Com $T$ iterações, o custo de uma execução é $O(Tncp)$. A calibração requer $O(np)$ para desvios-padrão e $O(pn\log n)$ com cálculo de medianas por ordenação (ou $O(np)$ esperado com seleção linear). Em $R$ inicializações, o custo total é $O(pn\log n+RTncp)$, em comparação a $O(LRTncp)$ para uma busca de $L$ valores fixos com número de iterações semelhante. O ganho empírico depende das iterações de cada configuração e da implementação. A calibração não implica que uma execução seja mais rápida do que o RMFCM quando o valor adequado de $\lambda$ já é conhecido.
 
+\section{Interpretação da partição e dos grupos}
+\label{sec:interpretacao}
+
+Celeux et al.~\cite{celeux1989} definiram, para o $c$-médias rígido, índices de interpretação baseados na decomposição da soma de quadrados total em somas intra e intergrupos, por grupo e por variável. Pimentel e de Souza~\cite{pimentel2016} os adaptaram ao MFCM e a suas versões ponderadas, com a pertinência multivariada $u_{ijk}^m$ como peso de cada termo. Nesta seção, todos esses índices são adaptados ao RMFCM e ao Auto-RMFCM. O ponto de partida é o coeficiente de $d_{ijk}$ em~\eqref{eq:rmfcm-objetivo},
+\begin{equation}
+\label{eq:interp-peso}
+w_{ijk}=u_{ijk}^m+\lambda\left(\sum_{\ell=1}^p u_{i\ell k}\right)^m,\qquad
+\omega_{ij}=\sum_{k=1}^n w_{ijk},
+\end{equation}
+que é também o peso da média que define o protótipo em~\eqref{eq:rmfcm-v}. Com esses pesos, todas as somas de quadrados a seguir se reduzem às do MFCM de~\cite{pimentel2016} quando $\lambda=0$; no Auto-RMFCM, $\lambda=\lambda_A$ de~\eqref{eq:auto-lambda}.
+
+\subsection{Somas de quadrados}
+A heterogeneidade total é medida em relação ao centro global $\mathbf{g}=(g_1,\ldots,g_p)$:
+\begin{equation}
+\label{eq:interp-T}
+T=\sum_{i=1}^c\sum_{j=1}^p\sum_{k=1}^n w_{ijk}(x_{kj}-g_j)^2,\qquad
+g_j=\frac{\sum_{i=1}^c\sum_{k=1}^n w_{ijk}x_{kj}}{\sum_{i=1}^c\sum_{k=1}^n w_{ijk}}.
+\end{equation}
+
+\noindent\textbf{Proposição 11 (centro global).}
+Para $U$ fixo, $g_j$ em~\eqref{eq:interp-T} é o único minimizador de $T_j(a)=\sum_{i,k}w_{ijk}(x_{kj}-a)^2$, desde que $\sum_{i,k}w_{ijk}>0$.
+
+\noindent\textit{Demonstração.}
+$T_j(a)$ é uma parábola em $a$ com coeficiente dominante $\sum_{i,k}w_{ijk}>0$; a derivada $-2\sum_{i,k}w_{ijk}(x_{kj}-a)$ se anula somente em $a=g_j$.\hfill$\square$
+
+A soma de quadrados intragrupos e a intergrupos são
+\begin{equation}
+\label{eq:interp-JB}
+J=\sum_{i=1}^c\sum_{j=1}^p\sum_{k=1}^n w_{ijk}(x_{kj}-v_{ij})^2,\qquad
+B=\sum_{i=1}^c\sum_{j=1}^p\omega_{ij}(v_{ij}-g_j)^2.
+\end{equation}
+$J$ é exatamente o critério~\eqref{eq:rmfcm-objetivo}, e não uma aproximação dele. As três somas se decompõem por grupo, por variável e por par grupo--variável: $T_{ij}=\sum_k w_{ijk}(x_{kj}-g_j)^2$, $J_{ij}=\sum_k w_{ijk}(x_{kj}-v_{ij})^2$ e $B_{ij}=\omega_{ij}(v_{ij}-g_j)^2$, com $T_i=\sum_j T_{ij}$, $T_j=\sum_i T_{ij}$, $T=\sum_{i,j}T_{ij}$, e analogamente para $J$ e $B$.
+
+\noindent\textbf{Proposição 12 (decomposição).}
+Se os protótipos satisfazem~\eqref{eq:rmfcm-v} para as pertinências $U$, então, para todo $i$ e todo $j$,
+\begin{equation}
+\label{eq:interp-decomp}
+T_{ij}=J_{ij}+B_{ij},\qquad\text{e, portanto,}\qquad T_i=J_i+B_i,\quad T_j=J_j+B_j,\quad T=J+B.
+\end{equation}
+
+\noindent\textit{Demonstração.}
+Como $(x_{kj}-g_j)^2=(x_{kj}-v_{ij})^2+(v_{ij}-g_j)^2+2(x_{kj}-v_{ij})(v_{ij}-g_j)$, multiplicando por $w_{ijk}$ e somando em $k$,
+\begin{equation}
+T_{ij}=J_{ij}+B_{ij}+2(v_{ij}-g_j)\sum_{k=1}^n w_{ijk}(x_{kj}-v_{ij}).
+\end{equation}
+Por~\eqref{eq:rmfcm-v}, $\sum_k w_{ijk}x_{kj}=v_{ij}\sum_k w_{ijk}$, e o último termo é nulo. As demais igualdades seguem por soma.\hfill$\square$
+
+A identidade vale par a par porque o peso de cada coordenada é o mesmo no critério e na média que define o protótipo. Ela vale em cada atualização de protótipos do Algoritmo~\ref{alg:rmfcm}; na implementação, os protótipos usados nos índices são os de~\eqref{eq:rmfcm-v} para as pertinências finais, que coincidem com os da última iteração dentro da tolerância, de modo que~\eqref{eq:interp-decomp} se verifica sem resíduo.
+
+\subsection{Índices de interpretação}
+\paragraph{Partição.} O índice de heterogeneidade global, a qualidade da partição segundo a variável $j$ e a contribuição relativa da variável $j$ à separação dos protótipos são
+\begin{equation}
+\label{eq:interp-R}
+R=\frac{B}{T}=1-\frac{J}{T},\qquad COR(j)=\frac{B_j}{T_j},\qquad CTR(j)=\frac{B_j}{B}.
+\end{equation}
+\paragraph{Grupos.} As contribuições relativas do grupo $i$ às três somas são
+\begin{equation}
+\label{eq:interp-grupo}
+T(i)=\frac{T_i}{T},\qquad J(i)=\frac{J_i}{J},\qquad B(i)=\frac{B_i}{B}.
+\end{equation}
+\paragraph{Grupo e variável.} A decomposição de $COR(j)$ entre os grupos, a contribuição da variável $j$ à soma intergrupos do grupo $i$ e a contribuição conjunta do par $(i,j)$ à soma intergrupos são
+\begin{equation}
+\label{eq:interp-ij}
+COR(i,j)=\frac{B_{ij}}{T_j},\qquad CTR(i,j)=\frac{B_{ij}}{B_i},\qquad CE(i,j)=\frac{B_{ij}}{B}.
+\end{equation}
+
+\noindent\textbf{Proposição 13 (normalizações e extremos).}
+Sob as hipóteses da Proposição 12, todos os índices de~\eqref{eq:interp-R}--\eqref{eq:interp-ij} pertencem a $[0,1]$ quando seus denominadores são positivos, e
+\begin{gather}
+\sum_j CTR(j)=\sum_i T(i)=\sum_i J(i)=\sum_i B(i)=\sum_j CTR(i,j)=\sum_{i,j}CE(i,j)=1,\\
+\sum_i COR(i,j)=COR(j),\qquad \sum_j CE(i,j)=B(i),\qquad \sum_i CE(i,j)=CTR(j).
+\end{gather}
+Além disso, $R=0$ se e somente se $v_{ij}=g_j$ para todo par com $\omega_{ij}>0$; e $R=1$ se e somente se $J=0$. Para $\lambda>0$, $J=0$ exige $\mathbf{x}_k=\mathbf{v}_i$ em todas as coordenadas para todo par $(i,k)$ com $\sum_j u_{ijk}>0$; para $\lambda=0$ (MFCM), basta que cada indivíduo coincida com algum protótipo em uma única coordenada.
+
+\noindent\textit{Demonstração.}
+As somas são não negativas e, pela Proposição 12, $B_{ij}\leq T_{ij}$, $B_j\leq T_j$ e $B\leq T$; as normalizações seguem das definições de $T_i$, $J_i$, $B_i$, $B_j$ e $B$ como somas. $R=0$ equivale a $B=0$, isto é, a $\omega_{ij}(v_{ij}-g_j)^2=0$ para todo $(i,j)$. $R=1$ equivale a $J=0$, por~\eqref{eq:interp-decomp}. Para $\lambda>0$, $w_{ijk}\geq\lambda(\sum_\ell u_{i\ell k})^m$, de modo que $J\geq\lambda\sum_{i,k}(\sum_\ell u_{i\ell k})^m\lVert\mathbf{x}_k-\mathbf{v}_i\rVert_2^2$, que só se anula nas condições enunciadas. Para $\lambda=0$, o tratamento de dissimilaridades nulas da Seção~\ref{subsec:rmfcm-algoritmo} concentra toda a massa do indivíduo nas coordenadas com $d_{ijk}=0$, e $J=0$ assim que cada indivíduo coincide com algum protótipo em uma coordenada.\hfill$\square$
+
+\paragraph{Leitura dos índices.} Seguindo~\cite{pimentel2016}: $R$ próximo de 1 indica que os indivíduos são bem representados pelos protótipos, e próximo de 0, que os protótipos pouco se afastam do centro global; $COR(j)$ alto indica uma partição de boa qualidade segundo a variável $j$, e $CTR(j)$ alto, que $j$ contribui muito para separar os protótipos. $T(i)$ alto indica que o grupo $i$ contribui muito para a heterogeneidade total; $J(i)$ alto, que ele é relativamente heterogêneo; e $B(i)$ alto, que seu protótipo está relativamente longe do centro global. $CTR(i,j)$ alto indica que a variável $j$ é a principal responsável pelo afastamento do grupo $i$, e $CE(i,j)$ alto, que o par $(i,j)$ é responsável por uma parte importante de toda a separação entre os grupos. Para $COR(i,j)$, Pimentel e de Souza~\cite{pimentel2016} leem um valor alto como comportamento relativamente homogêneo da variável $j$ no grupo $i$; como $COR(i,j)$ é a parcela da dispersão total da variável $j$ explicada pelo afastamento do protótipo do grupo $i$ em relação ao centro global, ele indica, mais diretamente, que o grupo $i$ se distingue dos demais na variável $j$.
+
+\paragraph{Particularidades dos métodos propostos.} Três diferenças em relação ao FCM merecem atenção. (i) A massa $\omega_{ij}=\sum_k u_{ijk}^m+\lambda\sum_k(\sum_\ell u_{i\ell k})^m$ varia com a variável dentro de um mesmo grupo: a segunda parcela é comum a todas as variáveis, e a primeira é maior nas coordenadas em que os indivíduos do grupo estão próximos do protótipo, por~\eqref{eq:rmfcm-razao}. Assim, $B_{ij}$ combina o afastamento $(v_{ij}-g_j)^2$ e a massa que o grupo atribui à variável $j$; uma variável pode contribuir para separar um grupo porque o grupo concentra nela suas pertinências. (ii) $T$ é calculado com os pesos da própria partição e, portanto, muda com $U$ e com $\lambda$; não é a variância total dos dados. Por isso, $R$ descreve a partição de cada método e não é um índice de validade comparável entre métodos ou entre valores de $\lambda$; em particular, a Proposição 13 mostra que a degenerescência do MFCM leva a $R=1$. (iii) Para $\lambda>0$, $R=1$ não ocorre por coincidência em uma única coordenada (Proposição 8), e $R$ alto passa a refletir protótipos próximos dos indivíduos em todas as coordenadas, ponderados pelas pertinências. Os índices são calculados uma vez, após a convergência, com custo $O(ncp)$ (função \texttt{interpretation\_indices} de \texttt{methods/RMFCM.py}).
+
 \section{Protocolo experimental}
 \label{sec:experiments}
 
@@ -589,6 +670,8 @@ Nos sintéticos, os centros populacionais são conhecidos e utiliza-se o erro de
 E_V=\min_{\pi\in\mathfrak{S}_c}\sum_{i=1}^c\lVert\boldsymbol{\mu}_i-\mathbf{v}_{\pi(i)}\rVert_2,
 \end{equation}
 com os protótipos induzidos pelas pertinências agregadas, $\mathbf{v}_i=\sum_k z_{ik}^m\mathbf{x}_k/\sum_k z_{ik}^m$, a mesma definição para todos os métodos. Para FCM, FCM-S, FCM-D e GK, ela coincide com os protótipos do próprio método; para os métodos multivariados e para o FCM-WD, é uma aproximação comum.
+
+Para os dois propostos, calculam-se ainda os índices de interpretação da Seção~\ref{sec:interpretacao} sobre a partição selecionada (Seção~\ref{sec:interp-real}). Eles descrevem a partição de cada método e não entram nas comparações entre métodos.
 
 \subsection{Tempo de execução}
 O tempo de CPU corresponde à execução de todas as inicializações de um método e à seleção da de menor critério; no Auto-RMFCM, inclui o cálculo de $\lambda$. Cada método é executado em um processo próprio, com uma única thread de BLAS. A busca sequencial tem custo
@@ -1992,7 +2075,7 @@ FS & 23 & & & 2 & 4 & 2 & \textbf{15} & 0 & 14 & 0 & 0 & 1 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_sem_categoricas_P1.png}
+\includegraphics[width=\textwidth]{figuras/cd_sem_categoricas_P1.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P1 (\texttt{standard|pca=2|whiten=False}), 23 bases sem variáveis categóricas, um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-cont-P1}
 \end{figure}
@@ -2057,7 +2140,7 @@ FS & 23 & & & 2 & 3 & 4 & \textbf{13} & 0 & 12 & 0 & 0 & 1 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_sem_categoricas_P2.png}
+\includegraphics[width=\textwidth]{figuras/cd_sem_categoricas_P2.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P2 (\texttt{standard|pca=2|whiten=True}), 23 bases sem variáveis categóricas, um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-cont-P2}
 \end{figure}
@@ -2122,7 +2205,7 @@ FS & 23 & & & 3 & \textbf{9} & 3 & 8 & 0 & 3 & 1 & 1 & 0 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_sem_categoricas_P3.png}
+\includegraphics[width=\textwidth]{figuras/cd_sem_categoricas_P3.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P3 (\texttt{standard|pca=5|whiten=False}), 23 bases sem variáveis categóricas, um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-cont-P3}
 \end{figure}
@@ -2187,7 +2270,7 @@ FS & 23 & & & 2 & 3 & 2 & \textbf{9} & 0 & 6 & 1 & 0 & 1 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_sem_categoricas_P4.png}
+\includegraphics[width=\textwidth]{figuras/cd_sem_categoricas_P4.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P4 (\texttt{standard|pca=5|whiten=True}), 23 bases sem variáveis categóricas, um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-cont-P4}
 \end{figure}
@@ -2252,7 +2335,7 @@ FS & 23 & & & 1 & 4 & 0 & \textbf{18} & 0 & \textbf{18} & 0 & 0 & 0 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_sem_categoricas_P5.png}
+\includegraphics[width=\textwidth]{figuras/cd_sem_categoricas_P5.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P5 (\texttt{yeojohnson|pca=2|whiten=False}), 23 bases sem variáveis categóricas, um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-cont-P5}
 \end{figure}
@@ -2317,7 +2400,7 @@ FS & 23 & & & 1 & 1 & 2 & \textbf{19} & 0 & \textbf{19} & 0 & 0 & 1 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_sem_categoricas_P6.png}
+\includegraphics[width=\textwidth]{figuras/cd_sem_categoricas_P6.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P6 (\texttt{yeojohnson|pca=2|whiten=True}), 23 bases sem variáveis categóricas, um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-cont-P6}
 \end{figure}
@@ -2382,7 +2465,7 @@ FS & 22 & & & 6 & 7 & 1 & \textbf{8} & 0 & 4 & 0 & 0 & 0 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_sem_categoricas_P7.png}
+\includegraphics[width=\textwidth]{figuras/cd_sem_categoricas_P7.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P7 (\texttt{yeojohnson|pca=5|whiten=False}), 23 bases sem variáveis categóricas, um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-cont-P7}
 \end{figure}
@@ -2447,7 +2530,7 @@ FS & 23 & & & 3 & 3 & 3 & \textbf{10} & 0 & 8 & 1 & 0 & 2 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_sem_categoricas_P8.png}
+\includegraphics[width=\textwidth]{figuras/cd_sem_categoricas_P8.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P8 (\texttt{yeojohnson|pca=5|whiten=True}), 23 bases sem variáveis categóricas, um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-cont-P8}
 \end{figure}
@@ -2512,7 +2595,7 @@ FS & 21 & & & \textbf{5} & 4 & 3 & \textbf{5} & 0 & \textbf{5} & 1 & 1 & 4 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_sem_categoricas_P9.png}
+\includegraphics[width=\textwidth]{figuras/cd_sem_categoricas_P9.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P9 (\texttt{standard|pca=None|whiten=False}), 23 bases sem variáveis categóricas, um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-cont-P9}
 \end{figure}
@@ -2815,6 +2898,232 @@ Nos sintéticos, $\Delta$ por métrica (Tabela~\ref{tab:case-perf}) é S1: posit
 
 \paragraph{Síntese.} Parkinsons (ganha em ARI, $\Delta=+0.091$) fica dentro da faixa dos sintéticos em $\rho$, $H_w$, $I$, fração MAD $=0$, $H_{MAD}$ e fora dela em $D$, $F_{\max}$, $p_{ef}$, $\bar r_w$, curtose, $|$assimetria$|$, MAD$/\sigma$, proporção modal, $p$, $H_{var}$, $\lambda_A$, $\kappa_{RM}$, $\kappa_A$. Sonar (ganha em ARI, $\Delta=+0.047$) fica dentro da faixa dos sintéticos em $\rho$, $H_w$, $D$, $I$, curtose, $|$assimetria$|$, MAD$/\sigma$, fração MAD $=0$, $H_{MAD}$ e fora dela em $F_{\max}$, $p_{ef}$, $\bar r_w$, proporção modal, $p$, $H_{var}$, $\lambda_A$, $\kappa_{RM}$, $\kappa_A$. Ionosphere (perde em ARI, $\Delta=-0.326$) fica dentro da faixa dos sintéticos em $\rho$, $I$, curtose, $|$assimetria$|$, $H_{var}$, $H_{MAD}$ e fora dela em $H_w$, $D$, $F_{\max}$, $p_{ef}$, $\bar r_w$, MAD$/\sigma$, fração MAD $=0$, proporção modal, $p$, $\lambda_A$, $\kappa_{RM}$, $\kappa_A$. Page Blocks (perde em ARI, $\Delta=-0.289$) fica dentro da faixa dos sintéticos em $I$, fração MAD $=0$, $\kappa_A$ e fora dela em $\rho$, $H_w$, $D$, $F_{\max}$, $p_{ef}$, $\bar r_w$, curtose, $|$assimetria$|$, MAD$/\sigma$, proporção modal, $p$, $H_{var}$, $H_{MAD}$, $\lambda_A$, $\kappa_{RM}$. As quatro bases ficam fora da faixa dos sintéticos em $F_{\max}$, $p_{ef}$, $\bar r_w$, proporção modal, $p$, $\lambda_A$, $\kappa_{RM}$: essas características delimitam o alcance das conclusões sintéticas, que se referem a $p=2$, uma variável separadora, covariâncias diagonais e $\kappa_{RM}\ll1$. A ponte se sustenta em C1 e C6: o ganho aparece com perfis de dispersão próprios por grupo, como em S1 e S2; as perdas concentram-se onde caudas pesadas e empates degeneram o termo multivariado. C3 a C5 mostram por que o ganho real é menor do que nos sintéticos: com muitas variáveis que separam pouco cada uma e correlação intraclasse, a decisão do RMFCM passa a depender da componente euclidiana. Por usarem os rótulos, essas estatísticas descrevem os dados e não orientam a escolha do método em um problema novo; quatro bases não permitem generalização.
 
+\clearpage
+\subsection{Interpretação da partição e dos grupos na condição P9}
+\label{sec:interp-real}
+Os índices da Seção~\ref{sec:interpretacao} foram calculados, na condição P9, para a partição selecionada de cada proposto em cada uma das 23 bases sem variáveis categóricas (\texttt{interpretation\_real.py}, com as mesmas inicializações do experimento; o ARI reproduz o valor registrado em todas as bases). A Tabela~\ref{tab:interp-R} mostra que $R\geq0.9$ em 10 bases para o RMFCM e em 6 para o Auto-RMFCM, com medianas 0.883 e 0.776. Um valor alto de $R$ não implica concordância com as classes: Monk's Problem (RMFCM, $R=0.926$, ARI $=0.086$); Vehicle Silhouettes (RMFCM, $R=0.980$, ARI $=0.087$); MAGIC Gamma (RMFCM, $R=0.921$, ARI $=0.001$); Blood Transfusion (RMFCM, $R=0.953$, ARI $=0.066$). Em sentido oposto, $R<0.05$ em Sonar (no RMFCM, ARI de 0.053), Spambase (nos dois propostos, ARI de 0.251 e 0.260) e Phishing Websites (nos dois propostos, ARI de 0.420 e 0.335): os protótipos quase coincidem com o centro global, e quase toda a soma de quadrados é intragrupo, embora o ARI não seja nulo em todas; $R$ e o ARI medem aspectos diferentes da partição. Em SPECT Heart, o Auto-RMFCM tem $\lambda=0$ (todas as variáveis têm MAD nulo) e equivale ao MFCM: $J=0$ e $R=1$ com ARI $=0.000$, exatamente o caso degenerado da Proposição 13; o RMFCM, com $\lambda=0.001$, tem $R=0.094$ na mesma base.
+
+Para a interpretação, escolheu-se a base Wine: os dois propostos têm $R$ alto (0.9705 e 0.8905, nas posições 4 e 7 da ordem decrescente entre as 23 bases), a partição concorda com as classes (ARI de 0.770 e 0.847), o que permite conferir os perfis dos grupos com elas, e $p=13$ e $c=3$ são próximos do exemplo de~\cite{pimentel2016} (Abalone, $p=8$, $c=3$). O menor dos dois $R$ é maior que o de Wine em Vehicle Silhouettes ($\min R=0.966$), cuja partição não corresponde às classes (ARI de no máximo 0.087) e Iris ($\min R=0.940$), com apenas 4 variáveis. A escolha foi feita depois de calculados os índices e tem caráter ilustrativo, como o exemplo do artigo original; não é uma avaliação dos métodos.
+
+\paragraph{Base e partição.} A base Wine reúne 178 vinhos do Piemonte (Itália), das safras de 1970 a 1979, analisados por Forina et al.~\cite{forina1986}: Barolo (59 vinhos), Grignolino (71 vinhos) e Barbera (48 vinhos), as classes 1, 2 e 3 da base (Tabela 1 daquele artigo). Cada vinho provém de uma única cultivar, e o Barolo é elaborado com a Nebbiolo~\cite{cravero2023}; as áreas de produção das três classes se sobrepõem em parte. As 13 variáveis são um subconjunto das 28 variáveis químicas e físico-químicas do estudo original. Em P9, as variáveis são padronizadas; os protótipos estão em desvios-padrão (Tabela~\ref{tab:interp-proto}). Cada grupo dos dois propostos corresponde a uma classe (Tabela~\ref{tab:interp-cont}): G1, \ldots, G3 contêm, respectivamente, 58/59, 58/71, 48/48 objetos de suas classes no RMFCM e 59/59, 62/71, 48/48 no Auto-RMFCM.
+
+\paragraph{Partição.} $R=0.9705$ no RMFCM e $0.8905$ no Auto-RMFCM (Tabela~\ref{tab:interp-global}): nos dois casos, os objetos são bem representados pelos protótipos de seus grupos. Os dois valores não ordenam os métodos: $T$ é calculado com os pesos de cada partição (31.37 e 23.86), e o $\lambda$ maior do Auto-RMFCM aumenta o peso da componente euclidiana, que não concentra a massa nas coordenadas próximas dos protótipos. No RMFCM, $COR(j)$ vai de 0.865 (Proantocianidinas) a 0.991 (Flavonoides): todas as variáveis contribuem para a qualidade da partição, e as de menor $COR(j)$ são Proantocianidinas (0.865) e Intensidade de cor (0.909), e as mais úteis, Flavonoides (0.991), Fenóis totais (0.988) e OD280/OD315 (0.980). As maiores contribuições à separação dos protótipos, $CTR(j)$, são de Flavonoides (0.172), Fenóis totais (0.154) e Magnésio (0.115), que somam 0.441 de $B$. No Auto-RMFCM, $COR(j)$ vai de 0.508 (Magnésio) a 0.956 (Flavonoides); as variáveis menos úteis para a qualidade da partição são Magnésio (0.508) e Cinzas (0.621), e as mais úteis, Flavonoides (0.956), OD280/OD315 (0.952) e Fenóis totais (0.951). As maiores contribuições à separação dos protótipos, $CTR(j)$, são de Fenóis totais (0.149), OD280/OD315 (0.138) e Flavonoides (0.136), que somam 0.422 de $B$. Entre as cinco maiores $CTR(j)$ de cada método, Flavonoides, Fenóis totais e OD280/OD315 são comuns aos dois.
+
+\paragraph{Grupos.} Na Tabela~\ref{tab:interp-grupo}, no RMFCM, o grupo mais afastado do centro global é G1 (Barolo), com $B(i)=0.411$, e o mais próximo, G2 (Grignolino), com $0.211$; o mais heterogêneo é G2 (Grignolino), com $J(i)=0.340$, e o mais homogêneo, G3 (Barbera), com $0.322$; no Auto-RMFCM, o grupo mais afastado do centro global é G1 (Barolo), com $B(i)=0.416$, e o mais próximo, G2 (Grignolino), com $0.172$; o mais heterogêneo é G1 (Barolo), com $J(i)=0.352$, e o mais homogêneo, G3 (Barbera), com $0.315$. A ordenação dos grupos por $B(i)$ é a mesma nos dois métodos, e $T(i)$ segue a mesma ordem, porque $B$ é 97\% de $T$ no RMFCM e 89\% no Auto-RMFCM. Os valores de $J(i)$ ficam entre 0.315 e 0.352, próximos de $1/3$: a heterogeneidade interna está distribuída de forma equilibrada entre os grupos.
+
+\paragraph{Grupos e variáveis, RMFCM.} Na Tabela~\ref{tab:interp-ij-RMFCM}, o maior $COR(i,j)$ de cada grupo é o de Alcalinidade das cinzas em G1 ($0.698$), Intensidade de cor em G2 ($0.574$) e Ácido málico em G3 ($0.850$): é nessas variáveis que o afastamento do protótipo do grupo em relação ao centro global explica a maior parcela da dispersão total da variável, isto é, que o grupo mais se distingue. A variável que mais contribui para separar cada grupo, pelo $CTR(i,j)$, é Flavonoides em G1 ($0.181$), Magnésio em G2 ($0.184$) e Flavonoides em G3 ($0.210$). O par de maior contribuição a toda a separação é Flavonoides em G3 ($CE=0.079$).
+
+\paragraph{Grupos e variáveis, Auto-RMFCM.} Na Tabela~\ref{tab:interp-ij-Auto_RMFCM}, o maior $COR(i,j)$ de cada grupo é o de Prolina em G1 ($0.611$), Intensidade de cor em G2 ($0.478$) e Ácido málico em G3 ($0.757$): é nessas variáveis que o afastamento do protótipo do grupo em relação ao centro global explica a maior parcela da dispersão total da variável, isto é, que o grupo mais se distingue. A variável que mais contribui para separar cada grupo, pelo $CTR(i,j)$, é Prolina em G1 ($0.198$), Intensidade de cor em G2 ($0.259$) e Flavonoides em G3 ($0.201$). O par de maior contribuição a toda a separação é Flavonoides em G3 ($CE=0.083$).
+
+\paragraph{Perfis dos grupos.} Os protótipos da Tabela~\ref{tab:interp-proto} descrevem cada grupo pelas variáveis em que se afastam da média da base em pelo menos 0.5 desvio-padrão. No RMFCM: G1 (Barolo), acima em Fenóis totais ($+1.05$), Prolina ($+0.99$), Álcool ($+0.78$), Magnésio ($+0.72$), Flavonoides ($+0.63$) e Cinzas ($+0.53$); abaixo em Alcalinidade das cinzas ($-0.81$) e Ácido málico ($-0.56$); G2 (Grignolino), acima em OD280/OD315 ($+0.63$); abaixo em Magnésio ($-0.96$), Álcool ($-0.86$), Prolina ($-0.81$), Cinzas ($-0.71$), Ácido málico ($-0.60$) e Intensidade de cor ($-0.55$); G3 (Barbera), acima em Ácido málico ($+0.75$), Intensidade de cor ($+0.67$) e Fenóis não flavonoides ($+0.55$); abaixo em Flavonoides ($-1.39$), Matiz ($-1.27$), OD280/OD315 ($-1.14$), Fenóis totais ($-1.03$) e Proantocianidinas ($-0.59$). Nas variáveis em que a média da classe correspondente se afasta da média da base em pelo menos 0.5 desvio-padrão, o sinal do protótipo coincide com o da média da classe em 20 de 20 casos no RMFCM e em 20 de 20 no Auto-RMFCM: os grupos reproduzem as diferenças entre as classes. As magnitudes, porém, não são as médias das classes: a maior diferença entre protótipo e média da classe é 0.60 desvio-padrão no RMFCM (Magnésio, G2) e 0.42 desvio-padrão no Auto-RMFCM (Alcalinidade das cinzas, G3), porque o protótipo é a média ponderada pelos pesos $w_{ijk}$, e não a média dos objetos do grupo.
+
+\paragraph{Massas por variável.} A particularidade (i) da Seção~\ref{sec:interpretacao} aparece nesta base. No RMFCM, a maior parcela da massa de um grupo em uma única variável é a de Magnésio em G2 (Grignolino): $0.199$ de $\sum_j\omega_{ij}$, contra $1/13=0.077$ se a massa fosse uniforme. O protótipo nessa variável é $-0.96$, contra $-0.36$ na média da classe Grignolino; Magnésio é a variável de maior $CTR(i,j)$ do grupo ($0.184$) e tem $CTR(j)=0.115$. No Auto-RMFCM, a parcela de Magnésio em G2 (Grignolino) é $0.045$, o protótipo é $-0.40$ e $CTR(j)=0.012$. A contribuição de uma variável à separação reflete, portanto, também a concentração das pertinências do grupo nessa variável, e não apenas a distância entre médias. Com o $\lambda$ maior do Auto-RMFCM, a parcela $\lambda\sum_k(\sum_\ell u_{i\ell k})^m$ de $\omega_{ij}$, comum a todas as variáveis do grupo, pesa mais, e a concentração em Magnésio é menor.
+
+\paragraph{Comparação com o estudo original.} Forina et al.~\cite{forina1986} ordenaram as 28 variáveis do estudo pelo peso de Fisher, razão entre as variâncias entre e dentro das classes (Tabela 2 daquele artigo). Entre as 13 variáveis desta base, os maiores pesos no conjunto das três classes são os de Flavonoides (8.13), OD280/OD315 (5.07), Prolina (3.03), Matiz (2.70), Fenóis totais (2.44), Álcool (2.14) e Intensidade de cor (2.04); elas estão entre as nove variáveis de alto poder discriminante univariado do estudo (as outras duas não estão nesta base), e os autores observam que os compostos fenólicos estão amplamente representados entre as variáveis selecionadas. No mesmo estudo, OD280/OD315 se correlaciona com Flavonoides ($r=0.78$) e com Fenóis totais ($r=0.70$). Nos propostos, das cinco maiores $CTR(j)$ (Tabela~\ref{tab:interp-var}), 4 no RMFCM e 5 no Auto-RMFCM estão entre essas sete; a exceção é Magnésio no RMFCM. Das três maiores $CTR(i,j)$ de cada grupo, nos dois métodos, 16 de 18 estão entre elas; as exceções são Magnésio em G1 e G2 do RMFCM. Magnésio não está entre as variáveis de alto poder discriminante, e os autores lembram que os constituintes inorgânicos se relacionam, em parte, com a composição do solo; seu destaque no RMFCM não tem apoio no estudo original e é compatível com a concentração de massa descrita em \emph{Massas por variável}.
+
+\paragraph{Pares de cultivares.} Pelos pesos de Fisher de cada par de classes no estudo original, entre as variáveis desta base, Barolo e Grignolino se separam sobretudo por Prolina (4.9), Álcool (4.3) e Intensidade de cor (2.5); Barolo e Barbera, por Flavonoides (20.2), OD280/OD315 (11.0), Fenóis totais (5.7) e Matiz (5.5); Grignolino e Barbera, por OD280/OD315 (3.8), Intensidade de cor (3.1), Flavonoides (2.9) e Matiz (2.6). Na análise de componentes principais, os autores associam a separação entre Grignolino e Barbera a um fator cromático, e a separação entre Barolo e Grignolino a um fator químico. Nos índices por grupo e variável, as três maiores $CTR(i,j)$ de G3 (Barbera) são Flavonoides, Fenóis totais e Matiz no RMFCM e Flavonoides, OD280/OD315 e Fenóis totais no Auto-RMFCM, todas entre as que separam a Barbera das outras duas cultivares. Em G2 (Grignolino), o maior $COR(i,j)$ é o de Intensidade de cor nos dois métodos, variável do fator cromático que separa o Grignolino da Barbera, e Álcool e Prolina, que o separam do Barolo, estão entre as três maiores $CTR(i,j)$ (Magnésio, Álcool e Prolina no RMFCM; Intensidade de cor, Prolina e Álcool no Auto-RMFCM). Em G1 (Barolo), as três maiores $CTR(i,j)$ são Flavonoides, Magnésio e Fenóis totais no RMFCM e Prolina, Fenóis totais e Flavonoides no Auto-RMFCM: Flavonoides e Fenóis totais, que separam o Barolo da Barbera, estão nas duas listas, e Prolina, que mais o separa do Grignolino, ocupa a posição 4 no RMFCM e 1 no Auto-RMFCM.
+
+\paragraph{O que cada grupo representa.} \emph{G1 (Barolo).} O Barolo é um vinho de longo envelhecimento, elaborado com a Nebbiolo~\cite{cravero2023}. Em uvas do Piemonte, Guaita e Bosso~\cite{guaita2019} descrevem a Nebbiolo como pobre em antocianinas e rica em taninos, e a Barbera, ao contrário, como rica em antocianinas e pobre em taninos: nas cascas, 43.2 mg/g de proantocianidinas (massa seca) na Nebbiolo, contra 16.6 na Barbera, e 9.4 mg/g de antocianinas, contra 17.1; nas sementes, 125.4 contra 85.2 mg/g de proantocianidinas. Os grupos seguem o mesmo sentido: as médias das classes Barolo e Barbera estão, respectivamente, acima e abaixo da média da base em Fenóis totais ($+0.87$ e $-0.99$), Flavonoides ($+0.96$ e $-1.25$) e Proantocianidinas ($+0.54$ e $-0.77$), e os protótipos de G1 (Barolo) e G3 (Barbera) têm os mesmos sinais nos dois métodos. A Prolina é mais alta no Barolo (média da classe $+1.17$) e mais baixa no Grignolino ($-0.72$); Ough~\cite{ough1968} mostra, com cultivares da Califórnia, que o teor de prolina do mosto varia de forma marcada entre cultivares e aumenta com a maturação, o que é compatível com a Prolina como variável ligada à cultivar. \emph{G3 (Barbera).} Na casca da Barbera, predomina a malvidina-3-glicosídeo (42.5\% das antocianinas monoméricas, contra 23.7\% na Nebbiolo), e na da Nebbiolo, a peonidina-3-glicosídeo (48.7\%, contra 6.9\% na Barbera)~\cite{guaita2019}; segundo Rolle e Guidoni~\cite{rolle2007}, as antocianinas di-substituídas, como a peonidina, situam-se na região dos tons alaranjados do espaço CIELAB, e as tri-substituídas, como a malvidina, na região vermelho-violácea. O grupo é o de maior Intensidade de cor nos dois métodos (protótipos $+0.67$ e $+0.67$; média da classe $+1.01$) e o único cujo protótipo se afasta da média em Matiz em pelo menos 0.5 desvio-padrão ($-1.27$ e $-0.91$); no estudo original, o Matiz separa a Barbera do Barolo e do Grignolino (pesos 5.5 e 2.6), mas não Barolo e Grignolino (0.0). \emph{G2 (Grignolino).} Entre 18 cultivares tintas do Piemonte, a Grignolino teve o menor valor do índice de cor CIRWG (0.9, contra até 10.6), índice ligado linearmente ao teor de antocianinas da casca ($R^2=0.87$), e foi agrupada com a Nebbiolo pela cor da uva~\cite{rolle2007}, o que é compatível com o peso nulo do Matiz entre Barolo e Grignolino; seus vinhos costumam ser consumidos jovens, no ano seguinte à produção~\cite{cravero2023}. O grupo é o de menor Intensidade de cor nos dois métodos (protótipos $-0.55$ e $-0.91$; média da classe $-0.85$) e está abaixo da média em Álcool ($-0.86$ e $-0.78$) e Prolina ($-0.81$ e $-0.79$), as variáveis que, no estudo original, mais o separam do Barolo.
+
+\paragraph{Leituras sem apoio na literatura citada.} O maior $COR(i,j)$ de um grupo cai fora das variáveis de alto poder discriminante em Alcalinidade das cinzas em G1 (Barolo), no RMFCM ($0.698$) e Ácido málico em G3 (Barbera), nos dois métodos ($0.850$ e $0.757$). No estudo original, seus pesos de Fisher são modestos (Alcalinidade das cinzas: 0.79 no conjunto e 1.7 entre Barolo e Barbera; Ácido málico: 0.66 no conjunto e 1.1 entre Barolo e Barbera), e nenhum dos trabalhos enológicos citados as relaciona com as três cultivares; para elas, a interpretação fica restrita aos dados.
+
+\paragraph{Alcance.} Os índices descrevem a partição de cada método no espaço em que ela foi obtida; o exemplo é de uma única base, escolhida depois do cálculo de $R$, e não sustenta conclusões gerais sobre os métodos. A leitura por variável depende da padronização de P9, que dá a todas as variáveis a mesma dispersão marginal. Os trabalhos enológicos citados analisam uvas~\cite{guaita2019,rolle2007} e vinhos de outro estilo~\cite{cravero2023} décadas depois dos vinhos da base (safras de 1970 a 1979), ou cultivares da Califórnia~\cite{ough1968}: a concordância com eles é de sentido, não de magnitude, e não valida os métodos.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Índice de heterogeneidade global $R=B/T$~\eqref{eq:interp-R} da partição selecionada (menor $J$ em 200 inicializações, a mesma das demais tabelas) do RMFCM ($\lambda=0.001$) e do Auto-RMFCM ($\lambda_A$) em cada base sem variáveis categóricas, condição P9 (\texttt{standard|pca=None|whiten=False}), com o ARI da mesma partição. $R$ descreve a partição de cada método e não se compara entre métodos ou valores de $\lambda$ (Seção~\ref{sec:interpretacao}). Em negrito, a base usada na interpretação.}
+\label{tab:interp-R}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Base & $n$ & $p$ & $c$ & $\lambda_A$ & $R$ RMFCM & $R$ Auto & ARI RMFCM & ARI Auto \\
+\midrule
+Ionosphere & 351 & 33 & 2 & 2.9e-04 & 0.1887 & 0.1750 & 0.164 & 0.154 \\
+Monk's Problem & 432 & 6 & 2 & 5.7e-03 & 0.9256 & 0.6697 & 0.086 & 0.086 \\
+Sonar & 208 & 60 & 2 & 1.3e-04 & 0.0048 & 0.7711 & 0.053 & 0.022 \\
+WDBC & 569 & 30 & 2 & 3.2e-04 & 0.8647 & 0.9446 & 0.683 & 0.670 \\
+\textbf{Wine} & 178 & 13 & 3 & 3.3e-03 & 0.9705 & 0.8905 & 0.770 & 0.847 \\
+Iris & 150 & 4 & 3 & 3.9e-02 & 0.9905 & 0.9396 & 0.633 & 0.701 \\
+Glass & 214 & 9 & 6 & 3.3e-03 & 0.7990 & 0.7979 & 0.139 & 0.149 \\
+Maternal Health Risk & 1014 & 6 & 3 & 6.8e-03 & 0.9620 & 0.8255 & 0.138 & 0.133 \\
+SPECT Heart & 267 & 22 & 2 & 0.0e+00 & 0.0936 & 1.0000 & 0.054 & 0.000 \\
+Breast Cancer Wisconsin Original & 683 & 9 & 2 & 7.1e-03 & 0.9554 & 0.8314 & 0.698 & 0.787 \\
+Dermatology & 358 & 34 & 6 & 6.1e-04 & 0.2706 & 0.2668 & 0.607 & 0.603 \\
+Ecoli & 336 & 7 & 8 & 1.3e-02 & 0.6558 & 0.6546 & 0.364 & 0.362 \\
+Haberman Survival & 306 & 3 & 2 & 1.7e-02 & 0.8699 & 0.7317 & 0.025 & -0.001 \\
+Page Blocks & 5473 & 10 & 5 & 1.2e-04 & 0.8829 & 0.9820 & 0.044 & 0.056 \\
+Spambase & 4601 & 57 & 2 & 1.2e-05 & 0.0000 & 0.0001 & 0.251 & 0.260 \\
+Vehicle Silhouettes & 845 & 18 & 4 & 1.6e-03 & 0.9800 & 0.9657 & 0.087 & 0.075 \\
+MAGIC Gamma & 19020 & 10 & 2 & 4.5e-03 & 0.9212 & 0.7758 & 0.001 & 0.002 \\
+Mammographic Mass & 830 & 5 & 2 & 2.1e-02 & 0.9239 & 0.4928 & 0.348 & 0.356 \\
+Parkinsons & 195 & 22 & 2 & 4.4e-04 & 0.8375 & 0.9241 & 0.118 & 0.118 \\
+Blood Transfusion & 748 & 4 & 2 & 3.5e-02 & 0.9532 & 0.6936 & 0.066 & 0.065 \\
+Vertebral Column & 310 & 6 & 3 & 1.4e-02 & 0.9778 & 0.8565 & 0.164 & 0.275 \\
+Banknote Authentication & 1372 & 4 & 2 & 4.2e-02 & 0.8991 & 0.6062 & 0.064 & 0.042 \\
+Phishing Websites & 11055 & 30 & 2 & 9.7e-04 & 0.0000 & 0.0000 & 0.420 & 0.335 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\small
+\caption{Wine, condição P9: somas de quadrados~\eqref{eq:interp-T}--\eqref{eq:interp-JB} e índice de heterogeneidade global $R$ de cada proposto, com $T=J+B$ (Proposição 12) e $J$ igual ao critério minimizado.}
+\label{tab:interp-global}
+\begin{tabular}{lrrrrrr}
+\toprule
+Método & $\lambda$ & $T$ & $J$ & $B$ & $R$ & ARI \\
+\midrule
+RMFCM & 1.00e-03 & 31.372 & 0.9239 & 30.448 & 0.9705 & 0.770 \\
+Auto-RMFCM & 3.29e-03 & 23.860 & 2.6132 & 21.246 & 0.8905 & 0.847 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\small
+\caption{Wine, condição P9: grupos da partição rígida de cada proposto contra as classes. Os grupos foram numerados pela classe que lhes corresponde (atribuição de máxima concordância), para que G$q$ designe a mesma classe nos dois métodos e nas tabelas seguintes.}
+\label{tab:interp-cont}
+\begin{tabular}{llrrrr}
+\toprule
+Método & Grupo & Barolo (59) & Grignolino (71) & Barbera (48) & Total \\
+\midrule
+RMFCM & G1 & 58 & 8 & 0 & 66 \\
+ & G2 & 1 & 58 & 0 & 59 \\
+ & G3 & 0 & 5 & 48 & 53 \\
+\midrule
+Auto-RMFCM & G1 & 59 & 6 & 0 & 65 \\
+ & G2 & 0 & 62 & 0 & 62 \\
+ & G3 & 0 & 3 & 48 & 51 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\small
+\caption{Wine, condição P9: qualidade da partição segundo cada variável, $COR(j)=B_j/T_j$, e contribuição relativa da variável à separação dos protótipos, $CTR(j)=B_j/B$~\eqref{eq:interp-R}. Em negrito, o maior valor de cada coluna.}
+\label{tab:interp-var}
+\begin{tabular}{rlrrrr}
+\toprule
+ & & \multicolumn{2}{c}{RMFCM} & \multicolumn{2}{c}{Auto-RMFCM} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+$j$ & Variável & $COR(j)$ & $CTR(j)$ & $COR(j)$ & $CTR(j)$ \\
+\midrule
+1 & Álcool & 0.9717 & 0.0746 & 0.8686 & 0.0614 \\
+2 & Ácido málico & 0.9254 & 0.0310 & 0.8492 & 0.0586 \\
+3 & Cinzas & 0.9239 & 0.0351 & 0.6214 & 0.0197 \\
+4 & Alcalinidade das cinzas & 0.9506 & 0.0517 & 0.7511 & 0.0339 \\
+5 & Magnésio & 0.9763 & 0.1153 & 0.5085 & 0.0120 \\
+6 & Fenóis totais & 0.9876 & 0.1541 & 0.9507 & \textbf{0.1487} \\
+7 & Flavonoides & \textbf{0.9905} & \textbf{0.1717} & \textbf{0.9558} & 0.1359 \\
+8 & Fenóis não flavonoides & 0.9479 & 0.0486 & 0.8847 & 0.0776 \\
+9 & Proantocianidinas & 0.8651 & 0.0166 & 0.8149 & 0.0434 \\
+10 & Intensidade de cor & 0.9094 & 0.0241 & 0.8904 & 0.0828 \\
+11 & Matiz & 0.9787 & 0.0978 & 0.8771 & 0.0617 \\
+12 & OD280/OD315 & 0.9799 & 0.0899 & 0.9516 & 0.1377 \\
+13 & Prolina & 0.9772 & 0.0897 & 0.9362 & 0.1266 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Wine, condição P9: protótipos $v_{ij}$ de cada proposto e médias das classes, no espaço de agrupamento (z-escore: desvios-padrão em relação à média da base; o valor original é média $+$ $v_{ij}\times$ d.p.). Média e d.p. na unidade original. Os rótulos só entram nas médias das classes.}
+\label{tab:interp-proto}
+\begin{tabular}{rlrrrrrrrrrrr}
+\toprule
+ & & & & \multicolumn{3}{c}{RMFCM} & \multicolumn{3}{c}{Auto-RMFCM} & \multicolumn{3}{c}{Médias das classes} \\
+\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+$j$ & Variável & Média & D.p. & G1 & G2 & G3 & G1 & G2 & G3 & Barolo & Grignolino & Barbera \\
+\midrule
+1 & Álcool & 13.00 & 0.81 & +0.78 & -0.86 & +0.09 & +0.63 & -0.78 & +0.08 & +0.92 & -0.89 & +0.19 \\
+2 & Ácido málico & 2.34 & 1.11 & -0.56 & -0.60 & +0.75 & -0.59 & -0.45 & +0.83 & -0.29 & -0.36 & +0.90 \\
+3 & Cinzas & 2.37 & 0.27 & +0.53 & -0.71 & +0.05 & +0.46 & -0.32 & +0.05 & +0.33 & -0.44 & +0.26 \\
+4 & Alcalinidade das cinzas & 19.49 & 3.33 & -0.81 & +0.15 & +0.15 & -0.46 & +0.45 & +0.15 & -0.74 & +0.22 & +0.58 \\
+5 & Magnésio & 99.74 & 14.24 & +0.72 & -0.96 & -0.26 & +0.23 & -0.40 & -0.18 & +0.46 & -0.36 & -0.03 \\
+6 & Fenóis totais & 2.30 & 0.62 & +1.05 & -0.29 & -1.03 & +0.82 & -0.15 & -0.95 & +0.87 & -0.06 & -0.99 \\
+7 & Flavonoides & 2.03 & 1.00 & +0.63 & +0.01 & -1.39 & +0.76 & +0.01 & -1.26 & +0.96 & +0.05 & -1.25 \\
+8 & Fenóis não flavonoides & 0.36 & 0.12 & -0.34 & -0.49 & +0.55 & -0.58 & +0.07 & +0.55 & -0.58 & +0.01 & +0.69 \\
+9 & Proantocianidinas & 1.59 & 0.57 & +0.18 & -0.34 & -0.59 & +0.48 & -0.28 & -0.59 & +0.54 & +0.07 & -0.77 \\
+10 & Intensidade de cor & 5.06 & 2.31 & +0.26 & -0.55 & +0.67 & +0.01 & -0.91 & +0.67 & +0.20 & -0.85 & +1.01 \\
+11 & Matiz & 0.96 & 0.23 & +0.40 & +0.36 & -1.27 & +0.40 & +0.36 & -0.91 & +0.46 & +0.43 & -1.21 \\
+12 & OD280/OD315 & 2.61 & 0.71 & +0.37 & +0.63 & -1.14 & +0.70 & +0.31 & -1.12 & +0.77 & +0.25 & -1.31 \\
+13 & Prolina & 746.89 & 314.02 & +0.99 & -0.81 & -0.23 & +0.92 & -0.79 & -0.23 & +1.17 & -0.72 & -0.37 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\small
+\caption{Wine, condição P9: contribuições relativas de cada grupo à soma de quadrados total, intergrupos e intragrupos, $T(i)$, $B(i)$ e $J(i)$~\eqref{eq:interp-grupo}. Em negrito, o maior valor de cada coluna.}
+\label{tab:interp-grupo}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{RMFCM} & \multicolumn{3}{c}{Auto-RMFCM} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Grupo & $T(i)$ & $B(i)$ & $J(i)$ & $T(i)$ & $B(i)$ & $J(i)$ \\
+\midrule
+G1 (Barolo) & \textbf{0.4086} & \textbf{0.4108} & 0.3387 & \textbf{0.4095} & \textbf{0.4165} & \textbf{0.3524} \\
+G2 (Grignolino) & 0.2148 & 0.2110 & \textbf{0.3396} & 0.1895 & 0.1719 & 0.3327 \\
+G3 (Barbera) & 0.3766 & 0.3783 & 0.3217 & 0.4010 & 0.4116 & 0.3149 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Wine, condição P9, RMFCM: índices por grupo e variável~\eqref{eq:interp-ij}, $COR(i,j)=B_{ij}/T_j$, $CTR(i,j)=B_{ij}/B_i$ e $CE(i,j)=B_{ij}/B$. Em negrito, o maior valor de cada coluna.}
+\label{tab:interp-ij-RMFCM}
+\begin{tabular}{rlrrrrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{G1 (Barolo)} & \multicolumn{3}{c}{G2 (Grignolino)} & \multicolumn{3}{c}{G3 (Barbera)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+$j$ & Variável & $COR$ & $CTR$ & $CE$ & $COR$ & $CTR$ & $CE$ & $COR$ & $CTR$ & $CE$ \\
+\midrule
+1 & Álcool & 0.4785 & 0.0894 & 0.0367 & 0.4580 & 0.1667 & 0.0352 & 0.0352 & 0.0071 & 0.0027 \\
+2 & Ácido málico & 0.0358 & 0.0029 & 0.0012 & 0.0398 & 0.0063 & 0.0013 & \textbf{0.8498} & 0.0753 & 0.0285 \\
+3 & Cinzas & 0.3396 & 0.0314 & 0.0129 & 0.5502 & 0.0990 & 0.0209 & 0.0341 & 0.0034 & 0.0013 \\
+4 & Alcalinidade das cinzas & \textbf{0.6976} & 0.0923 & 0.0379 & 0.0514 & 0.0133 & 0.0028 & 0.2015 & 0.0290 & 0.0110 \\
+5 & Magnésio & 0.6142 & 0.1766 & 0.0726 & 0.3291 & \textbf{0.1843} & \textbf{0.0389} & 0.0329 & 0.0103 & 0.0039 \\
+6 & Fenóis totais & 0.4222 & 0.1604 & 0.0659 & 0.0686 & 0.0507 & 0.0107 & 0.4967 & 0.2049 & 0.0775 \\
+7 & Flavonoides & 0.4278 & \textbf{0.1805} & \textbf{0.0741} & 0.1046 & 0.0859 & 0.0181 & 0.4581 & \textbf{0.2099} & \textbf{0.0794} \\
+8 & Fenóis não flavonoides & 0.2675 & 0.0334 & 0.0137 & 0.1586 & 0.0385 & 0.0081 & 0.5217 & 0.0706 & 0.0267 \\
+9 & Proantocianidinas & 0.4816 & 0.0225 & 0.0092 & 0.0546 & 0.0050 & 0.0010 & 0.3290 & 0.0167 & 0.0063 \\
+10 & Intensidade de cor & 0.0561 & 0.0036 & 0.0015 & \textbf{0.5738} & 0.0719 & 0.0152 & 0.2796 & 0.0196 & 0.0074 \\
+11 & Matiz & 0.1360 & 0.0331 & 0.0136 & 0.1127 & 0.0534 & 0.0113 & 0.7300 & 0.1928 & 0.0729 \\
+12 & OD280/OD315 & 0.1246 & 0.0278 & 0.0114 & 0.1952 & 0.0849 & 0.0179 & 0.6602 & 0.1601 & 0.0606 \\
+13 & Prolina & 0.6538 & 0.1460 & 0.0600 & 0.3222 & 0.1401 & 0.0296 & 0.0012 & 0.0003 & 0.0001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Wine, condição P9, Auto-RMFCM: índices por grupo e variável~\eqref{eq:interp-ij}, $COR(i,j)=B_{ij}/T_j$, $CTR(i,j)=B_{ij}/B_i$ e $CE(i,j)=B_{ij}/B$. Em negrito, o maior valor de cada coluna.}
+\label{tab:interp-ij-Auto_RMFCM}
+\begin{tabular}{rlrrrrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{G1 (Barolo)} & \multicolumn{3}{c}{G2 (Grignolino)} & \multicolumn{3}{c}{G3 (Barbera)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+$j$ & Variável & $COR$ & $CTR$ & $CE$ & $COR$ & $CTR$ & $CE$ & $COR$ & $CTR$ & $CE$ \\
+\midrule
+1 & Álcool & 0.3662 & 0.0622 & 0.0259 & 0.4274 & 0.1759 & 0.0302 & 0.0750 & 0.0129 & 0.0053 \\
+2 & Ácido málico & 0.0913 & 0.0151 & 0.0063 & 0.0006 & 0.0002 & 0.0000 & \textbf{0.7573} & 0.1269 & 0.0523 \\
+3 & Cinzas & 0.3290 & 0.0250 & 0.0104 & 0.2922 & 0.0539 & 0.0093 & 0.0003 & 0.0000 & 0.0000 \\
+4 & Alcalinidade das cinzas & 0.5089 & 0.0551 & 0.0230 & 0.2370 & 0.0622 & 0.0107 & 0.0052 & 0.0006 & 0.0002 \\
+5 & Magnésio & 0.2831 & 0.0161 & 0.0067 & 0.1978 & 0.0273 & 0.0047 & 0.0276 & 0.0016 & 0.0007 \\
+6 & Fenóis totais & 0.5104 & 0.1917 & 0.0798 & 0.0005 & 0.0004 & 0.0001 & 0.4399 & 0.1672 & 0.0688 \\
+7 & Flavonoides & 0.3718 & 0.1269 & 0.0529 & 0.0023 & 0.0019 & 0.0003 & 0.5817 & \textbf{0.2009} & \textbf{0.0827} \\
+8 & Fenóis não flavonoides & 0.4453 & 0.0937 & 0.0390 & 0.0216 & 0.0110 & 0.0019 & 0.4178 & 0.0890 & 0.0366 \\
+9 & Proantocianidinas & 0.4116 & 0.0526 & 0.0219 & 0.0956 & 0.0296 & 0.0051 & 0.3077 & 0.0398 & 0.0164 \\
+10 & Intensidade de cor & 0.0891 & 0.0199 & 0.0083 & \textbf{0.4782} & \textbf{0.2586} & \textbf{0.0444} & 0.3231 & 0.0730 & 0.0300 \\
+11 & Matiz & 0.1373 & 0.0232 & 0.0097 & 0.0909 & 0.0372 & 0.0064 & 0.6489 & 0.1108 & 0.0456 \\
+12 & OD280/OD315 & 0.3453 & 0.1200 & 0.0500 & 0.1042 & 0.0877 & 0.0151 & 0.5021 & 0.1765 & 0.0726 \\
+13 & Prolina & \textbf{0.6110} & \textbf{0.1984} & \textbf{0.0826} & 0.3227 & 0.2539 & 0.0436 & 0.0025 & 0.0008 & 0.0003 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
 \subsection{Discussão dos resultados reais}
 Os resultados variam com a condição de pré-processamento, e por isso cada condição é analisada separadamente (Tabela~\ref{tab:real-summary}). Posições do Auto-RMFCM e do RMFCM entre os nove métodos no posto médio de ARI, por condição: P1: 7 e 8; P2: 4 e 8; P3: 7 e 8; P4: 4 e 8; P5: 7 e 8; P6: 6 e 9; P7: 7 e 8; P8: 6 e 8; P9: 2 e 1. Na condição sem PCA (P9), os postos médios de ARI do RMFCM e do Auto-RMFCM são 4.20 (1.\textsuperscript{o}) e 4.48 (2.\textsuperscript{o}); o teste de Friedman em ARI nessa condição não é significativo ($p_{Holm}=0.6412$), e as diferenças par a par significativas em ARI após Holm são: RMFCM sobre MFCM (19/0/4). A vantagem sem PCA é, portanto, de posição média, não de superioridade estatisticamente demonstrada. 
 
@@ -7204,7 +7513,7 @@ FS & 37 & & & 4 & 9 & 2 & \textbf{25} & 0 & 24 & 1 & 0 & 1 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_todas_P1.png}
+\includegraphics[width=\textwidth]{figuras/cd_todas_P1.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P1 (\texttt{standard|pca=2|whiten=False}), 37 bases completas (com e sem variáveis categóricas), um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-all-P1}
 \end{figure}
@@ -7269,7 +7578,7 @@ FS & 37 & & & 3 & 6 & 4 & \textbf{21} & 0 & 20 & 1 & 0 & 2 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_todas_P2.png}
+\includegraphics[width=\textwidth]{figuras/cd_todas_P2.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P2 (\texttt{standard|pca=2|whiten=True}), 37 bases completas (com e sem variáveis categóricas), um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-all-P2}
 \end{figure}
@@ -7334,7 +7643,7 @@ FS & 30 & & & 3 & \textbf{11} & 3 & \textbf{11} & 0 & 3 & 1 & 2 & 3 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_todas_P3.png}
+\includegraphics[width=\textwidth]{figuras/cd_todas_P3.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P3 (\texttt{standard|pca=5|whiten=False}), 37 bases completas (com e sem variáveis categóricas), um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-all-P3}
 \end{figure}
@@ -7399,7 +7708,7 @@ FS & 31 & & & 2 & 5 & 2 & \textbf{12} & 0 & 6 & 2 & 3 & 3 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_todas_P4.png}
+\includegraphics[width=\textwidth]{figuras/cd_todas_P4.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P4 (\texttt{standard|pca=5|whiten=True}), 37 bases completas (com e sem variáveis categóricas), um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-all-P4}
 \end{figure}
@@ -7464,7 +7773,7 @@ FS & 37 & & & 3 & 7 & 0 & \textbf{29} & 0 & \textbf{29} & 1 & 0 & 0 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_todas_P5.png}
+\includegraphics[width=\textwidth]{figuras/cd_todas_P5.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P5 (\texttt{yeojohnson|pca=2|whiten=False}), 37 bases completas (com e sem variáveis categóricas), um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-all-P5}
 \end{figure}
@@ -7529,7 +7838,7 @@ FS & 37 & & & 1 & 2 & 2 & \textbf{30} & 0 & \textbf{30} & 1 & 0 & 2 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_todas_P6.png}
+\includegraphics[width=\textwidth]{figuras/cd_todas_P6.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P6 (\texttt{yeojohnson|pca=2|whiten=True}), 37 bases completas (com e sem variáveis categóricas), um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-all-P6}
 \end{figure}
@@ -7594,7 +7903,7 @@ FS & 30 & & & 7 & 8 & 1 & \textbf{12} & 0 & 4 & 0 & 4 & 3 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_todas_P7.png}
+\includegraphics[width=\textwidth]{figuras/cd_todas_P7.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P7 (\texttt{yeojohnson|pca=5|whiten=False}), 37 bases completas (com e sem variáveis categóricas), um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-all-P7}
 \end{figure}
@@ -7659,7 +7968,7 @@ FS & 31 & & & 4 & 4 & 3 & \textbf{13} & 0 & 9 & 1 & 3 & 3 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_todas_P8.png}
+\includegraphics[width=\textwidth]{figuras/cd_todas_P8.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P8 (\texttt{yeojohnson|pca=5|whiten=True}), 37 bases completas (com e sem variáveis categóricas), um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-all-P8}
 \end{figure}
@@ -7724,7 +8033,7 @@ FS & 27 & & & 5 & 5 & 3 & \textbf{6} & 0 & \textbf{6} & 2 & 2 & 5 \\
 \end{table}
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras_rmfcm/cd_todas_P9.png}
+\includegraphics[width=\textwidth]{figuras/cd_todas_P9.png}
 \caption{Diagramas de diferença crítica de Nemenyi na condição P9 (\texttt{standard|pca=None|whiten=False}), 37 bases completas (com e sem variáveis categóricas), um painel por métrica ($\alpha=0.05$, $q_{0.05}=3.102$, $k=9$; 1 = melhor, à esquerda). Métodos ligados por uma barra cinza não diferem pelo teste de Nemenyi. O resultado de um par depende dos demais métodos incluídos~\cite{benavoli2016}; as conclusões par a par usam Wilcoxon, o teste dos sinais e o teste bayesiano.}
 \label{fig:cd-all-P9}
 \end{figure}
@@ -7759,13 +8068,14 @@ Auto & RM & 14/3/20 & 12/5/20 & 11/17/9 & 8/15/14 & 7/18/12 & 18/3/6 \\
 \clearpage
 
 \section{Reprodutibilidade}
-Os sintéticos são executados com \texttt{experiment\_synthetic\_parallel.py} (um processo por método e cenário, \texttt{--dataset 47} a \texttt{50}, \texttt{--mc 100 --nrep 100}) e gravados em \texttt{results/<id>/<método>.txt}; os reais, com \texttt{experiment\_real\_datasets\_parallel.py} (\texttt{--nrep 200}, nove condições) e gravados em \texttt{results\_real/<MÉTODO>/}. Os métodos RMFCM, Auto\_RMFCM e RMFCM\_$\langle\lambda\rangle$ estão registrados em \texttt{methods/registry.py}. Este documento é gerado por \texttt{build\_rmfcm\_tex.py}. A semente é 42 no início de cada execução. Os resultados podem variar em últimos dígitos e nos tempos em outras plataformas.
+Os sintéticos são executados com \texttt{experiment\_synthetic\_parallel.py} (um processo por método e cenário, \texttt{--dataset 47} a \texttt{50}, \texttt{--mc 100 --nrep 100}) e gravados em \texttt{results/<id>/<método>.txt}; os reais, com \texttt{experiment\_real\_datasets\_parallel.py} (\texttt{--nrep 200}, nove condições) e gravados em \texttt{results\_real/<MÉTODO>/}. Os métodos RMFCM, Auto\_RMFCM e RMFCM\_$\langle\lambda\rangle$ estão registrados em \texttt{methods/registry.py}. Os índices de interpretação são calculados por \texttt{interpretation\_indices} (\texttt{methods/RMFCM.py}) ao final de cada execução e, para as partições selecionadas na condição P9, por \texttt{interpretation\_real.py}, que os grava em \texttt{results\_real/interpretation/<MÉTODO>\_P9.json}. Este documento é gerado por \texttt{build\_rmfcm\_tex.py}. A semente é 42 no início de cada execução. Os resultados podem variar em últimos dígitos e nos tempos em outras plataformas.
 
 \begin{thebibliography}{99}
 \bibitem{bezdek1981} J. C. Bezdek. \textit{Pattern Recognition with Fuzzy Objective Function Algorithms}. Plenum Press, 1981.
 \bibitem{gk1978} D. E. Gustafson e W. C. Kessel. Fuzzy clustering with a fuzzy covariance matrix. \textit{17th IEEE Conference on Decision and Control}, 1978. \url{https://doi.org/10.1109/CDC.1978.268028}.
 \bibitem{pimentel2013} B. A. Pimentel e R. M. C. R. de Souza. A multivariate fuzzy c-means method. \textit{Applied Soft Computing}, 13, 1592--1607, 2013. \url{https://doi.org/10.1016/j.asoc.2012.12.024}.
 \bibitem{pimentel2016} B. A. Pimentel e R. M. C. R. de Souza. Multivariate Fuzzy C-Means algorithms with weighting. \textit{Neurocomputing}, 174, 946--965, 2016. \url{https://doi.org/10.1016/j.neucom.2015.10.011}.
+\bibitem{celeux1989} G. Celeux, E. Diday, G. Govaert, Y. Lechevallier e H. Ralambondrainy. \textit{Classification Automatique des Données}. Bordas, Paris, 1989.
 \bibitem{hubert1985} L. Hubert e P. Arabie. Comparing partitions. \textit{Journal of Classification}, 2, 193--218, 1985. \url{https://doi.org/10.1007/BF01908075}.
 \bibitem{hullermeier2012} E. H\"ullermeier, M. Rifqi, S. Henzgen e R. Senge. Comparing fuzzy partitions: A generalization of the Rand index and related measures. \textit{IEEE Transactions on Fuzzy Systems}, 20, 2012. \url{https://doi.org/10.1109/TFUZZ.2011.2179303}.
 \bibitem{decarvalho2006} F. A. T. de Carvalho, C. P. Tenório e N. L. Cavalcanti Junior. Partitional fuzzy clustering methods based on adaptive quadratic distances. \textit{Fuzzy Sets and Systems}, 157, 2833--2857, 2006. \url{https://doi.org/10.1016/j.fss.2006.06.004}.
@@ -7776,6 +8086,11 @@ Os sintéticos são executados com \texttt{experiment\_synthetic\_parallel.py} (
 \bibitem{benavoli2016} A. Benavoli, G. Corani e F. Mangili. Should we really use post-hoc tests based on mean-ranks? \textit{Journal of Machine Learning Research}, 17(5), 1--10, 2016.
 \bibitem{benavoli2017} A. Benavoli, G. Corani, J. Dem\v{s}ar e M. Zaffalon. Time for a change: a tutorial for comparing multiple classifiers through Bayesian analysis. \textit{Journal of Machine Learning Research}, 18(77), 1--36, 2017.
 \bibitem{demsar2006} J. Dem\v{s}ar. Statistical comparisons of classifiers over multiple data sets. \textit{Journal of Machine Learning Research}, 7, 1--30, 2006. \url{https://jmlr.org/papers/v7/demsar06a.html}.
+\bibitem{forina1986} M. Forina, C. Armanino, M. Castino e M. Ubigli. Multivariate data analysis as a discriminating method of the origin of wines. \textit{Vitis}, 25, 189--201, 1986. \url{https://doi.org/10.5073/vitis.1986.25.189-201}.
+\bibitem{guaita2019} M. Guaita e A. Bosso. Polyphenolic characterization of grape skins and seeds of four Italian red cultivars at harvest and after fermentative maceration. \textit{Foods}, 8(9), 395, 2019. \url{https://doi.org/10.3390/foods8090395}.
+\bibitem{rolle2007} L. Rolle e S. Guidoni. Color and anthocyanin evaluation of red winegrapes by CIE $L^*$, $a^*$, $b^*$ parameters. \textit{Journal International des Sciences de la Vigne et du Vin} (atual \textit{OENO One}), 41(4), 193--201, 2007. \url{https://doi.org/10.20870/oeno-one.2007.41.4.838}.
+\bibitem{cravero2023} M. C. Cravero, F. Bonello, A. Asproudi, S. Gianotti, M. Ronco e M. Petrozziello. Sensory profile of Monferace wine: an ``old-style'' vinification approach for Grignolino, a red indigenous Italian variety. \textit{Beverages}, 9(2), 46, 2023. \url{https://doi.org/10.3390/beverages9020046}.
+\bibitem{ough1968} C. S. Ough. Proline content of grapes and wines. \textit{Vitis}, 7, 321--331, 1968. \url{https://doi.org/10.5073/vitis.1968.7.321-332}.
 \bibitem{uci} D. Dua e C. Graff. UCI Machine Learning Repository. University of California, Irvine, 2019. \url{https://archive.ics.uci.edu/}.
 \end{thebibliography}
 \end{document}

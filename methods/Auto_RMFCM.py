@@ -33,7 +33,7 @@ def auto_lambda(data, parM):
     return float(prod.min() / (p ** parM * prod.max()))
 
 
-def Auto_RMFCM(data, centers, parM, tol=1e-6, max_iteration=300):
+def Auto_RMFCM(data, centers, parM, tol=1e-6, max_iteration=300, interpretation=True):
     start = time.process_time()
     data = np.asarray(data, dtype=float)
     key = (id(data), data.shape, float(parM), float(data.sum()))
@@ -43,6 +43,7 @@ def Auto_RMFCM(data, centers, parM, tol=1e-6, max_iteration=300):
     lam = _CACHE['lam']
     calib = time.process_time() - start
 
-    result = RMFCM(data, centers, parM, lam, tol, max_iteration)
+    # The interpretation indices (RMFCM.interpretation_indices) use lam = lambda_A.
+    result = RMFCM(data, centers, parM, lam, tol, max_iteration, interpretation)
     result[4] += calib
     return result

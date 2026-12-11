@@ -13,7 +13,8 @@ and always returns the list
     [J, labels, U, n_iterations, elapsed_seconds, ...]
 J is the objective function of the final partition, labels the hard partition
 and U the membership matrix (n_objects, n_clusters). The IMFCM variants add a
-dict of interpretation indices at position 5, and IMFCM_PSO / IMFCM_PSO2 add
+dict of interpretation indices at position 5 (RMFCM / Auto_RMFCM: lambda and the
+interpretation indices of RMFCM.interpretation_indices), and IMFCM_PSO / IMFCM_PSO2 add
 the value selected by their particle swarm (m and alpha) at position 6.
 
 execute() runs a method from several initializations and keeps the best run;
