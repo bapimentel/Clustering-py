@@ -588,6 +588,7 @@ def real_section(df, conds, S):
     d = df[df.id.isin(complete)]
     cont = [i for i in complete if dims[i][3] == 0]
     S['cont_names'] = [names[i] for i in cont]
+    S['cont_ids'], S['names'], S['dims'] = cont, names, dims
     S['n_cat'] = len(complete) - len(cont)
     dc = d[d.id.isin(cont)]
     R = {}
@@ -771,7 +772,9 @@ def real_text(S, conds):
     out.append(txt)
     beat ='; '.join(f'{COND_SHORT[c]}: {lc[c]["beat"]} (Auto) e {lc[c]["beat_rm"]} (RMFCM) de {lc[c]["n"]}' for c in conds)
     out.append('Número de bases sem variáveis categóricas em que o proposto supera o maior ARI dos sete concorrentes, '
-               'por condição: ' + beat + '.')
+               'por condição: ' + beat + '. Os estudos de caso da Seção~\\ref{sec:cases} comparam a estrutura de '
+               f'dispersão das bases de {COND_SHORT[p9]} em que os propostos mais ganham e mais perdem com a dos '
+               'cenários sintéticos.')
     out.append('Com a calibração restrita às variáveis de MAD positivo, $\\lambda_A=0$ ocorreu, nas bases sem variáveis '
                'categóricas, apenas onde todas as variáveis têm MAD nulo' + (f' ({zeros})' if zeros else ' (nenhum caso)') +
                '. Com PCA de duas ou cinco componentes (P1--P8), $p$ é pequeno e o limite superior $p^{-m}$ de '
@@ -783,6 +786,502 @@ def real_text(S, conds):
                'da regra anterior; a melhora correspondente em P9 não é, portanto, uma validação independente da regra.')
     return '\n\n'.join(out)
 
+
+
+# ---------------------------------------------------------------------------
+# Case studies (reference condition P9): data descriptors common to synthetic and real data
+# ---------------------------------------------------------------------------
+
+# Clustering metrics common to the synthetic and the real experiments (E_V exists only in the
+# synthetic ones): label in the report -> column of the synthetic results.
+COMMON_METRICS = {'ARI': 'ARI', 'NMI': 'NMI', 'FR': 'FR', 'FARI': 'FARI', 'FJ': 'FJaccard', 'FS': 'FSilhouette'}
+CASE_METRIC = 'ARI'   # metric that chooses the case studies (the others are reported separately)
+N_CASES = 2
+
+
+M_FUZZ = 2.0          # fuzzifier of every method
+REF_LAMBDA = 1e-3     # fixed lambda of the RMFCM
+
+
+def effective_dissimilarity(X, V, lam, m=M_FUZZ):
+    """D_lambda(x, v) of Eq. (effective) for every object and prototype (n x c): the multivariate
+    term (sum_j d_j^{-1/(m-1)})^{1-m}, zero when a coordinate coincides with the prototype, plus
+    lambda times the squared Euclidean distance. The RMFCM assigns x to the prototype of smallest D."""
+    out = np.empty((len(X), len(V)))
+    with np.errstate(divide='ignore', invalid='ignore', over='ignore'):
+        for i, v in enumerate(V):
+            d = (X - v) ** 2
+            pos = d > 0
+            s = np.where(pos, np.where(pos, d, 1.0) ** (-1 / (m - 1)), 0.0).sum(axis=1)
+            first = np.where(pos.all(axis=1), s ** (1 - m), 0.0)
+            out[:, i] = first + lam * d.sum(axis=1)
+    return out
+
+
+def data_descriptors(X, y, m=M_FUZZ):
+    """Statistics of a labeled dataset in the space where it is clustered, computed in the same way
+    for the synthetic and the real data, each tied to a piece of the RMFCM / Auto-RMFCM (the labels
+    only describe the data; no method uses them). Constant variables are dropped first.
+      rho        smallest / largest class size;
+      Hw, D, I   within-class dispersion per variable relative to the marginal one: heterogeneity
+                 between variables (log10 max/min, mean over classes weighted by size), divergence of
+                 the centred log-profiles between classes and fraction of (class pair, variable pair)
+                 whose order is reversed (inversion);
+      Fmax, peff Fisher ratio of each variable (between-class / within-class variance): the largest
+                 one, and the effective number of separating variables (sum F)^2 / sum F^2;
+      rw         mean absolute within-class correlation between variables (weighted by class size);
+      kurt, skew median over the variables of the excess kurtosis and of the absolute skewness;
+      madsd      median of MAD_j / sigma_j (0.674 for a normal variable);
+      mad0       fraction of variables with null MAD (left out of the Auto-RMFCM calibration);
+      modal      mean over the variables of the proportion of the most frequent value (ties);
+      Hvar, Hmad log10(max/min) of the marginal variances and of the positive MADs;
+      lamA       lambda of the Auto-RMFCM, Eq. (auto-lambda), from these data;
+      kRM, kA    lambda * p^m for the RMFCM (lambda = 0.001) and the Auto-RMFCM: weight of the
+                 Euclidean term relative to the upper bound p^{-m} of the multivariate one (Prop. 7-8);
+      acc_*      fraction of objects whose own class mean is the nearest prototype, with the class
+                 means as prototypes, under each geometry: Euclidean (FCM), D_lambda with lambda = 0
+                 (MFCM), 0.001 (RMFCM) and lamA (Auto-RMFCM), diagonal distance per class with unit
+                 product of weights (FCM-D) and covariance per class with unit determinant (GK)."""
+    X, y = np.asarray(X, float), np.asarray(y)
+    classes, counts = np.unique(y, return_counts=True)
+    gv = X.var(axis=0)
+    keep = gv > 1e-12
+    X, gv = X[:, keep], gv[keep]
+    n, p = X.shape
+    w = counts / n
+    sd = np.sqrt(gv)
+    mad = np.median(np.abs(X - np.median(X, axis=0)), axis=0)
+    pos = mad > 1e-12
+    mu = np.array([X[y == k].mean(axis=0) for k in classes])
+    wv = np.array([X[y == k].var(axis=0) for k in classes])
+
+    L = np.log10(np.maximum(wv / gv, 1e-12))
+    C = L - L.mean(axis=1, keepdims=True)
+    D = float(np.mean(np.sqrt((w[:, None] * (C - (w[:, None] * C).sum(axis=0)) ** 2).sum(axis=0))))
+    iu = np.triu_indices(p, 1)
+    inv = tot = 0
+    for a in range(len(classes)):
+        for b in range(a + 1, len(classes)):
+            da, db = (L[a][:, None] - L[a][None, :])[iu], (L[b][:, None] - L[b][None, :])[iu]
+            inv += int(np.sum(np.sign(da) * np.sign(db) < 0))
+            tot += len(da)
+
+    F = (w[:, None] * (mu - X.mean(axis=0)) ** 2).sum(axis=0) / np.maximum((w[:, None] * wv).sum(axis=0), 1e-12)
+    rs = []
+    for k in classes:
+        Z = X[y == k]
+        ok = Z.std(axis=0) > 1e-12
+        if len(Z) > 2 and ok.sum() > 1:
+            R = np.corrcoef(Z[:, ok].T)
+            rs.append(np.abs(R[np.triu_indices(ok.sum(), 1)]).mean())
+        else:
+            rs.append(0.0)
+
+    lamA = float(np.min(sd[pos] * mad[pos]) / (p ** m * np.max(sd[pos] * mad[pos]))) if pos.any() else 0.0
+    acc = lambda dist: float(np.mean(classes[dist.argmin(axis=1)] == y))
+    floor = 1e-9 * gv.mean()
+    gm = np.exp(np.mean(np.log(np.maximum(wv, floor)), axis=1))
+    diag = np.stack([((X - mu[i]) ** 2 / np.maximum(wv[i], floor)).sum(axis=1) * gm[i] for i in range(len(classes))], 1)
+    cov = []
+    for i, k in enumerate(classes):
+        Z = X[y == k]
+        S_ = np.cov(Z.T, bias=True).reshape(p, p) + floor * np.eye(p)
+        _, logdet = np.linalg.slogdet(S_)
+        Q = np.linalg.solve(S_, (X - mu[i]).T).T
+        cov.append(np.exp(logdet / p) * np.einsum('kj,kj->k', X - mu[i], Q))
+    return {
+        'n': n, 'p': p, 'c': len(classes), 'nmin': int(counts.min()), 'rho': counts.min() / counts.max(),
+        'Hw': float(np.sum(w * (L.max(axis=1) - L.min(axis=1)))), 'D': D, 'I': inv / tot if tot else np.nan,
+        'Fmax': float(F.max()), 'peff': float(F.sum() ** 2 / np.sum(F ** 2)),
+        'rw': float(np.sum(w * np.array(rs))),
+        'kurt': float(np.median(stats.kurtosis(X, axis=0))), 'skew': float(np.median(np.abs(stats.skew(X, axis=0)))),
+        'madsd': float(np.median(mad / sd)), 'mad0': float(np.mean(~pos)),
+        'modal': float(np.mean([np.unique(X[:, j], return_counts=True)[1].max() / n for j in range(p)])),
+        'Hvar': float(np.log10(gv.max() / gv.min())),
+        'Hmad': float(np.log10(mad[pos].max() / mad[pos].min())) if pos.any() else np.nan,
+        'lamA': lamA, 'kRM': REF_LAMBDA * p ** m, 'kA': lamA * p ** m,
+        'acc_FCM': acc(((X[:, None, :] - mu[None]) ** 2).sum(axis=2)),
+        'acc_MFCM': acc(effective_dissimilarity(X, mu, 0.0, m)),
+        'acc_RMFCM': acc(effective_dissimilarity(X, mu, REF_LAMBDA, m)),
+        'acc_Auto': acc(effective_dissimilarity(X, mu, lamA, m)),
+        'acc_Diag': acc(diag), 'acc_Cov': acc(np.stack(cov, axis=1)),
+    }
+
+
+# Statistics of the case studies, grouped by the piece of the method they probe:
+# (block, [(key, label, format)])
+STAT_BLOCKS = [
+    ('Classes', [('rho', '$\\rho$', '{:.2f}')]),
+    ('Dispersão por grupo e variável', [('Hw', '$H_w$', '{:.2f}'), ('D', '$D$', '{:.3f}'), ('I', '$I$', '{:.3f}')]),
+    ('Separação por variável', [('Fmax', '$F_{\\max}$', '{:.2f}'), ('peff', '$p_{ef}$', '{:.1f}')]),
+    ('Dependência entre variáveis', [('rw', '$\\bar r_w$', '{:.2f}')]),
+    ('Forma das marginais e empates', [('kurt', 'curtose', '{:.2f}'), ('skew', '$|$assimetria$|$', '{:.2f}'),
+                                       ('madsd', 'MAD$/\\sigma$', '{:.2f}'), ('mad0', 'fração MAD $=0$', '{:.2f}'),
+                                       ('modal', 'proporção modal', '{:.3f}')]),
+    ('Escala e regularização', [('p', '$p$', '{:.0f}'), ('Hvar', '$H_{var}$', '{:.2f}'), ('Hmad', '$H_{MAD}$', '{:.2f}'),
+                                ('lamA', '$\\lambda_A$', '{:.1e}'), ('kRM', '$\\kappa_{RM}$', '{:.3f}'),
+                                ('kA', '$\\kappa_A$', '{:.3f}')]),
+    ('Decisão com os protótipos verdadeiros', [('acc_FCM', 'euclidiana (FCM)', '{:.3f}'),
+                                               ('acc_MFCM', '$D_\\lambda$, $\\lambda=0$ (MFCM)', '{:.3f}'),
+                                               ('acc_RMFCM', '$D_\\lambda$, $\\lambda=0.001$ (RMFCM)', '{:.3f}'),
+                                               ('acc_Auto', '$D_\\lambda$, $\\lambda=\\lambda_A$ (Auto)', '{:.3f}'),
+                                               ('acc_Diag', 'diagonal por grupo (FCM-D)', '{:.3f}'),
+                                               ('acc_Cov', 'covariância por grupo (GK)', '{:.3f}')]),
+]
+STAT_LABEL = {k: lab for _, rows in STAT_BLOCKS for k, lab, _ in rows}
+STAT_FMT = {k: f for _, rows in STAT_BLOCKS for k, _, f in rows}
+
+# The bridge: each conclusion of the synthetic study, the piece of the method behind it and the
+# statistics that probe it in the data.
+BRIDGE = [
+    ('Os propostos ganham quando os grupos têm perfis de dispersão próprios, com inversão da ordem das '
+     'variâncias entre os grupos (S1, S2), e perdem sem ela (S3, S4).',
+     'Pertinência por grupo e variável: para protótipos fixos, $u_{ijk}/u_{irk}=(d_{irk}/d_{ijk})^{1/(m-1)}$ '
+     '(Eq.~\\ref{eq:rmfcm-razao}); cada grupo concentra sua massa nas variáveis em que seus objetos ficam próximos '
+     'do protótipo.', ['Hw', 'D', 'I']),
+    ('O desbalanceamento isolado não basta (S4 é desbalanceado e os propostos perdem).',
+     'A regularização atua sobre a massa total $(\\sum_j u_{ijk})^m$ de cada grupo, sem termo de tamanho de grupo.',
+     ['rho']),
+    ('A variável de menor dispersão decide a separação; a componente euclidiana isolada divide o grupo alongado.',
+     'Com $m=2$, o termo multivariado de $D_\\lambda$ (Eq.~\\ref{eq:effective}) é $(\\sum_j d_{ijk}^{-1})^{-1}$, '
+     'uma média harmônica dominada pela coordenada mais próxima do protótipo.',
+     ['Fmax', 'peff', 'acc_MFCM', 'acc_FCM']),
+    ('Nos controles, métricas globais ou por grupo (FCM-S, FCM-D) bastam.',
+     '$d_{ijk}=(x_{kj}-v_{ij})^2$ (Eq.~\\ref{eq:rmfcm-distancia}) é coordenada a coordenada: não há pesos '
+     'aprendidos nem covariância, que o GK modela.', ['rw', 'acc_Diag', 'acc_Cov']),
+    ('A regularização não é monotônica; seus extremos recuperam o MFCM ($\\lambda=0$) e o FCM '
+     '($\\lambda\\to\\infty$).',
+     'O componente multivariado não excede $p^{-m}\\lVert\\mathbf{x}-\\mathbf{v}\\rVert^2$ '
+     '(Eqs.~\\ref{eq:scale-bound} e \\ref{eq:metric-bound}); $\\kappa=\\lambda p^m$ mede o peso do termo '
+     'euclidiano, e $\\kappa\\gg1$ aproxima o RMFCM do FCM (Proposição 5).',
+     ['p', 'kRM', 'acc_RMFCM']),
+    ('A regularização é necessária: sem ela, a coincidência em uma coordenada degenera o MFCM.',
+     'Para $\\lambda>0$, $D_\\lambda=0$ só se $\\mathbf{x}=\\mathbf{v}$ (Proposição 8); empates e caudas pesadas '
+     'produzem $d_{ijk}\\approx0$ em alguma coordenada, e o termo harmônico se anula.',
+     ['kurt', 'skew', 'madsd', 'mad0', 'modal']),
+    ('O Auto-RMFCM se aproxima do RMFCM fixo onde há heterogeneidade marginal; o método é sensível a unidades '
+     'e à dimensão.',
+     '$\\lambda_A=\\rho_{\\min}/(p^m\\rho_{\\max})$ com $\\sigma_j MAD_j$ (Eq.~\\ref{eq:auto-lambda}); '
+     '$\\kappa_A=\\rho_{\\min}/\\rho_{\\max}\\le1$.', ['Hvar', 'Hmad', 'lamA', 'kA', 'acc_Auto']),
+]
+
+
+def synthetic_descriptors(B=100):
+    from datasets_synthetic import selectDataset
+    out = {}
+    for sid, s in SCENARIOS.items():
+        np.random.seed(42)
+        out[s] = pd.DataFrame([data_descriptors(*selectDataset(sid)[:2]) for _ in range(B)]).mean().to_dict()
+    return out
+
+
+def case_study(rdf, conds, S):
+    """Case studies in the reference condition P9 (z-score, no PCA): the N_CASES datasets without
+    categorical variables where the best of the two proposals most exceeds the best of the seven
+    competitors in CASE_METRIC, and the N_CASES where it falls most below. Every other common
+    metric is reported on its own (metrics are never combined, datasets never pooled). The data
+    statistics of the cases are set against those of the synthetic scenarios, each tied to a
+    piece of the mathematics of the proposals (BRIDGE)."""
+    p9 = conds[-1]
+    P = COND_SHORT[p9]
+    prep = dict(study_conditions())[p9]
+    names = S['names']
+    import datasets_real
+    d = rdf[(rdf.condition == p9) & rdf.id.isin(S['cont_ids']) & rdf.method.isin(MAIN)]
+    rows = []
+    for i in S['cont_ids']:
+        g = d[d.id == i].set_index('method')
+        r = {'id': i}
+        for lab, col in REAL_METRICS:
+            r[lab] = g.loc[PROPOSED, col].max() - g.loc[COMPETITORS, col].max()
+            r['best_' + lab] = g.loc[COMPETITORS, col].idxmax()
+        rows.append(r)
+    t = pd.DataFrame(rows).set_index('id')
+    order = t[CASE_METRIC].dropna().sort_values(ascending=False).index
+    wins, losses = list(order[:N_CASES]), list(order[::-1][:N_CASES])
+    for i in wins + losses:
+        with contextlib.redirect_stdout(io.StringIO()):
+            X, ref, _, _ = datasets_real.selectDataset(i, prep)
+        for k, v in data_descriptors(X, ref).items():
+            t.loc[i, k] = v
+
+    syn = synthetic_descriptors()
+    mean = S['mean']
+    syn_delta = {s: {lab: max(mean[(m, s, col)] for m in PROPOSED) - max(mean[(m, s, col)] for m in COMPETITORS)
+                     for lab, col in COMMON_METRICS.items()} for s in SCENARIOS.values()}
+    syn_best = {s: max(COMPETITORS, key=lambda m: mean[(m, s, COMMON_METRICS[CASE_METRIC])]) for s in SCENARIOS.values()}
+    syn_win = [s for s in SCENARIOS.values() if syn_delta[s][CASE_METRIC] > 0]
+    syn_lose = [s for s in SCENARIOS.values() if s not in syn_win]
+
+    fmt = lambda v: '--' if not np.isfinite(v) else f'{v:+.3f}'
+    perf = [f'Sintético & {s} & ' + ' & '.join(fmt(syn_delta[s][m]) for m in COMMON_METRICS) +
+            f' & {NAMES[syn_best[s]]} \\\\' for s in SCENARIOS.values()]
+    perf.append('\\midrule')
+    for kind, ids in [('Real: ganha', wins), ('Real: perde', losses)]:
+        perf += [f'{kind} & {names[i]} & ' + ' & '.join(fmt(t.loc[i, m]) for m in COMMON_METRICS) +
+                 f' & {NAMES[t.loc[i, "best_" + CASE_METRIC]]} \\\\' for i in ids]
+    tab_perf = table(
+        f'Estudos de caso: $\\Delta$ = melhor dos dois propostos (RMFCM, Auto-RMFCM) menos o melhor dos sete '
+        f'concorrentes, em cada métrica comum aos experimentos sintéticos e reais, separadamente (positivo: o proposto '
+        f'supera todos os concorrentes na métrica). Sintéticos: média de cada métrica nas {S["reps"]} réplicas do '
+        f'cenário; reais: condição {P} ({cond_tt(p9)}). As bases reais são as {N_CASES} de maior e as {N_CASES} de '
+        f'menor $\\Delta$ em {CASE_METRIC} entre as {len(t)} bases sem variáveis categóricas; as demais colunas não '
+        f'entram na escolha. Última coluna: concorrente de maior {CASE_METRIC}.', 'tab:case-perf',
+        'Origem & Caso & ' + ' & '.join(COMMON_METRICS) + f' & Melhor conc. ({CASE_METRIC})', perf,
+        'll' + 'r' * len(COMMON_METRICS) + 'l')
+
+    ext, S_ext = [], {}
+    cases = set(wins + losses)
+    mark = lambda i, v: (f'\\textbf{{{names[i]}}}' if i in cases else names[i]) + f' ({v:+.3f})'
+    for lab, _ in REAL_METRICS:
+        o = t[lab].dropna().sort_values(ascending=False)
+        top, bot = list(o.index[:N_CASES]), list(o.index[::-1][:N_CASES])
+        S_ext[lab] = (top, bot)
+        ext.append(f'{lab} & ' + '; '.join(mark(i, o[i]) for i in top) + ' & ' + '; '.join(mark(i, o[i]) for i in bot) + ' \\\\')
+    tab_ext = table(
+        f'Condição {P}, cada métrica separadamente: as {N_CASES} bases de maior e as {N_CASES} de menor $\\Delta$ '
+        f'(melhor proposto menos melhor concorrente). Em negrito, as bases dos estudos de caso, escolhidas por '
+        f'{CASE_METRIC}.', 'tab:case-ext', 'Métrica & Maiores $\\Delta$ & Menores $\\Delta$', ext,
+        'lp{6.4cm}p{6.4cm}', '\\scriptsize')
+
+    # Mechanism map: synthetic conclusion -> mathematics of the proposals -> statistics
+    tab_map = ('\\begin{table}[htbp]\n\\centering\n\\scriptsize\n\\caption{Ponte entre os sintéticos e os dados reais: '
+               'cada conclusão dos cenários sintéticos, a parte da formulação do RMFCM ou do Auto-RMFCM que a explica e '
+               'as estatísticas dos dados que a verificam (valores na Tabela~\\ref{tab:case-stats}).}\n'
+               '\\label{tab:case-map}\n\\begin{tabular}{p{.45cm}p{4.3cm}p{6.3cm}p{2.9cm}}\n\\toprule\n'
+               '& Conclusão dos sintéticos & Mecanismo nos propostos & Estatísticas \\\\\n\\midrule\n' +
+               '\n'.join(f'C{q + 1} & {concl} & {mech} & {", ".join(STAT_LABEL[k] for k in keys)} \\\\'
+                         for q, (concl, mech, keys) in enumerate(BRIDGE)) +
+               '\n\\bottomrule\n\\end{tabular}\n\\end{table}\n')
+
+    # Statistics of the 8 cases, one row per statistic (no pooling over datasets)
+    tag = lambda pos_: '$^{+}$' if pos_ else '$^{-}$'
+    head = ('Estatística & ' + ' & '.join(f'{s}{tag(s in syn_win)}' for s in SCENARIOS.values()) + ' & ' +
+            ' & '.join(f'{names[i]}{tag(i in wins)}' for i in wins + losses))
+    srows = []
+    for q, (block, items) in enumerate(STAT_BLOCKS):
+        if q:
+            srows.append('\\midrule')
+        srows.append(f'\\multicolumn{{{1 + len(SCENARIOS) + len(cases)}}}{{l}}{{\\emph{{{block}}}}} \\\\')
+        for k, lab_, f in items:
+            vals = [syn[s][k] for s in SCENARIOS.values()] + [t.loc[i, k] for i in wins + losses]
+            srows.append(f'{lab_} & ' + ' & '.join('--' if not np.isfinite(v) else f.format(v) for v in vals) + ' \\\\')
+    tab_stats = table(
+        f'Estatísticas dos dados, calculadas da mesma forma nos sintéticos (média de cada estatística em 100 amostras '
+        f'do cenário, semente 42, escala original) e em cada base real (espaço de agrupamento da condição {P}); '
+        f'$^{{+}}$/$^{{-}}$: o melhor proposto ganha/perde em {CASE_METRIC}. $\\rho$: menor sobre maior classe; '
+        f'$H_w$, $D$, $I$: heterogeneidade entre variáveis, divergência entre classes e inversão das variâncias '
+        f'intraclasse relativas às marginais; $F_{{\\max}}$ e $p_{{ef}}=(\\sum_j F_j)^2/\\sum_j F_j^2$: maior razão '
+        f'de Fisher por variável e número efetivo de variáveis que separam as classes; $\\bar r_w$: correlação absoluta '
+        f'média intraclasse; curtose (excesso), $|$assimetria$|$ e MAD$/\\sigma$: medianas nas variáveis (normal: 0, 0 '
+        f'e 0.67); fração MAD $=0$ e proporção modal: empates; $H_{{var}}$, $H_{{MAD}}$: $\\log_{{10}}$ de máximo sobre '
+        f'mínimo das variâncias e MADs marginais; $\\lambda_A$ por~\\eqref{{eq:auto-lambda}}; $\\kappa=\\lambda p^m$ '
+        f'($m=2$) para $\\lambda=0.001$ e $\\lambda_A$. Últimas linhas: fração de objetos cujo centro da própria classe '
+        f'é o protótipo mais próximo, usando os centros das classes como protótipos, em cada geometria. Os rótulos '
+        f'só descrevem os dados.', 'tab:case-stats', head, srows,
+        'l' + 'r' * (len(SCENARIOS) + len(cases)), '\\scriptsize')
+
+    S['case'] = {'t': t, 'wins': wins, 'losses': losses, 'syn': syn, 'syn_delta': syn_delta,
+                 'syn_win': syn_win, 'syn_lose': syn_lose, 'P': P, 'ext': S_ext}
+    return tab_perf + tab_ext + tab_map + tab_stats, case_text(S)
+
+
+def case_text(S):
+    cs = S['case']
+    t, syn, P, sd = cs['t'], cs['syn'], cs['P'], cs['syn_delta']
+    names = S['names']
+    sw, sl = cs['syn_win'], cs['syn_lose']
+    wins, losses = cs['wins'], cs['losses']
+    allc = wins + losses
+    scen = list(SCENARIOS.values())
+    mets = list(COMMON_METRICS)
+    v = lambda k, x: STAT_FMT[k].format(x)
+    sv = lambda k, ss, lab_=True: ((STAT_LABEL[k] + ' = ') if lab_ else '') + ', '.join(f'{v(k, syn[s][k])} ({s})' for s in ss)
+    rv = lambda k, ids, lab_=True: ((STAT_LABEL[k] + ' = ') if lab_ else '') + ', '.join(f'{v(k, t.loc[i, k])} ({names[i]})' for i in ids)
+    lo = lambda k: min(syn[s][k] for s in scen)
+    hi = lambda k: max(syn[s][k] for s in scen)
+    out_rng = lambda k, x: x < lo(k) - 1e-12 or x > hi(k) + 1e-12
+
+    def names_of(ids):
+        ids = list(ids)
+        if len(ids) == len(allc) and len(ids) > 2:
+            return 'todas as quatro bases' if len(ids) == 4 else f'todas as {len(ids)} bases'
+        nm = [names[i] for i in ids]
+        return nm[0] if len(nm) == 1 else ', '.join(nm[:-1]) + ' e ' + nm[-1]
+    pos = lambda vals: [m for m in mets if np.isfinite(vals[m]) and vals[m] > 0]
+    neg = lambda vals: [m for m in mets if np.isfinite(vals[m]) and vals[m] < 0]
+
+    def signs(vals):
+        p_, n_ = pos(vals), neg(vals)
+        if not p_:
+            return 'negativo em todas as métricas'
+        if not n_:
+            return 'positivo em todas as métricas'
+        return f'positivo em {", ".join(p_)} e negativo em {", ".join(n_)}'
+
+    out = [
+        f'Nos sintéticos, $\\Delta$ por métrica (Tabela~\\ref{{tab:case-perf}}) é ' +
+        '; '.join(f'{s}: {signs(sd[s])}' for s in scen) +
+        f'. Pela métrica de referência, {CASE_METRIC}, os propostos ganham em {", ".join(sw)} e perdem em '
+        f'{", ".join(sl)}. As bases reais são lidas uma a uma e cada métrica separadamente; a '
+        f'Tabela~\\ref{{tab:case-ext}} mostra, métrica a métrica, quais bases têm os maiores e os menores $\\Delta$. '
+        f'A Tabela~\\ref{{tab:case-map}} organiza a ponte: cada conclusão dos sintéticos (C1--C{len(BRIDGE)}) é '
+        f'associada à parte da formulação que a produz e às estatísticas dos dados que a verificam; a '
+        f'Tabela~\\ref{{tab:case-stats}} traz os valores nos quatro cenários e nas quatro bases.']
+
+    # C1: group-specific dispersion profiles and inversion
+    I_cut = (min(syn[s]['I'] for s in sw) + max(syn[s]['I'] for s in sl)) / 2
+    D_cut = (min(syn[s]['D'] for s in sw) + max(syn[s]['D'] for s in sl)) / 2
+    inv_cases = [i for i in allc if t.loc[i, 'I'] > I_cut and t.loc[i, 'D'] > D_cut]
+    c1 = (f'\\paragraph{{C1: perfis de dispersão por grupo.}} Nos sintéticos, $I$ e $D$ separam os cenários '
+          f'favoráveis ({sv("I", sw)}; {sv("D", sw)}) dos controles ({sv("I", sl)}; {sv("D", sl)}), enquanto $H_w$ não '
+          f'os separa ({sv("Hw", scen)}). É o que prevê a Eq.~\\eqref{{eq:rmfcm-razao}}: a pertinência por grupo e '
+          f'variável só traz informação que uma métrica única não traz quando cada grupo tem as suas variáveis de baixa '
+          f'dispersão. Com os limiares no ponto médio entre os dois conjuntos ($I>{I_cut:.3f}$ e $D>{D_cut:.3f}$), ')
+    if inv_cases:
+        w_in = [i for i in inv_cases if i in wins]
+        l_in = [i for i in inv_cases if i in losses]
+        c1 += (f'têm perfis próprios com inversão {names_of(inv_cases)}' +
+               (f'; {names_of(w_in)} {"ganha" if len(w_in) == 1 else "ganham"}' if w_in else '') +
+               (f' e {names_of(l_in)} {"perde" if len(l_in) == 1 else "perdem"}' if l_in else '') + '. ')
+        c1 += ('A inversão acompanha os ganhos, como nos sintéticos, mas nos reais não é suficiente para eles. '
+               if w_in and l_in else
+               'A inversão acompanha os ganhos e falta nas perdas, como nos sintéticos. ' if w_in else
+               'A inversão não acompanha os ganhos nos reais. ')
+    else:
+        c1 += 'nenhuma das quatro bases tem o perfil dos cenários favoráveis. '
+    c1 += f'Valores nos reais: {rv("I", allc)}; {rv("D", allc)}.'
+    out.append(c1)
+
+    # C2: imbalance
+    minority_l = [s for s in sl if syn[s]['rho'] < 0.5]
+    out.append(
+        f'\\paragraph{{C2: desbalanceamento.}} Nos sintéticos, {sv("rho", scen)}: '
+        + (f'{", ".join(minority_l)} tem classe minoritária e os propostos perdem, ' if minority_l else '')
+        + 'de modo que o tamanho das classes não decide; a regularização atua sobre a massa total de cada grupo, '
+          f'sem termo de tamanho. Nos reais, {rv("rho", allc)}; '
+        + ('as bases em que os propostos ganham têm classes menos desbalanceadas do que as bases em que perdem, o que '
+           'confirma que o desbalanceamento não explica o ganho.'
+           if min(t.loc[i, 'rho'] for i in wins) > max(t.loc[i, 'rho'] for i in losses) else
+           'o desbalanceamento não ordena ganhos e perdas, coerente com os sintéticos.'))
+
+    # C3: separation concentrated in one variable (harmonic term)
+    out_sep = [i for i in allc if out_rng('Fmax', t.loc[i, 'Fmax']) and out_rng('peff', t.loc[i, 'peff'])]
+    c3 = (f'\\paragraph{{C3: separação concentrada em uma variável.}} Com $m=2$, o termo multivariado de $D_\\lambda$ '
+          f'(Eq.~\\eqref{{eq:effective}}) é uma média harmônica das distâncias por coordenada e decide pela coordenada '
+          f'mais próxima do protótipo. Nos sintéticos, a separação está em uma variável: $F_{{\\max}}$ de '
+          f'{v("Fmax", lo("Fmax"))} a {v("Fmax", hi("Fmax"))} e $p_{{ef}}$ de {v("peff", lo("peff"))} a '
+          f'{v("peff", hi("peff"))}; com os centros verdadeiros, a regra do MFCM ($\\lambda=0$) acerta de '
+          f'{v("acc_MFCM", lo("acc_MFCM"))} a {v("acc_MFCM", hi("acc_MFCM"))}, contra {sv("acc_FCM", scen, False)} da regra '
+          f'euclidiana. Nos reais, {rv("Fmax", allc)} e {rv("peff", allc)}')
+    c3 += (f': em {names_of(out_sep)}, a separação está diluída em muitas variáveis fracas, fora da faixa dos '
+           f'sintéticos' if out_sep else '') + '. '
+    worse = [i for i in allc if t.loc[i, 'acc_MFCM'] < t.loc[i, 'acc_FCM']]
+    c3 += (f'A regra do MFCM acerta {rv("acc_MFCM", allc, False)}, ' +
+           (f'abaixo da euclidiana em {names_of(worse)} ({rv("acc_FCM", worse, False)}). ' if worse else 'sem perda para a euclidiana. ') +
+           'Nesse regime, nenhuma coordenada isolada separa as classes, e o termo harmônico perde a vantagem que tem nos '
+           'sintéticos: é um regime que os cenários não cobrem e que vale para ganhos e perdas.')
+    out.append(c3)
+
+    # C5 before C4 in the text? keep the order of the table
+    # C4: coordinate-wise dissimilarity, no covariance
+    cov_better = [i for i in allc if t.loc[i, 'acc_Cov'] > t.loc[i, 'acc_RMFCM']]
+    gk_best = [i for i in losses if t.loc[i, 'best_' + CASE_METRIC] == 'GK']
+    out.append(
+        f'\\paragraph{{C4: dissimilaridade por coordenada, sem covariância.}} As populações sintéticas têm covariâncias '
+        f'diagonais, e {sv("rw", scen)} é só flutuação amostral; nos controles, a geometria diagonal por '
+        f'grupo acerta {sv("acc_Diag", sl, False)}, contra {sv("acc_RMFCM", sl, False)} da regra do RMFCM, o que explica a vantagem '
+        f'de FCM-S e FCM-D. Nos reais, {rv("rw", allc)}: há correlação intraclasse, que $d_{{ijk}}$ ignora. ' +
+        (f'A geometria de covariância por grupo supera a do RMFCM em {names_of(cov_better)} '
+         f'({rv("acc_Cov", cov_better, False)}, contra {rv("acc_RMFCM", cov_better, False)}); como a covariância é '
+         f'estimada na própria amostra, com poucos objetos por variável na menor classe ('
+         + ', '.join(f'{t.loc[i, "nmin"] / t.loc[i, "p"]:.1f} ({names[i]})' for i in cov_better) +
+         '), esse acerto é otimista e indica a presença de estrutura de correlação, não um desempenho atingível. '
+         if cov_better else '') +
+        (f'Nas perdas, o melhor concorrente em {CASE_METRIC} é o GK em {names_of(gk_best)}, o único concorrente que '
+         f'modela covariância. ' if gk_best else '') +
+        ('A correlação também existe nas bases em que os propostos ganham, de modo que ela limita os propostos sem '
+         'decidir sozinha o resultado.' if any(t.loc[i, 'rw'] >= min(t.loc[j, 'rw'] for j in losses) for i in wins)
+         else 'As bases em que os propostos ganham têm menos correlação do que as em que perdem.'))
+
+    # C5: scale of the regularization
+    k_low = [i for i in allc if t.loc[i, 'kRM'] < 1]
+    k_high = [i for i in allc if t.loc[i, 'kRM'] >= 1]
+    gain = [i for i in allc if t.loc[i, 'acc_RMFCM'] > t.loc[i, 'acc_MFCM']]
+    out.append(
+        f'\\paragraph{{C5: escala da regularização.}} Pelas Eqs.~\\eqref{{eq:scale-bound}} e '
+        f'\\eqref{{eq:metric-bound}}, o termo multivariado não excede $p^{{-m}}\\lVert\\mathbf{{x}}-\\mathbf{{v}}\\rVert^2$, '
+        f'e $\\kappa=\\lambda p^m$ mede o peso do termo euclidiano. Nos sintéticos ($p=2$), $\\kappa_{{RM}}$ = '
+        f'{v("kRM", syn[scen[0]]["kRM"])}: o RMFCM opera como um MFCM sem degenerescência, e a regra de decisão com '
+        f'$\\lambda=0.001$ acerta quase o mesmo que a do MFCM ({sv("acc_RMFCM", scen, False)}). Nos reais, {rv("p", allc)} e '
+        f'{rv("kRM", allc)}' +
+        (f'; em {names_of(k_high)}, $\\kappa_{{RM}}\\ge1$ e, pela Proposição 5, o RMFCM se aproxima do FCM' if k_high else '') +
+        (f'; em {names_of(k_low)}, o termo multivariado ainda pesa' if k_low else '') +
+        f'. A regularização eleva o acerto da regra de decisão em relação ao MFCM em {names_of(gain) or "nenhuma base"} '
+        f'({rv("acc_RMFCM", gain, False)}). Nos reais, portanto, o ganho do RMFCM sobre o MFCM vem da componente euclidiana, '
+        f'ao passo que, nos sintéticos, vem da componente multivariada.')
+
+    # C6: ties and heavy tails
+    shape = ['kurt', 'skew', 'madsd', 'mad0', 'modal']
+    far = {i: [STAT_LABEL[k] for k in shape if out_rng(k, t.loc[i, k])] for i in allc}
+
+    def dist(k, x):
+        if not out_rng(k, x):
+            return 0.0
+        span = max(hi(k) - lo(k), 1e-12)
+        return (lo(k) - x if x < lo(k) else x - hi(k)) / span
+
+    sep_stats = [k for k in shape if min(dist(k, t.loc[i, k]) for i in losses) > max(dist(k, t.loc[i, k]) for i in wins)]
+    out.append(
+        f'\\paragraph{{C6: empates e caudas.}} A regularização foi introduzida para impedir que a coincidência em uma '
+        f'coordenada anule a dissimilaridade (Proposição 8). Nos sintéticos não há empates (fração MAD $=0$ de '
+        f'{v("mad0", hi("mad0"))}) e a forma das marginais vem só da mistura (curtose de {v("kurt", lo("kurt"))} a '
+        f'{v("kurt", hi("kurt"))}, MAD$/\\sigma$ de {v("madsd", lo("madsd"))} a {v("madsd", hi("madsd"))}). Fora da '
+        f'faixa dos sintéticos, por base: ' +
+        '; '.join(f'{names[i]}: {", ".join(far[i]) if far[i] else "nenhuma"}' for i in allc) + '. ' +
+        (f'As bases em que os propostos perdem se afastam mais da faixa dos sintéticos do que as em que ganham em '
+         f'{", ".join(STAT_LABEL[k] for k in sep_stats)} ('
+         + '; '.join(rv(k, allc) for k in sep_stats) + '): caudas pesadas e empates concentram os objetos em poucos '
+         'valores, produzem $d_{ijk}\\approx0$ e anulam o termo harmônico, que é justamente onde a regra do MFCM tem o '
+         f'menor acerto ({rv("acc_MFCM", losses, False)}).' if sep_stats else
+         'A forma das marginais não separa as bases em que os propostos ganham das em que perdem.'))
+
+    # C7: Auto-RMFCM calibration
+    out.append(
+        f'\\paragraph{{C7: calibração do Auto-RMFCM.}} Nos sintéticos, a heterogeneidade marginal é grande '
+        f'({sv("Hmad", scen)}) e $\\lambda_A$ fica entre {v("lamA", lo("lamA"))} e '
+        f'{v("lamA", hi("lamA"))}. Em {P}, a padronização remove a heterogeneidade das variâncias ({rv("Hvar", allc)}; valores positivos vêm de variáveis binárias, que não são padronizadas), e $\\lambda_A$ passa a '
+        f'depender dos MADs relativos e de $p^{{-m}}$: {rv("lamA", allc)}, com {rv("kA", allc)}. A regra do '
+        f'Auto-RMFCM acerta {rv("acc_Auto", allc, False)}, contra {rv("acc_RMFCM", allc, False)} da regra com $\\lambda=0.001$.')
+
+    # Per case: where it sits relative to the synthetic range
+    keys = [k for _, items in STAT_BLOCKS for k, _, _ in items if not k.startswith('acc_')]
+    within = {i: [STAT_LABEL[k] for k in keys if np.isfinite(t.loc[i, k]) and not out_rng(k, t.loc[i, k])] for i in allc}
+    outside = {i: [STAT_LABEL[k] for k in keys if np.isfinite(t.loc[i, k]) and out_rng(k, t.loc[i, k])] for i in allc}
+    common_out = [lab for lab in outside[allc[0]] if all(lab in outside[i] for i in allc)]
+    ok = {'C1': bool(inv_cases) and any(i in wins for i in inv_cases),
+          'C2': min(t.loc[i, 'rho'] for i in wins) > max(t.loc[i, 'rho'] for i in losses),
+          'C6': bool(sep_stats)}
+    txt_ok = {'C1': 'o ganho aparece com perfis de dispersão próprios por grupo, como em S1 e S2',
+              'C2': 'o desbalanceamento não explica o ganho, como em S4',
+              'C6': 'as perdas concentram-se onde caudas pesadas e empates degeneram o termo multivariado'}
+    out.append(
+        '\\paragraph{Síntese.} ' +
+        ' '.join(f'{names[i]} ({"ganha" if i in wins else "perde"} em {CASE_METRIC}, $\\Delta={t.loc[i, CASE_METRIC]:+.3f}$) '
+                 f'fica dentro da faixa dos sintéticos em {", ".join(within[i]) or "nenhuma estatística"} e fora dela em '
+                 f'{", ".join(outside[i]) or "nenhuma"}.' for i in allc) +
+        (f' As quatro bases ficam fora da faixa dos sintéticos em {", ".join(common_out)}: essas características '
+         f'delimitam o alcance das conclusões sintéticas, que se referem a $p=2$, uma variável separadora, '
+         f'covariâncias diagonais e $\\kappa_{{RM}}\\ll1$.' if common_out else '') +
+        (' A ponte se sustenta em ' + ' e '.join(k for k, f in ok.items() if f) + ': ' +
+         '; '.join(txt_ok[k] for k, f in ok.items() if f) + '.' if any(ok.values()) else
+         ' Nenhuma das conclusões C1, C2 e C6 se reproduz com clareza nas quatro bases.') +
+        (' C3 a C5 mostram por que o ganho real é menor do que nos sintéticos: com muitas variáveis que separam pouco '
+         'cada uma e correlação intraclasse, a decisão do RMFCM passa a depender da componente euclidiana.'
+         if out_sep and k_high else '') +
+        ' Por usarem os rótulos, essas estatísticas descrevem os dados e não orientam a escolha do método em '
+        'um problema novo; quatro bases não permitem generalização.')
+    return '\n\n'.join(out)
 
 
 # ---------------------------------------------------------------------------
@@ -807,6 +1306,7 @@ def build(source, out_path):
     if has_real:
         rdf, conds = load_real()
         R = real_section(rdf, conds, S)
+        R['case_tabs'], R['case_text'] = case_study(rdf, conds, S)
         appendix = ''
 
     reps = S['reps']
@@ -963,6 +1463,14 @@ A Tabela~\\ref{{tab:r-lambda}} registra $\\lambda_A$ por base e condição, e a 
 {R['lam_sum']}
 {R['times']}
 {R['assoc']}
+\\clearpage
+\\subsection{{Estudos de caso na condição {S['case']['P']}: coerência com os sintéticos}}
+\\label{{sec:cases}}
+Para verificar se as conclusões dos sintéticos se mantêm em dados reais, escolhem-se, na condição {S['case']['P']}, as duas bases sem variáveis categóricas em que o melhor dos dois propostos mais supera o melhor dos sete concorrentes em {CASE_METRIC} e as duas em que mais fica abaixo dele. As métricas comuns aos dois experimentos (ARI, NMI, FR, FARI, FJ e FS; o $E_V$ só existe nos sintéticos) são lidas cada uma separadamente, sem combinação entre métricas nem entre bases. Em seguida, calculam-se para essas bases e para os cenários S1--S4 as mesmas estatísticas dos dados (classes, dispersão por grupo e variável, separação por variável, correlação, forma das marginais, empates, escala da regularização e a regra de decisão de cada geometria com os centros verdadeiros), cada uma ligada a uma parte da formulação dos propostos (Tabelas~\\ref{{tab:case-map}} e~\\ref{{tab:case-stats}}).
+
+{R['case_tabs']}
+{R['case_text']}
+
 \\subsection{{Discussão dos resultados reais}}
 {real_text(S, conds)}
 \\clearpage
@@ -970,7 +1478,7 @@ A Tabela~\\ref{{tab:r-lambda}} registra $\\lambda_A$ por base e condição, e a 
     discussion = """\\section{Discussão e ameaças à validade}
 A contribuição do RMFCM é a ligação explícita entre a pertinência por variável e a pertinência agregada. A regularização corrige a dissimilaridade nula causada por coincidência em uma única coordenada quando $\\lambda>0$, preserva a proporcionalidade intragrupo do MFCM para protótipos fixos e não introduz métricas aprendidas. A propriedade $p^{-m}$ explica a escala reduzida da regularização, mas não implica que a razão de dispersões marginais seja um estimador consistente do melhor $\\lambda$. A versão automática oferece uma parametrização determinística, não uma minimização conjunta do critério de agrupamento.
 
-As principais ameaças à validade são: a seleção exploratória dos cenários sintéticos, com dois grupos e duas dimensões; a sensibilidade a unidades; a restrição da calibração às variáveis de MAD positivo, introduzida depois de observado o colapso da regra anterior nos mesmos dados reais e, portanto, sem validação independente; a redução por PCA a duas ou cinco componentes em oito das nove condições reais, que altera a heterogeneidade marginal usada pela calibração; a exclusão das seis bases de maior custo; os critérios de parada distintos entre as implementações concorrentes e as propostas; a definição comum de protótipos induzidos para $E_V$; e a comparação com um conjunto limitado de concorrentes. O benchmark fixa $m=2$ e conhece $c$. Os tempos dependem da implementação, da tolerância e da grade de busca.
+As principais ameaças à validade são: a seleção exploratória dos cenários sintéticos, com dois grupos e duas dimensões; a sensibilidade a unidades; a restrição da calibração às variáveis de MAD positivo, introduzida depois de observado o colapso da regra anterior nos mesmos dados reais e, portanto, sem validação independente; a redução por PCA a duas ou cinco componentes em oito das nove condições reais, que altera a heterogeneidade marginal usada pela calibração; a exclusão das seis bases de maior custo; nos estudos de caso, a escolha de quatro bases pelos extremos do desempenho e descritores calculados com os rótulos, apenas descritivos; os critérios de parada distintos entre as implementações concorrentes e as propostas; a definição comum de protótipos induzidos para $E_V$; e a comparação com um conjunto limitado de concorrentes. O benchmark fixa $m=2$ e conhece $c$. Os tempos dependem da implementação, da tolerância e da grade de busca.
 
 \\section{Conclusão}
 Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão de dispersões entre grupos, o RMFCM regularizado pode melhorar a recuperação dos grupos e dos protótipos em relação ao MFCM e ao FCM adaptativo. O Auto-RMFCM pode aproximar-se do desempenho do RMFCM com a referência fixa nessas condições, evitando a busca completa. Quando uma métrica global ou por grupo descreve adequadamente as dispersões, os concorrentes adaptativos podem ser mais adequados. Em dados reais, o desempenho depende da condição de pré-processamento: sem PCA, a calibração restrita às variáveis de MAD positivo deixa de reduzir o Auto-RMFCM ao MFCM, mas a regra marginal não garante desempenho semelhante à referência fixa em todas as bases, e com PCA os concorrentes adaptativos tendem a ser superiores. A recomendação é condicional: considerar o RMFCM em estruturas de dispersão muito distintas, avaliando a escala, a dimensionalidade e a adequação de distâncias adaptativas, sem adotar a calibração automática como regra universal.

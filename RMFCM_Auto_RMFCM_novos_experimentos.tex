@@ -2684,17 +2684,148 @@ P9 & Auto & -0.14 (0.522) & -0.29 (0.174) & +0.10 (0.657) & +0.28 (0.196) \\
 \end{longtable}
 \endgroup
 
+\clearpage
+\subsection{Estudos de caso na condição P9: coerência com os sintéticos}
+\label{sec:cases}
+Para verificar se as conclusões dos sintéticos se mantêm em dados reais, escolhem-se, na condição P9, as duas bases sem variáveis categóricas em que o melhor dos dois propostos mais supera o melhor dos sete concorrentes em ARI e as duas em que mais fica abaixo dele. As métricas comuns aos dois experimentos (ARI, NMI, FR, FARI, FJ e FS; o $E_V$ só existe nos sintéticos) são lidas cada uma separadamente, sem combinação entre métricas nem entre bases. Em seguida, calculam-se para essas bases e para os cenários S1--S4 as mesmas estatísticas dos dados (classes, dispersão por grupo e variável, separação por variável, correlação, forma das marginais, empates, escala da regularização e a regra de decisão de cada geometria com os centros verdadeiros), cada uma ligada a uma parte da formulação dos propostos (Tabelas~\ref{tab:case-map} e~\ref{tab:case-stats}).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Estudos de caso: $\Delta$ = melhor dos dois propostos (RMFCM, Auto-RMFCM) menos o melhor dos sete concorrentes, em cada métrica comum aos experimentos sintéticos e reais, separadamente (positivo: o proposto supera todos os concorrentes na métrica). Sintéticos: média de cada métrica nas 100 réplicas do cenário; reais: condição P9 (\texttt{standard|pca=None|whiten=False}). As bases reais são as 2 de maior e as 2 de menor $\Delta$ em ARI entre as 23 bases sem variáveis categóricas; as demais colunas não entram na escolha. Última coluna: concorrente de maior ARI.}
+\label{tab:case-perf}
+\begin{tabular}{llrrrrrrl}
+\toprule
+Origem & Caso & ARI & NMI & FR & FARI & FJ & FS & Melhor conc. (ARI) \\
+\midrule
+Sintético & S1 & +0.281 & +0.228 & +0.088 & +0.051 & +0.046 & -0.244 & FCM-WD \\
+Sintético & S2 & +0.292 & +0.224 & +0.065 & +0.157 & +0.102 & -0.302 & FCM-D \\
+Sintético & S3 & -0.335 & -0.390 & -0.235 & -0.469 & -0.359 & -0.229 & FCM-S \\
+Sintético & S4 & -0.214 & -0.286 & -0.079 & -0.398 & -0.182 & -0.046 & FCM-S \\
+\midrule
+Real: ganha & Parkinsons & +0.091 & +0.052 & +0.008 & +0.004 & -0.039 & -0.079 & FCM \\
+Real: ganha & Sonar & +0.047 & +0.019 & -0.003 & -0.011 & -0.080 & -0.081 & FCM-WD \\
+Real: perde & Ionosphere & -0.326 & -0.239 & -0.042 & -0.097 & -0.058 & +0.003 & GK \\
+Real: perde & Page Blocks & -0.289 & -0.227 & -0.017 & -0.278 & -0.382 & -0.195 & GK \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Condição P9, cada métrica separadamente: as 2 bases de maior e as 2 de menor $\Delta$ (melhor proposto menos melhor concorrente). Em negrito, as bases dos estudos de caso, escolhidas por ARI.}
+\label{tab:case-ext}
+\begin{tabular}{lp{6.4cm}p{6.4cm}}
+\toprule
+Métrica & Maiores $\Delta$ & Menores $\Delta$ \\
+\midrule
+ARI & \textbf{Parkinsons} (+0.091); \textbf{Sonar} (+0.047) & \textbf{Ionosphere} (-0.326); \textbf{Page Blocks} (-0.289) \\
+NMI & \textbf{Parkinsons} (+0.052); Phishing Websites (+0.045) & \textbf{Ionosphere} (-0.239); \textbf{Page Blocks} (-0.227) \\
+FR & \textbf{Parkinsons} (+0.008); Banknote Authentication (+0.008) & Wine (-0.258); WDBC (-0.254) \\
+FARI & Banknote Authentication (+0.015); \textbf{Parkinsons} (+0.004) & Dermatology (-0.670); Wine (-0.554) \\
+FJ & Banknote Authentication (+0.007); Monk's Problem (-0.000) & Dermatology (-0.509); Wine (-0.428) \\
+FS & WDBC (+0.010); Vehicle Silhouettes (+0.004) & Spambase (-0.258); \textbf{Page Blocks} (-0.195) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Ponte entre os sintéticos e os dados reais: cada conclusão dos cenários sintéticos, a parte da formulação do RMFCM ou do Auto-RMFCM que a explica e as estatísticas dos dados que a verificam (valores na Tabela~\ref{tab:case-stats}).}
+\label{tab:case-map}
+\begin{tabular}{p{.45cm}p{4.3cm}p{6.3cm}p{2.9cm}}
+\toprule
+& Conclusão dos sintéticos & Mecanismo nos propostos & Estatísticas \\
+\midrule
+C1 & Os propostos ganham quando os grupos têm perfis de dispersão próprios, com inversão da ordem das variâncias entre os grupos (S1, S2), e perdem sem ela (S3, S4). & Pertinência por grupo e variável: para protótipos fixos, $u_{ijk}/u_{irk}=(d_{irk}/d_{ijk})^{1/(m-1)}$ (Eq.~\ref{eq:rmfcm-razao}); cada grupo concentra sua massa nas variáveis em que seus objetos ficam próximos do protótipo. & $H_w$, $D$, $I$ \\
+C2 & O desbalanceamento isolado não basta (S4 é desbalanceado e os propostos perdem). & A regularização atua sobre a massa total $(\sum_j u_{ijk})^m$ de cada grupo, sem termo de tamanho de grupo. & $\rho$ \\
+C3 & A variável de menor dispersão decide a separação; a componente euclidiana isolada divide o grupo alongado. & Com $m=2$, o termo multivariado de $D_\lambda$ (Eq.~\ref{eq:effective}) é $(\sum_j d_{ijk}^{-1})^{-1}$, uma média harmônica dominada pela coordenada mais próxima do protótipo. & $F_{\max}$, $p_{ef}$, $D_\lambda$, $\lambda=0$ (MFCM), euclidiana (FCM) \\
+C4 & Nos controles, métricas globais ou por grupo (FCM-S, FCM-D) bastam. & $d_{ijk}=(x_{kj}-v_{ij})^2$ (Eq.~\ref{eq:rmfcm-distancia}) é coordenada a coordenada: não há pesos aprendidos nem covariância, que o GK modela. & $\bar r_w$, diagonal por grupo (FCM-D), covariância por grupo (GK) \\
+C5 & A regularização não é monotônica; seus extremos recuperam o MFCM ($\lambda=0$) e o FCM ($\lambda\to\infty$). & O componente multivariado não excede $p^{-m}\lVert\mathbf{x}-\mathbf{v}\rVert^2$ (Eqs.~\ref{eq:scale-bound} e \ref{eq:metric-bound}); $\kappa=\lambda p^m$ mede o peso do termo euclidiano, e $\kappa\gg1$ aproxima o RMFCM do FCM (Proposição 5). & $p$, $\kappa_{RM}$, $D_\lambda$, $\lambda=0.001$ (RMFCM) \\
+C6 & A regularização é necessária: sem ela, a coincidência em uma coordenada degenera o MFCM. & Para $\lambda>0$, $D_\lambda=0$ só se $\mathbf{x}=\mathbf{v}$ (Proposição 8); empates e caudas pesadas produzem $d_{ijk}\approx0$ em alguma coordenada, e o termo harmônico se anula. & curtose, $|$assimetria$|$, MAD$/\sigma$, fração MAD $=0$, proporção modal \\
+C7 & O Auto-RMFCM se aproxima do RMFCM fixo onde há heterogeneidade marginal; o método é sensível a unidades e à dimensão. & $\lambda_A=\rho_{\min}/(p^m\rho_{\max})$ com $\sigma_j MAD_j$ (Eq.~\ref{eq:auto-lambda}); $\kappa_A=\rho_{\min}/\rho_{\max}\le1$. & $H_{var}$, $H_{MAD}$, $\lambda_A$, $\kappa_A$, $D_\lambda$, $\lambda=\lambda_A$ (Auto) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Estatísticas dos dados, calculadas da mesma forma nos sintéticos (média de cada estatística em 100 amostras do cenário, semente 42, escala original) e em cada base real (espaço de agrupamento da condição P9); $^{+}$/$^{-}$: o melhor proposto ganha/perde em ARI. $\rho$: menor sobre maior classe; $H_w$, $D$, $I$: heterogeneidade entre variáveis, divergência entre classes e inversão das variâncias intraclasse relativas às marginais; $F_{\max}$ e $p_{ef}=(\sum_j F_j)^2/\sum_j F_j^2$: maior razão de Fisher por variável e número efetivo de variáveis que separam as classes; $\bar r_w$: correlação absoluta média intraclasse; curtose (excesso), $|$assimetria$|$ e MAD$/\sigma$: medianas nas variáveis (normal: 0, 0 e 0.67); fração MAD $=0$ e proporção modal: empates; $H_{var}$, $H_{MAD}$: $\log_{10}$ de máximo sobre mínimo das variâncias e MADs marginais; $\lambda_A$ por~\eqref{eq:auto-lambda}; $\kappa=\lambda p^m$ ($m=2$) para $\lambda=0.001$ e $\lambda_A$. Últimas linhas: fração de objetos cujo centro da própria classe é o protótipo mais próximo, usando os centros das classes como protótipos, em cada geometria. Os rótulos só descrevem os dados.}
+\label{tab:case-stats}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Estatística & S1$^{+}$ & S2$^{+}$ & S3$^{-}$ & S4$^{-}$ & Parkinsons$^{+}$ & Sonar$^{+}$ & Ionosphere$^{-}$ & Page Blocks$^{-}$ \\
+\midrule
+\multicolumn{9}{l}{\emph{Classes}} \\
+$\rho$ & 0.10 & 0.11 & 1.00 & 0.11 & 0.33 & 0.87 & 0.56 & 0.01 \\
+\midrule
+\multicolumn{9}{l}{\emph{Dispersão por grupo e variável}} \\
+$H_w$ & 0.48 & 0.64 & 0.75 & 0.29 & 0.64 & 0.36 & 7.82 & 2.20 \\
+$D$ & 0.151 & 0.193 & 0.026 & 0.026 & 0.202 & 0.086 & 0.357 & 0.341 \\
+$I$ & 1.000 & 1.000 & 0.000 & 0.160 & 0.693 & 0.875 & 0.896 & 0.547 \\
+\midrule
+\multicolumn{9}{l}{\emph{Separação por variável}} \\
+$F_{\max}$ & 1.96 & 2.93 & 4.69 & 2.10 & 0.47 & 0.23 & 0.37 & 0.51 \\
+$p_{ef}$ & 1.3 & 1.2 & 1.0 & 1.5 & 14.8 & 27.1 & 9.6 & 6.8 \\
+\midrule
+\multicolumn{9}{l}{\emph{Dependência entre variáveis}} \\
+$\bar r_w$ & 0.08 & 0.08 & 0.09 & 0.08 & 0.46 & 0.24 & 0.32 & 0.41 \\
+\midrule
+\multicolumn{9}{l}{\emph{Forma das marginais e empates}} \\
+curtose & 2.48 & 2.25 & -0.70 & 2.20 & 2.87 & 0.80 & -0.01 & 123.87 \\
+$|$assimetria$|$ & 1.09 & 1.12 & 0.09 & 1.22 & 1.61 & 0.93 & 0.60 & 8.93 \\
+MAD$/\sigma$ & 0.54 & 0.53 & 0.79 & 0.51 & 0.48 & 0.62 & 0.44 & 0.11 \\
+fração MAD $=0$ & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.03 & 0.00 \\
+proporção modal & 0.005 & 0.005 & 0.005 & 0.005 & 0.010 & 0.019 & 0.169 & 0.045 \\
+\midrule
+\multicolumn{9}{l}{\emph{Escala e regularização}} \\
+$p$ & 2 & 2 & 2 & 2 & 22 & 60 & 33 & 10 \\
+$H_{var}$ & 2.14 & 1.97 & 0.86 & 1.31 & 0.00 & 0.00 & 1.02 & 0.00 \\
+$H_{MAD}$ & 1.30 & 1.30 & 0.31 & 0.80 & 0.67 & 0.32 & 0.50 & 1.93 \\
+$\lambda_A$ & 1.1e-03 & 1.3e-03 & 4.6e-02 & 8.9e-03 & 4.4e-04 & 1.3e-04 & 2.9e-04 & 1.2e-04 \\
+$\kappa_{RM}$ & 0.004 & 0.004 & 0.004 & 0.004 & 0.484 & 3.600 & 1.089 & 0.100 \\
+$\kappa_A$ & 0.004 & 0.005 & 0.184 & 0.035 & 0.215 & 0.474 & 0.317 & 0.012 \\
+\midrule
+\multicolumn{9}{l}{\emph{Decisão com os protótipos verdadeiros}} \\
+euclidiana (FCM) & 0.843 & 0.807 & 0.929 & 0.921 & 0.738 & 0.712 & 0.783 & 0.883 \\
+$D_\lambda$, $\lambda=0$ (MFCM) & 0.986 & 0.987 & 0.935 & 0.990 & 0.585 & 0.601 & 0.664 & 0.385 \\
+$D_\lambda$, $\lambda=0.001$ (RMFCM) & 0.984 & 0.981 & 0.940 & 0.989 & 0.728 & 0.712 & 0.809 & 0.898 \\
+$D_\lambda$, $\lambda=\lambda_A$ (Auto) & 0.983 & 0.980 & 0.976 & 0.987 & 0.708 & 0.736 & 0.826 & 0.870 \\
+diagonal por grupo (FCM-D) & 0.986 & 0.991 & 0.984 & 0.995 & 0.703 & 0.736 & 0.843 & 0.853 \\
+covariância por grupo (GK) & 0.986 & 0.992 & 0.984 & 0.995 & 0.938 & 1.000 & 0.915 & 0.931 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nos sintéticos, $\Delta$ por métrica (Tabela~\ref{tab:case-perf}) é S1: positivo em ARI, NMI, FR, FARI, FJ e negativo em FS; S2: positivo em ARI, NMI, FR, FARI, FJ e negativo em FS; S3: negativo em todas as métricas; S4: negativo em todas as métricas. Pela métrica de referência, ARI, os propostos ganham em S1, S2 e perdem em S3, S4. As bases reais são lidas uma a uma e cada métrica separadamente; a Tabela~\ref{tab:case-ext} mostra, métrica a métrica, quais bases têm os maiores e os menores $\Delta$. A Tabela~\ref{tab:case-map} organiza a ponte: cada conclusão dos sintéticos (C1--C7) é associada à parte da formulação que a produz e às estatísticas dos dados que a verificam; a Tabela~\ref{tab:case-stats} traz os valores nos quatro cenários e nas quatro bases.
+
+\paragraph{C1: perfis de dispersão por grupo.} Nos sintéticos, $I$ e $D$ separam os cenários favoráveis ($I$ = 1.000 (S1), 1.000 (S2); $D$ = 0.151 (S1), 0.193 (S2)) dos controles ($I$ = 0.000 (S3), 0.160 (S4); $D$ = 0.026 (S3), 0.026 (S4)), enquanto $H_w$ não os separa ($H_w$ = 0.48 (S1), 0.64 (S2), 0.75 (S3), 0.29 (S4)). É o que prevê a Eq.~\eqref{eq:rmfcm-razao}: a pertinência por grupo e variável só traz informação que uma métrica única não traz quando cada grupo tem as suas variáveis de baixa dispersão. Com os limiares no ponto médio entre os dois conjuntos ($I>0.580$ e $D>0.089$), têm perfis próprios com inversão Parkinsons e Ionosphere; Parkinsons ganha e Ionosphere perde. A inversão acompanha os ganhos, como nos sintéticos, mas nos reais não é suficiente para eles. Valores nos reais: $I$ = 0.693 (Parkinsons), 0.875 (Sonar), 0.896 (Ionosphere), 0.547 (Page Blocks); $D$ = 0.202 (Parkinsons), 0.086 (Sonar), 0.357 (Ionosphere), 0.341 (Page Blocks).
+
+\paragraph{C2: desbalanceamento.} Nos sintéticos, $\rho$ = 0.10 (S1), 0.11 (S2), 1.00 (S3), 0.11 (S4): S4 tem classe minoritária e os propostos perdem, de modo que o tamanho das classes não decide; a regularização atua sobre a massa total de cada grupo, sem termo de tamanho. Nos reais, $\rho$ = 0.33 (Parkinsons), 0.87 (Sonar), 0.56 (Ionosphere), 0.01 (Page Blocks); o desbalanceamento não ordena ganhos e perdas, coerente com os sintéticos.
+
+\paragraph{C3: separação concentrada em uma variável.} Com $m=2$, o termo multivariado de $D_\lambda$ (Eq.~\eqref{eq:effective}) é uma média harmônica das distâncias por coordenada e decide pela coordenada mais próxima do protótipo. Nos sintéticos, a separação está em uma variável: $F_{\max}$ de 1.96 a 4.69 e $p_{ef}$ de 1.0 a 1.5; com os centros verdadeiros, a regra do MFCM ($\lambda=0$) acerta de 0.935 a 0.990, contra 0.843 (S1), 0.807 (S2), 0.929 (S3), 0.921 (S4) da regra euclidiana. Nos reais, $F_{\max}$ = 0.47 (Parkinsons), 0.23 (Sonar), 0.37 (Ionosphere), 0.51 (Page Blocks) e $p_{ef}$ = 14.8 (Parkinsons), 27.1 (Sonar), 9.6 (Ionosphere), 6.8 (Page Blocks): em todas as quatro bases, a separação está diluída em muitas variáveis fracas, fora da faixa dos sintéticos. A regra do MFCM acerta 0.585 (Parkinsons), 0.601 (Sonar), 0.664 (Ionosphere), 0.385 (Page Blocks), abaixo da euclidiana em todas as quatro bases (0.738 (Parkinsons), 0.712 (Sonar), 0.783 (Ionosphere), 0.883 (Page Blocks)). Nesse regime, nenhuma coordenada isolada separa as classes, e o termo harmônico perde a vantagem que tem nos sintéticos: é um regime que os cenários não cobrem e que vale para ganhos e perdas.
+
+\paragraph{C4: dissimilaridade por coordenada, sem covariância.} As populações sintéticas têm covariâncias diagonais, e $\bar r_w$ = 0.08 (S1), 0.08 (S2), 0.09 (S3), 0.08 (S4) é só flutuação amostral; nos controles, a geometria diagonal por grupo acerta 0.984 (S3), 0.995 (S4), contra 0.940 (S3), 0.989 (S4) da regra do RMFCM, o que explica a vantagem de FCM-S e FCM-D. Nos reais, $\bar r_w$ = 0.46 (Parkinsons), 0.24 (Sonar), 0.32 (Ionosphere), 0.41 (Page Blocks): há correlação intraclasse, que $d_{ijk}$ ignora. A geometria de covariância por grupo supera a do RMFCM em todas as quatro bases (0.938 (Parkinsons), 1.000 (Sonar), 0.915 (Ionosphere), 0.931 (Page Blocks), contra 0.728 (Parkinsons), 0.712 (Sonar), 0.809 (Ionosphere), 0.898 (Page Blocks)); como a covariância é estimada na própria amostra, com poucos objetos por variável na menor classe (2.2 (Parkinsons), 1.6 (Sonar), 3.8 (Ionosphere), 2.8 (Page Blocks)), esse acerto é otimista e indica a presença de estrutura de correlação, não um desempenho atingível. Nas perdas, o melhor concorrente em ARI é o GK em Ionosphere e Page Blocks, o único concorrente que modela covariância. A correlação também existe nas bases em que os propostos ganham, de modo que ela limita os propostos sem decidir sozinha o resultado.
+
+\paragraph{C5: escala da regularização.} Pelas Eqs.~\eqref{eq:scale-bound} e \eqref{eq:metric-bound}, o termo multivariado não excede $p^{-m}\lVert\mathbf{x}-\mathbf{v}\rVert^2$, e $\kappa=\lambda p^m$ mede o peso do termo euclidiano. Nos sintéticos ($p=2$), $\kappa_{RM}$ = 0.004: o RMFCM opera como um MFCM sem degenerescência, e a regra de decisão com $\lambda=0.001$ acerta quase o mesmo que a do MFCM (0.984 (S1), 0.981 (S2), 0.940 (S3), 0.989 (S4)). Nos reais, $p$ = 22 (Parkinsons), 60 (Sonar), 33 (Ionosphere), 10 (Page Blocks) e $\kappa_{RM}$ = 0.484 (Parkinsons), 3.600 (Sonar), 1.089 (Ionosphere), 0.100 (Page Blocks); em Sonar e Ionosphere, $\kappa_{RM}\ge1$ e, pela Proposição 5, o RMFCM se aproxima do FCM; em Parkinsons e Page Blocks, o termo multivariado ainda pesa. A regularização eleva o acerto da regra de decisão em relação ao MFCM em todas as quatro bases (0.728 (Parkinsons), 0.712 (Sonar), 0.809 (Ionosphere), 0.898 (Page Blocks)). Nos reais, portanto, o ganho do RMFCM sobre o MFCM vem da componente euclidiana, ao passo que, nos sintéticos, vem da componente multivariada.
+
+\paragraph{C6: empates e caudas.} A regularização foi introduzida para impedir que a coincidência em uma coordenada anule a dissimilaridade (Proposição 8). Nos sintéticos não há empates (fração MAD $=0$ de 0.00) e a forma das marginais vem só da mistura (curtose de -0.70 a 2.48, MAD$/\sigma$ de 0.51 a 0.79). Fora da faixa dos sintéticos, por base: Parkinsons: curtose, $|$assimetria$|$, MAD$/\sigma$, proporção modal; Sonar: proporção modal; Ionosphere: MAD$/\sigma$, fração MAD $=0$, proporção modal; Page Blocks: curtose, $|$assimetria$|$, MAD$/\sigma$, proporção modal. As bases em que os propostos perdem se afastam mais da faixa dos sintéticos do que as em que ganham em MAD$/\sigma$, proporção modal (MAD$/\sigma$ = 0.48 (Parkinsons), 0.62 (Sonar), 0.44 (Ionosphere), 0.11 (Page Blocks); proporção modal = 0.010 (Parkinsons), 0.019 (Sonar), 0.169 (Ionosphere), 0.045 (Page Blocks)): caudas pesadas e empates concentram os objetos em poucos valores, produzem $d_{ijk}\approx0$ e anulam o termo harmônico, que é justamente onde a regra do MFCM tem o menor acerto (0.664 (Ionosphere), 0.385 (Page Blocks)).
+
+\paragraph{C7: calibração do Auto-RMFCM.} Nos sintéticos, a heterogeneidade marginal é grande ($H_{MAD}$ = 1.30 (S1), 1.30 (S2), 0.31 (S3), 0.80 (S4)) e $\lambda_A$ fica entre 1.1e-03 e 4.6e-02. Em P9, a padronização remove a heterogeneidade das variâncias ($H_{var}$ = 0.00 (Parkinsons), 0.00 (Sonar), 1.02 (Ionosphere), 0.00 (Page Blocks); valores positivos vêm de variáveis binárias, que não são padronizadas), e $\lambda_A$ passa a depender dos MADs relativos e de $p^{-m}$: $\lambda_A$ = 4.4e-04 (Parkinsons), 1.3e-04 (Sonar), 2.9e-04 (Ionosphere), 1.2e-04 (Page Blocks), com $\kappa_A$ = 0.215 (Parkinsons), 0.474 (Sonar), 0.317 (Ionosphere), 0.012 (Page Blocks). A regra do Auto-RMFCM acerta 0.708 (Parkinsons), 0.736 (Sonar), 0.826 (Ionosphere), 0.870 (Page Blocks), contra 0.728 (Parkinsons), 0.712 (Sonar), 0.809 (Ionosphere), 0.898 (Page Blocks) da regra com $\lambda=0.001$.
+
+\paragraph{Síntese.} Parkinsons (ganha em ARI, $\Delta=+0.091$) fica dentro da faixa dos sintéticos em $\rho$, $H_w$, $I$, fração MAD $=0$, $H_{MAD}$ e fora dela em $D$, $F_{\max}$, $p_{ef}$, $\bar r_w$, curtose, $|$assimetria$|$, MAD$/\sigma$, proporção modal, $p$, $H_{var}$, $\lambda_A$, $\kappa_{RM}$, $\kappa_A$. Sonar (ganha em ARI, $\Delta=+0.047$) fica dentro da faixa dos sintéticos em $\rho$, $H_w$, $D$, $I$, curtose, $|$assimetria$|$, MAD$/\sigma$, fração MAD $=0$, $H_{MAD}$ e fora dela em $F_{\max}$, $p_{ef}$, $\bar r_w$, proporção modal, $p$, $H_{var}$, $\lambda_A$, $\kappa_{RM}$, $\kappa_A$. Ionosphere (perde em ARI, $\Delta=-0.326$) fica dentro da faixa dos sintéticos em $\rho$, $I$, curtose, $|$assimetria$|$, $H_{var}$, $H_{MAD}$ e fora dela em $H_w$, $D$, $F_{\max}$, $p_{ef}$, $\bar r_w$, MAD$/\sigma$, fração MAD $=0$, proporção modal, $p$, $\lambda_A$, $\kappa_{RM}$, $\kappa_A$. Page Blocks (perde em ARI, $\Delta=-0.289$) fica dentro da faixa dos sintéticos em $I$, fração MAD $=0$, $\kappa_A$ e fora dela em $\rho$, $H_w$, $D$, $F_{\max}$, $p_{ef}$, $\bar r_w$, curtose, $|$assimetria$|$, MAD$/\sigma$, proporção modal, $p$, $H_{var}$, $H_{MAD}$, $\lambda_A$, $\kappa_{RM}$. As quatro bases ficam fora da faixa dos sintéticos em $F_{\max}$, $p_{ef}$, $\bar r_w$, proporção modal, $p$, $\lambda_A$, $\kappa_{RM}$: essas características delimitam o alcance das conclusões sintéticas, que se referem a $p=2$, uma variável separadora, covariâncias diagonais e $\kappa_{RM}\ll1$. A ponte se sustenta em C1 e C6: o ganho aparece com perfis de dispersão próprios por grupo, como em S1 e S2; as perdas concentram-se onde caudas pesadas e empates degeneram o termo multivariado. C3 a C5 mostram por que o ganho real é menor do que nos sintéticos: com muitas variáveis que separam pouco cada uma e correlação intraclasse, a decisão do RMFCM passa a depender da componente euclidiana. Por usarem os rótulos, essas estatísticas descrevem os dados e não orientam a escolha do método em um problema novo; quatro bases não permitem generalização.
+
 \subsection{Discussão dos resultados reais}
 Os resultados variam com a condição de pré-processamento, e por isso cada condição é analisada separadamente (Tabela~\ref{tab:real-summary}). Posições do Auto-RMFCM e do RMFCM entre os nove métodos no posto médio de ARI, por condição: P1: 7 e 8; P2: 4 e 8; P3: 7 e 8; P4: 4 e 8; P5: 7 e 8; P6: 6 e 9; P7: 7 e 8; P8: 6 e 8; P9: 2 e 1. Na condição sem PCA (P9), os postos médios de ARI do RMFCM e do Auto-RMFCM são 4.20 (1.\textsuperscript{o}) e 4.48 (2.\textsuperscript{o}); o teste de Friedman em ARI nessa condição não é significativo ($p_{Holm}=0.6412$), e as diferenças par a par significativas em ARI após Holm são: RMFCM sobre MFCM (19/0/4). A vantagem sem PCA é, portanto, de posição média, não de superioridade estatisticamente demonstrada. 
 
-Número de bases sem variáveis categóricas em que o proposto supera o maior ARI dos sete concorrentes, por condição: P1: 2 (Auto) e 2 (RMFCM) de 23; P2: 4 (Auto) e 1 (RMFCM) de 23; P3: 0 (Auto) e 0 (RMFCM) de 23; P4: 1 (Auto) e 0 (RMFCM) de 23; P5: 3 (Auto) e 2 (RMFCM) de 23; P6: 4 (Auto) e 1 (RMFCM) de 23; P7: 0 (Auto) e 0 (RMFCM) de 23; P8: 1 (Auto) e 0 (RMFCM) de 23; P9: 4 (Auto) e 5 (RMFCM) de 23.
+Número de bases sem variáveis categóricas em que o proposto supera o maior ARI dos sete concorrentes, por condição: P1: 2 (Auto) e 2 (RMFCM) de 23; P2: 4 (Auto) e 1 (RMFCM) de 23; P3: 0 (Auto) e 0 (RMFCM) de 23; P4: 1 (Auto) e 0 (RMFCM) de 23; P5: 3 (Auto) e 2 (RMFCM) de 23; P6: 4 (Auto) e 1 (RMFCM) de 23; P7: 0 (Auto) e 0 (RMFCM) de 23; P8: 1 (Auto) e 0 (RMFCM) de 23; P9: 4 (Auto) e 5 (RMFCM) de 23. Os estudos de caso da Seção~\ref{sec:cases} comparam a estrutura de dispersão das bases de P9 em que os propostos mais ganham e mais perdem com a dos cenários sintéticos.
 
 Com a calibração restrita às variáveis de MAD positivo, $\lambda_A=0$ ocorreu, nas bases sem variáveis categóricas, apenas onde todas as variáveis têm MAD nulo (P9: 1). Com PCA de duas ou cinco componentes (P1--P8), $p$ é pequeno e o limite superior $p^{-m}$ de $\lambda_A$ é relativamente grande ($0.25$ para $p=2$ e $0.04$ para $p=5$); em P9, sem PCA, $p$ é o número original de atributos e o limite é bem menor. Com branqueamento, as componentes contínuas têm variância unitária e $\lambda_A$ depende somente dos MADs relativos. Diferenças entre condições não devem ser atribuídas exclusivamente ao ajuste de $\lambda$, pois a transformação modifica o próprio critério de agrupamento. A restrição a MAD positivo foi introduzida depois de observado, nestes mesmos dados, o colapso da regra anterior; a melhora correspondente em P9 não é, portanto, uma validação independente da regra.
 \clearpage
 \section{Discussão e ameaças à validade}
 A contribuição do RMFCM é a ligação explícita entre a pertinência por variável e a pertinência agregada. A regularização corrige a dissimilaridade nula causada por coincidência em uma única coordenada quando $\lambda>0$, preserva a proporcionalidade intragrupo do MFCM para protótipos fixos e não introduz métricas aprendidas. A propriedade $p^{-m}$ explica a escala reduzida da regularização, mas não implica que a razão de dispersões marginais seja um estimador consistente do melhor $\lambda$. A versão automática oferece uma parametrização determinística, não uma minimização conjunta do critério de agrupamento.
 
-As principais ameaças à validade são: a seleção exploratória dos cenários sintéticos, com dois grupos e duas dimensões; a sensibilidade a unidades; a restrição da calibração às variáveis de MAD positivo, introduzida depois de observado o colapso da regra anterior nos mesmos dados reais e, portanto, sem validação independente; a redução por PCA a duas ou cinco componentes em oito das nove condições reais, que altera a heterogeneidade marginal usada pela calibração; a exclusão das seis bases de maior custo; os critérios de parada distintos entre as implementações concorrentes e as propostas; a definição comum de protótipos induzidos para $E_V$; e a comparação com um conjunto limitado de concorrentes. O benchmark fixa $m=2$ e conhece $c$. Os tempos dependem da implementação, da tolerância e da grade de busca.
+As principais ameaças à validade são: a seleção exploratória dos cenários sintéticos, com dois grupos e duas dimensões; a sensibilidade a unidades; a restrição da calibração às variáveis de MAD positivo, introduzida depois de observado o colapso da regra anterior nos mesmos dados reais e, portanto, sem validação independente; a redução por PCA a duas ou cinco componentes em oito das nove condições reais, que altera a heterogeneidade marginal usada pela calibração; a exclusão das seis bases de maior custo; nos estudos de caso, a escolha de quatro bases pelos extremos do desempenho e descritores calculados com os rótulos, apenas descritivos; os critérios de parada distintos entre as implementações concorrentes e as propostas; a definição comum de protótipos induzidos para $E_V$; e a comparação com um conjunto limitado de concorrentes. O benchmark fixa $m=2$ e conhece $c$. Os tempos dependem da implementação, da tolerância e da grade de busca.
 
 \section{Conclusão}
 Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão de dispersões entre grupos, o RMFCM regularizado pode melhorar a recuperação dos grupos e dos protótipos em relação ao MFCM e ao FCM adaptativo. O Auto-RMFCM pode aproximar-se do desempenho do RMFCM com a referência fixa nessas condições, evitando a busca completa. Quando uma métrica global ou por grupo descreve adequadamente as dispersões, os concorrentes adaptativos podem ser mais adequados. Em dados reais, o desempenho depende da condição de pré-processamento: sem PCA, a calibração restrita às variáveis de MAD positivo deixa de reduzir o Auto-RMFCM ao MFCM, mas a regra marginal não garante desempenho semelhante à referência fixa em todas as bases, e com PCA os concorrentes adaptativos tendem a ser superiores. A recomendação é condicional: considerar o RMFCM em estruturas de dispersão muito distintas, avaliando a escala, a dimensionalidade e a adequação de distâncias adaptativas, sem adotar a calibração automática como regra universal.
