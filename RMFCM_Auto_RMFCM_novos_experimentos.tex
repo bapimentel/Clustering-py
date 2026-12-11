@@ -680,6 +680,8 @@ T_{\mathrm{grade}}=\sum_{\lambda\in\Lambda} T_{RMFCM}(\lambda),\qquad
 S=\frac{T_{\mathrm{grade}}}{T_{Auto-RMFCM}}.
 \end{equation}
 
+A relação entre o tempo de processamento e o desempenho é analisada separadamente para cada métrica, em cada cenário sintético e em cada condição real. Entre os métodos, cada um é representado pelo par (tempo, desempenho): nos sintéticos, o tempo médio por réplica e a média da métrica; nos reais, a média geométrica do tempo entre as bases, que varia em ordens de grandeza entre elas, e o posto médio da métrica na condição. Um método pertence à fronteira de Pareto quando nenhum outro é, ao mesmo tempo, não mais lento e não pior, sendo estritamente melhor em pelo menos um dos dois; a correlação de Spearman entre tempo e desempenho dos nove métodos indica se os métodos mais caros tendem a ser os melhores. Nos sintéticos, calcula-se também, para cada método, a correlação ao longo das réplicas entre o tempo e a métrica, com correção de Holm.
+
 \section{Experimentos com dados sintéticos}
 \label{sec:synthetic}
 Cada cenário contém dois grupos gaussianos bivariados de tamanhos fixos, com matriz de covariância diagonal (ids 47 a 50 de \texttt{datasets\_synthetic.py}). As amostras são geradas sem contaminação, variáveis irrelevantes artificiais ou rotação. Não se aplica padronização, pois o objetivo é investigar explicitamente a heterogeneidade entre as escalas das variáveis.
@@ -1919,6 +1921,91 @@ Speedup (grade/Auto) & 10.21 & 10.09 & 12.76 & 11.81 \\
 
 \paragraph{Síntese dos sintéticos.} Os dois cenários favoráveis combinam heterogeneidade extrema entre variáveis, inversão de dispersão relativa entre grupos e uma classe minoritária. O desempenho nos controles impede atribuir a vantagem somente ao desbalanceamento ou alongamento. A hipótese é que pertinências específicas por indivíduo, grupo e variável, regularizadas por uma associação global, sejam úteis quando a relevância espacial não é bem representada por pesos uniformes ou por uma única métrica diagonal. Os quatro cenários são demonstrações de regimes selecionados exploratoriamente, não um teste causal isolando cada fator. A Figura~\ref{fig:sensitivity} mostra que a regularização não possui relação monotônica com o ARI; seus extremos recuperam comportamentos próximos ao MFCM ou ao FCM. Não houve seleção de partição por índice externo durante as inicializações. A silhueta difusa é a exceção nos cenários favoráveis: por ser um índice interno de compacidade e separação euclidianas, ela favorece partições que cortam o grupo alongado em regiões compactas, justamente o erro que a proposta evita; por isso a FS não mede recuperação da estrutura verdadeira e é lida separadamente das métricas externas.
 \clearpage
+\subsection{Tempo de processamento e desempenho}
+\label{sec:syn-time}
+As Figuras~\ref{fig:tp-S1}--\ref{fig:tp-S4} relacionam o tempo de CPU por réplica ao desempenho em cada métrica, e a Tabela~\ref{tab:s-tradeoff} resume, por cenário e métrica, a correlação entre tempo e desempenho dos nove métodos e a fronteira de Pareto. Os tempos são os da Tabela~\ref{tab:s-time}. Na ordenação por tempo, o Auto-RMFCM ocupa as posições S1: 6.\textsuperscript{o}, S2: 8.\textsuperscript{o}, S3: 6.\textsuperscript{o}, S4: 8.\textsuperscript{o} entre os nove métodos; o método mais lento é GK em todos os cenários, com S1: 4.5, S2: 4.0, S3: 1.5, S4: 4.9 vezes o tempo do automático. O Auto-RMFCM custa S1: 3.2, S2: 4.6, S3: 3.5, S4: 3.7 vezes o FCM e, em relação ao RMFCM com $\lambda$ fixo, a razão de tempos é S1: 1.00, S2: 1.12, S3: 0.83, S4: 1.06: o cálculo de $\lambda$ por~\eqref{eq:auto-lambda} é desprezível diante das inicializações, e a diferença entre os dois reflete o número de iterações até a convergência com cada $\lambda$.
+
+Nos cenários favoráveis (S1 e S2), o Auto-RMFCM está na fronteira de Pareto em 9 e o RMFCM em 12 das 12 combinações de cenário e métrica externa (ARI, NMI, FR, FARI, FJ e $E_V$): nesses casos, os métodos mais rápidos (FCM, FCM-MFCM, FCM-S, MFCM) só são preferíveis se o tempo for o critério dominante, pois o ganho de desempenho dos propostos é grande diante de um custo de poucas vezes o do FCM. Nos controles (S3 e S4), o Auto-RMFCM está na fronteira em 0 e o RMFCM em 0 das 12 combinações, e as distâncias adaptativas (FCM-S, FCM-D, FCM-WD) obtêm desempenho superior com tempo igual ou menor; o GK, além de mais lento, está na fronteira em 0 das 28 combinações. Em FS, índice interno, a fronteira é S1: FCM, F-MFCM; S2: FCM; S3: FCM; S4: FCM: o FCM euclidiano, o mais rápido, tem também a maior silhueta, coerente com a leitura da FS como medida de compacidade e não de recuperação da estrutura.
+
+Entre os métodos, das 24 correlações de Spearman nas métricas externas, 23 são positivas e 5 têm $p<0.05$ sem correção, com $k=9$ pontos. As associações são predominantemente positivas: os métodos mais rápidos (FCM e FCM-MFCM, que coincidem com $p=2$) são também os de pior recuperação, mas a relação não é monotônica: o GK, o mais lento, não é o melhor método em nenhuma combinação, e entre os métodos de custo intermediário a ordenação de desempenho muda com o cenário. O custo adicional só se traduz em desempenho no regime de dispersões para o qual cada método foi desenhado. A busca na grade de $\lambda$ custa S1: 10.2, S2: 10.1, S3: 12.8, S4: 11.8 vezes o Auto-RMFCM, e a diferença entre o melhor ARI da grade, escolhido com os rótulos e portanto inalcançável na prática, e o ARI do automático é S1: +0.0041, S2: -0.0022, S3: +0.2740, S4: +0.0013. Nos cenários favoráveis, a calibração automática obtém praticamente o desempenho do oráculo por cerca de um décimo do custo da busca; nos controles, nem a busca completa alcança os concorrentes adaptativos (Figuras~\ref{fig:tp-S3} e~\ref{fig:tp-S4}).
+
+Dentro de cada método, ao longo das réplicas (Tabela~\ref{tab:s-within}, no Apêndice), 40 das 252 correlações entre tempo e desempenho são significativas após Holm (15 positivas e 25 negativas), e a de maior módulo é $\rho=-0.60$ (FCM-D, FARI, S4). Para os propostos, nenhuma dessas correlações é significativa: as réplicas que demoram mais não produzem partições sistematicamente melhores nem piores. Como as inicializações são as mesmas, o tempo de uma réplica reflete principalmente o número de iterações que a amostra exige até a convergência.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_S1.png}
+\caption{Tempo de CPU por réplica (100 inicializações, escala logarítmica) e desempenho médio nas 100 réplicas do cenário S1, um painel por métrica; as barras verticais são IC de 95\%. Em $E_V$ o eixo vertical é invertido, de modo que, em todos os painéis, cima e esquerda são melhores. A linha tracejada liga a fronteira de Pareto dos nove métodos principais (métodos circulados: nenhum outro é ao mesmo tempo mais rápido e melhor). O losango vazado é a busca na grade de 12 valores de $\lambda$: soma dos tempos e melhor valor médio da grade, escolhido com os rótulos (oráculo), apenas como referência.}
+\label{fig:tp-S1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_S2.png}
+\caption{Tempo de CPU por réplica (100 inicializações, escala logarítmica) e desempenho médio nas 100 réplicas do cenário S2, um painel por métrica; as barras verticais são IC de 95\%. Em $E_V$ o eixo vertical é invertido, de modo que, em todos os painéis, cima e esquerda são melhores. A linha tracejada liga a fronteira de Pareto dos nove métodos principais (métodos circulados: nenhum outro é ao mesmo tempo mais rápido e melhor). O losango vazado é a busca na grade de 12 valores de $\lambda$: soma dos tempos e melhor valor médio da grade, escolhido com os rótulos (oráculo), apenas como referência.}
+\label{fig:tp-S2}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_S3.png}
+\caption{Tempo de CPU por réplica (100 inicializações, escala logarítmica) e desempenho médio nas 100 réplicas do cenário S3, um painel por métrica; as barras verticais são IC de 95\%. Em $E_V$ o eixo vertical é invertido, de modo que, em todos os painéis, cima e esquerda são melhores. A linha tracejada liga a fronteira de Pareto dos nove métodos principais (métodos circulados: nenhum outro é ao mesmo tempo mais rápido e melhor). O losango vazado é a busca na grade de 12 valores de $\lambda$: soma dos tempos e melhor valor médio da grade, escolhido com os rótulos (oráculo), apenas como referência.}
+\label{fig:tp-S3}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_S4.png}
+\caption{Tempo de CPU por réplica (100 inicializações, escala logarítmica) e desempenho médio nas 100 réplicas do cenário S4, um painel por métrica; as barras verticais são IC de 95\%. Em $E_V$ o eixo vertical é invertido, de modo que, em todos os painéis, cima e esquerda são melhores. A linha tracejada liga a fronteira de Pareto dos nove métodos principais (métodos circulados: nenhum outro é ao mesmo tempo mais rápido e melhor). O losango vazado é a busca na grade de 12 valores de $\lambda$: soma dos tempos e melhor valor médio da grade, escolhido com os rótulos (oráculo), apenas como referência.}
+\label{fig:tp-S4}
+\end{figure}
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{llrl}
+\caption{Tempo e desempenho entre os nove métodos principais, por cenário e métrica. $\rho$: correlação de Spearman entre o tempo médio de CPU e o desempenho médio dos métodos (em $E_V$, com o sinal trocado, de modo que $\rho>0$ significa que os métodos mais lentos são os melhores em todas as métricas), com o valor $p$ sem correção entre parênteses ($k=9$ pontos). Fronteira de Pareto: métodos que nenhum outro supera ao mesmo tempo em tempo e desempenho, do mais rápido ao mais lento.}\label{tab:s-tradeoff}\\
+\toprule
+Cenário & Métrica & $\rho$ ($p$) & Fronteira de Pareto \\
+\midrule
+\endfirsthead
+\toprule
+Cenário & Métrica & $\rho$ ($p$) & Fronteira de Pareto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+S1 & ARI & +0.53 (0.139) & FCM, MFCM, FCM-S, FCM-WD, Auto, RM \\
+S1 & NMI & +0.63 (0.067) & FCM, MFCM, FCM-S, FCM-WD, Auto, RM \\
+S1 & FR & +0.77 (0.016) & FCM, MFCM, FCM-S, FCM-WD, Auto, RM \\
+S1 & FARI & +0.52 (0.154) & FCM, MFCM, FCM-WD, Auto, RM \\
+S1 & FJ & +0.52 (0.154) & FCM, MFCM, FCM-WD, Auto, RM \\
+S1 & FS & -0.35 (0.356) & FCM, F-MFCM \\
+S1 & EV & +0.63 (0.067) & FCM, MFCM, FCM-S, FCM-WD, Auto, RM \\
+S2 & ARI & +0.72 (0.030) & FCM, F-MFCM, FCM-S, FCM-WD, FCM-D, RM, Auto \\
+S2 & NMI & +0.63 (0.067) & FCM, F-MFCM, FCM-S, RM, Auto \\
+S2 & FR & +0.85 (0.004) & FCM, FCM-S, FCM-WD, FCM-D, RM \\
+S2 & FARI & +0.60 (0.088) & FCM, FCM-S, MFCM, FCM-WD, RM \\
+S2 & FJ & +0.70 (0.036) & FCM, FCM-S, MFCM, FCM-WD, RM \\
+S2 & FS & -0.60 (0.088) & FCM \\
+S2 & EV & +0.78 (0.013) & FCM, FCM-S, FCM-WD, RM, Auto \\
+S3 & ARI & +0.23 (0.559) & FCM, FCM-S \\
+S3 & NMI & +0.23 (0.559) & FCM, FCM-S \\
+S3 & FR & +0.47 (0.205) & FCM, F-MFCM, FCM-S, FCM-D, FCM-WD \\
+S3 & FARI & +0.47 (0.205) & FCM, F-MFCM, FCM-S, FCM-D, FCM-WD \\
+S3 & FJ & +0.47 (0.205) & FCM, F-MFCM, FCM-S, FCM-D, FCM-WD \\
+S3 & FS & -0.65 (0.058) & FCM \\
+S3 & EV & +0.27 (0.488) & FCM, F-MFCM, FCM-S, FCM-WD \\
+S4 & ARI & +0.20 (0.606) & FCM, F-MFCM, FCM-WD, FCM-S \\
+S4 & NMI & +0.25 (0.516) & FCM, F-MFCM, FCM-WD, FCM-S \\
+S4 & FR & +0.17 (0.668) & FCM, FCM-WD \\
+S4 & FARI & +0.17 (0.668) & FCM, FCM-WD \\
+S4 & FJ & +0.17 (0.668) & FCM, FCM-WD \\
+S4 & FS & -0.68 (0.042) & FCM \\
+S4 & EV & -0.08 (0.831) & FCM, FCM-WD \\
+\end{longtable}
+\endgroup
+
+\clearpage
 \section{Experimentos em dados reais da UCI}
 \label{sec:real}
 \subsection{Bases e pré-processamento}
@@ -2768,6 +2855,164 @@ P9 & Auto & -0.14 (0.522) & -0.29 (0.174) & +0.10 (0.657) & +0.28 (0.196) \\
 \endgroup
 
 \clearpage
+\subsection{Tempo de processamento e desempenho}
+\label{sec:real-time}
+As Figuras~\ref{fig:tp-P1}--\ref{fig:tp-P9} relacionam, em cada condição, o tempo de CPU ao posto médio em cada métrica, e as Tabelas~\ref{tab:r-speed} e~\ref{tab:r-tradeoff} resumem os tempos, a correlação entre tempo e desempenho e a fronteira de Pareto. Como o tempo varia em ordens de grandeza entre as bases, usa-se a média geométrica entre as bases, que não é dominada pelas maiores, em vez da soma da Tabela~\ref{tab:r-times}. Na ordenação por esse tempo, o Auto-RMFCM ocupa as posições P1: 1, P2: 1, P3: 2, P4: 2, P5: 1, P6: 1, P7: 3, P8: 2, P9: 2 entre os nove métodos, e é o mais rápido em 4 das 9 condições (P1, P2, P5, P6). Ele é mais rápido que o RMFCM com $\lambda=10^{-3}$ na maioria das bases (P1: 23/23, P2: 23/23, P3: 23/23, P4: 23/23, P5: 23/23, P6: 23/23, P7: 23/23, P8: 23/23, P9: 21/23), com mediana da razão RMFCM/Auto de P1: 5.4, P2: 6.9, P3: 4.0, P4: 4.2, P5: 5.0, P6: 5.7, P7: 3.7, P8: 4.1, P9: 3.4. A mediana de $\lambda_A$ excede $10^{-3}$ em 9 das 9 condições (Tabela~\ref{tab:r-lamsum}); um $\lambda$ maior aproxima o critério do FCM, que converge em menos iterações, o que é uma explicação plausível, mas não verificada, pois os arquivos de resultados não registram o número de iterações. O GK é o mais lento em todas as condições.
+
+Na fronteira de Pareto, nas métricas externas (ARI, NMI, FR, FARI e FJ), o Auto-RMFCM aparece em 31 das 45 combinações de condição e métrica, o RMFCM em 2, o FCM em 36 e o GK em 0. A presença do Auto-RMFCM decorre sobretudo do seu baixo custo: em várias condições com PCA, ele é o mais rápido e entra na fronteira mesmo sem ter o melhor posto, ao passo que os concorrentes adaptativos de melhor posto a completam com custo maior. O RMFCM com $\lambda$ fixo é, em geral, dominado: custa mais que o Auto-RMFCM sem compensar com posto melhor de forma consistente. Na condição sem PCA (P9), a fronteira é ARI: FCM, Auto, RM; NMI: FCM, Auto, FCM-S; FR: FCM, Auto, FCM-D; FARI: FCM, Auto, FCM-D, RM; FJ: FCM, Auto, FCM-D, FCM-WD.
+
+Entre os métodos, das 45 correlações de Spearman nas métricas externas, 10 são positivas e 35 negativas, e 10 têm $p<0.05$ sem correção: os métodos mais lentos tendem a ter postos piores, ao contrário dos sintéticos, mas a associação é fraca na maior parte das condições e métricas, e não há relação monotônica entre custo e desempenho; o método mais caro (GK) não tem o menor posto em nenhuma combinação. Não se estima a correlação entre tempo e desempenho dentro de cada método ao longo das bases, pois ali o tempo é determinado principalmente por $n$, $p$ e $c$, que também alteram a dificuldade do agrupamento. Em resumo, nos dados reais o Auto-RMFCM é uma opção de baixo custo cujo desempenho depende da condição, e não um compromisso que troque tempo por desempenho; quando um concorrente adaptativo tem posto melhor, o custo adicional em relação ao automático é de poucas vezes, inferior ao da busca na grade de $\lambda$.
+
+\begin{table}[htbp]
+\centering
+\tiny
+\caption{Tempo de CPU por condição nas bases sem variáveis categóricas: média geométrica entre as bases do tempo das 200 inicializações (s), por método e para a grade (soma dos cinco valores fixos de $\lambda$ em cada base); número de bases em que o Auto-RMFCM é mais rápido que o RMFCM ($\lambda=10^{-3}$) e mediana, entre as bases, da razão de tempos RMFCM/Auto.}
+\label{tab:r-speed}
+\begin{tabular}{lrrrrrrrrrrrrr}
+\toprule
+Cond. & $N$ & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto & Grade & Auto $<$ RM & RM/Auto \\
+\midrule
+P1 & 23 & 5.85 & 4.04 & 14.44 & 2.40 & 6.10 & 3.20 & 5.64 & 8.51 & 1.69 & 36.7 & 23 & 5.4 \\
+P2 & 23 & 3.69 & 1.98 & 10.47 & 2.39 & 5.65 & 3.40 & 4.02 & 5.51 & 0.91 & 24.4 & 23 & 6.9 \\
+P3 & 23 & 10.11 & 8.44 & 26.19 & 2.33 & 15.21 & 6.05 & 7.41 & 19.06 & 4.61 & 78.9 & 23 & 4.0 \\
+P4 & 23 & 7.79 & 4.81 & 16.95 & 3.80 & 18.14 & 8.29 & 6.11 & 17.53 & 4.16 & 72.7 & 23 & 4.2 \\
+P5 & 23 & 5.43 & 4.06 & 14.96 & 2.36 & 6.25 & 3.06 & 5.97 & 8.47 & 1.76 & 37.5 & 23 & 5.0 \\
+P6 & 23 & 3.25 & 1.97 & 10.26 & 2.98 & 5.18 & 4.35 & 4.36 & 5.40 & 1.02 & 24.1 & 23 & 5.7 \\
+P7 & 23 & 9.94 & 9.07 & 26.33 & 2.25 & 14.21 & 5.43 & 7.57 & 20.85 & 5.64 & 82.5 & 23 & 3.7 \\
+P8 & 23 & 7.76 & 5.58 & 17.86 & 4.05 & 18.22 & 7.84 & 6.09 & 17.70 & 4.33 & 75.1 & 23 & 4.1 \\
+P9 & 23 & 11.30 & 8.22 & 63.93 & 2.63 & 8.46 & 11.26 & 12.73 & 16.97 & 5.02 & 67.5 & 21 & 3.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{llrl}
+\caption{Tempo e desempenho entre os nove métodos, por condição e métrica, nas bases sem variáveis categóricas. $\rho$: correlação de Spearman entre a média geométrica do tempo e o desempenho (posto médio com o sinal trocado; $\rho>0$: os métodos mais lentos são os de melhor posto), com o valor $p$ sem correção ($k=9$). Fronteira de Pareto: métodos que nenhum outro supera ao mesmo tempo em tempo e posto, do mais rápido ao mais lento.}\label{tab:r-tradeoff}\\
+\toprule
+Cond. & Métrica & $\rho$ ($p$) & Fronteira de Pareto \\
+\midrule
+\endfirsthead
+\toprule
+Cond. & Métrica & $\rho$ ($p$) & Fronteira de Pareto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+P1 & ARI & -0.45 (0.224) & Auto, FCM \\
+P1 & NMI & -0.47 (0.205) & Auto, FCM \\
+P1 & FR & +0.01 (0.983) & Auto, FCM-WD \\
+P1 & FARI & -0.28 (0.458) & Auto, FCM, FCM-S, FCM-WD \\
+P1 & FJ & +0.07 (0.865) & Auto, FCM, FCM-S, FCM-WD \\
+P1 & FS & -0.53 (0.139) & Auto, FCM \\
+P2 & ARI & -0.68 (0.042) & Auto, FCM-S, FCM \\
+P2 & NMI & -0.77 (0.015) & Auto, FCM-S, FCM \\
+P2 & FR & +0.15 (0.699) & Auto, FCM-S, FCM-D, FCM-WD \\
+P2 & FARI & -0.32 (0.404) & Auto, FCM-S, FCM-WD \\
+P2 & FJ & +0.10 (0.798) & Auto, FCM-S, FCM-D, FCM-WD \\
+P2 & FS & -0.68 (0.042) & Auto, FCM-S, FCM \\
+P3 & ARI & -0.33 (0.381) & FCM, F-MFCM, FCM-S \\
+P3 & NMI & -0.50 (0.168) & FCM, FCM-WD \\
+P3 & FR & -0.58 (0.099) & FCM \\
+P3 & FARI & -0.52 (0.154) & FCM, FCM-WD \\
+P3 & FJ & -0.48 (0.187) & FCM, FCM-WD \\
+P3 & FS & -0.48 (0.187) & FCM \\
+P4 & ARI & -0.82 (0.007) & FCM, FCM-S \\
+P4 & NMI & -0.67 (0.050) & FCM, FCM-S \\
+P4 & FR & -0.07 (0.865) & FCM, Auto, FCM-S, FCM-WD, FCM-D \\
+P4 & FARI & -0.08 (0.831) & FCM, Auto, FCM-S, FCM-WD \\
+P4 & FJ & +0.10 (0.798) & FCM, Auto, FCM-WD \\
+P4 & FS & -0.70 (0.036) & FCM \\
+P5 & ARI & -0.33 (0.381) & Auto, FCM, FCM-S, FCM-WD \\
+P5 & NMI & -0.27 (0.488) & Auto, FCM, F-MFCM, FCM-S \\
+P5 & FR & -0.05 (0.898) & Auto, FCM, F-MFCM, FCM-D, FCM-WD \\
+P5 & FARI & -0.23 (0.546) & Auto, FCM, F-MFCM, FCM-D, FCM-WD \\
+P5 & FJ & -0.02 (0.966) & Auto, FCM, FCM-S, FCM-D, FCM-WD \\
+P5 & FS & -0.58 (0.099) & Auto, FCM \\
+P6 & ARI & -0.30 (0.431) & Auto, FCM-S, FCM-WD \\
+P6 & NMI & -0.38 (0.308) & Auto, FCM-S, FCM-WD \\
+P6 & FR & -0.21 (0.589) & Auto, FCM-D, FCM-WD \\
+P6 & FARI & -0.15 (0.699) & Auto, FCM-S, FCM-D, FCM-WD \\
+P6 & FJ & -0.17 (0.668) & Auto, FCM-S, FCM-D, FCM-WD \\
+P6 & FS & -0.50 (0.170) & Auto, FCM-S, FCM \\
+P7 & ARI & -0.68 (0.042) & FCM \\
+P7 & NMI & -0.70 (0.036) & FCM \\
+P7 & FR & -0.73 (0.025) & FCM, FCM-WD \\
+P7 & FARI & -0.68 (0.045) & FCM, FCM-WD \\
+P7 & FJ & -0.48 (0.187) & FCM, FCM-WD \\
+P7 & FS & -0.58 (0.099) & FCM \\
+P8 & ARI & -0.55 (0.123) & FCM, FCM-S, F-MFCM \\
+P8 & NMI & -0.46 (0.213) & FCM, FCM-S, FCM-D, F-MFCM \\
+P8 & FR & -0.22 (0.576) & FCM, Auto, FCM-S, FCM-WD, FCM-D \\
+P8 & FARI & +0.05 (0.898) & FCM, Auto, FCM-WD \\
+P8 & FJ & +0.28 (0.458) & FCM, Auto, FCM-WD \\
+P8 & FS & -0.57 (0.112) & FCM \\
+P9 & ARI & -0.10 (0.798) & FCM, Auto, RM \\
+P9 & NMI & -0.15 (0.700) & FCM, Auto, FCM-S \\
+P9 & FR & +0.69 (0.038) & FCM, Auto, FCM-D \\
+P9 & FARI & +0.53 (0.145) & FCM, Auto, FCM-D, RM \\
+P9 & FJ & +0.73 (0.025) & FCM, Auto, FCM-D, FCM-WD \\
+P9 & FS & -0.60 (0.088) & FCM \\
+\end{longtable}
+\endgroup
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_sem_categoricas_P1.png}
+\caption{Tempo e desempenho na condição P1 (\texttt{standard|pca=2|whiten=False}), bases sem variáveis categóricas, um painel por métrica: média geométrica entre as bases do tempo de CPU das 200 inicializações (escala logarítmica) e posto médio da métrica entre os nove métodos (eixo invertido: cima e esquerda são melhores). A linha tracejada liga a fronteira de Pareto (métodos circulados). $N$: bases em que a métrica é definida para todos os métodos.}
+\label{fig:tp-P1}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_sem_categoricas_P2.png}
+\caption{Tempo e desempenho na condição P2 (\texttt{standard|pca=2|whiten=True}), bases sem variáveis categóricas, um painel por métrica: média geométrica entre as bases do tempo de CPU das 200 inicializações (escala logarítmica) e posto médio da métrica entre os nove métodos (eixo invertido: cima e esquerda são melhores). A linha tracejada liga a fronteira de Pareto (métodos circulados). $N$: bases em que a métrica é definida para todos os métodos.}
+\label{fig:tp-P2}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_sem_categoricas_P3.png}
+\caption{Tempo e desempenho na condição P3 (\texttt{standard|pca=5|whiten=False}), bases sem variáveis categóricas, um painel por métrica: média geométrica entre as bases do tempo de CPU das 200 inicializações (escala logarítmica) e posto médio da métrica entre os nove métodos (eixo invertido: cima e esquerda são melhores). A linha tracejada liga a fronteira de Pareto (métodos circulados). $N$: bases em que a métrica é definida para todos os métodos.}
+\label{fig:tp-P3}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_sem_categoricas_P4.png}
+\caption{Tempo e desempenho na condição P4 (\texttt{standard|pca=5|whiten=True}), bases sem variáveis categóricas, um painel por métrica: média geométrica entre as bases do tempo de CPU das 200 inicializações (escala logarítmica) e posto médio da métrica entre os nove métodos (eixo invertido: cima e esquerda são melhores). A linha tracejada liga a fronteira de Pareto (métodos circulados). $N$: bases em que a métrica é definida para todos os métodos.}
+\label{fig:tp-P4}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_sem_categoricas_P5.png}
+\caption{Tempo e desempenho na condição P5 (\texttt{yeojohnson|pca=2|whiten=False}), bases sem variáveis categóricas, um painel por métrica: média geométrica entre as bases do tempo de CPU das 200 inicializações (escala logarítmica) e posto médio da métrica entre os nove métodos (eixo invertido: cima e esquerda são melhores). A linha tracejada liga a fronteira de Pareto (métodos circulados). $N$: bases em que a métrica é definida para todos os métodos.}
+\label{fig:tp-P5}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_sem_categoricas_P6.png}
+\caption{Tempo e desempenho na condição P6 (\texttt{yeojohnson|pca=2|whiten=True}), bases sem variáveis categóricas, um painel por métrica: média geométrica entre as bases do tempo de CPU das 200 inicializações (escala logarítmica) e posto médio da métrica entre os nove métodos (eixo invertido: cima e esquerda são melhores). A linha tracejada liga a fronteira de Pareto (métodos circulados). $N$: bases em que a métrica é definida para todos os métodos.}
+\label{fig:tp-P6}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_sem_categoricas_P7.png}
+\caption{Tempo e desempenho na condição P7 (\texttt{yeojohnson|pca=5|whiten=False}), bases sem variáveis categóricas, um painel por métrica: média geométrica entre as bases do tempo de CPU das 200 inicializações (escala logarítmica) e posto médio da métrica entre os nove métodos (eixo invertido: cima e esquerda são melhores). A linha tracejada liga a fronteira de Pareto (métodos circulados). $N$: bases em que a métrica é definida para todos os métodos.}
+\label{fig:tp-P7}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_sem_categoricas_P8.png}
+\caption{Tempo e desempenho na condição P8 (\texttt{yeojohnson|pca=5|whiten=True}), bases sem variáveis categóricas, um painel por métrica: média geométrica entre as bases do tempo de CPU das 200 inicializações (escala logarítmica) e posto médio da métrica entre os nove métodos (eixo invertido: cima e esquerda são melhores). A linha tracejada liga a fronteira de Pareto (métodos circulados). $N$: bases em que a métrica é definida para todos os métodos.}
+\label{fig:tp-P8}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/tempo_desempenho_sem_categoricas_P9.png}
+\caption{Tempo e desempenho na condição P9 (\texttt{standard|pca=None|whiten=False}), bases sem variáveis categóricas, um painel por métrica: média geométrica entre as bases do tempo de CPU das 200 inicializações (escala logarítmica) e posto médio da métrica entre os nove métodos (eixo invertido: cima e esquerda são melhores). A linha tracejada liga a fronteira de Pareto (métodos circulados). $N$: bases em que a métrica é definida para todos os métodos.}
+\label{fig:tp-P9}
+\end{figure}
+
+\clearpage
 \subsection{Estudos de caso na condição P9: coerência com os sintéticos}
 \label{sec:cases}
 Para verificar se as conclusões dos sintéticos se mantêm em dados reais, escolhem-se, na condição P9, as duas bases sem variáveis categóricas em que o melhor dos dois propostos mais supera o melhor dos sete concorrentes em ARI e as duas em que mais fica abaixo dele. As métricas comuns aos dois experimentos (ARI, NMI, FR, FARI, FJ e FS; o $E_V$ só existe nos sintéticos) são lidas cada uma separadamente, sem combinação entre métricas nem entre bases. Em seguida, calculam-se para essas bases e para os cenários S1--S4 as mesmas estatísticas dos dados (classes, dispersão por grupo e variável, separação por variável, correlação, forma das marginais, empates, escala da regularização e a regra de decisão de cada geometria com os centros verdadeiros), cada uma ligada a uma parte da formulação dos propostos (Tabelas~\ref{tab:case-map} e~\ref{tab:case-stats}).
@@ -3137,7 +3382,7 @@ A contribuição do RMFCM é a ligação explícita entre a pertinência por var
 As principais ameaças à validade são: a seleção exploratória dos cenários sintéticos, com dois grupos e duas dimensões; a sensibilidade a unidades; a restrição da calibração às variáveis de MAD positivo, introduzida depois de observado o colapso da regra anterior nos mesmos dados reais e, portanto, sem validação independente; a redução por PCA a duas ou cinco componentes em oito das nove condições reais, que altera a heterogeneidade marginal usada pela calibração; a exclusão das seis bases de maior custo; nos estudos de caso, a escolha de quatro bases pelos extremos do desempenho e descritores calculados com os rótulos, apenas descritivos; os critérios de parada distintos entre as implementações concorrentes e as propostas; a definição comum de protótipos induzidos para $E_V$; e a comparação com um conjunto limitado de concorrentes. O benchmark fixa $m=2$ e conhece $c$. Os tempos dependem da implementação, da tolerância e da grade de busca.
 
 \section{Conclusão}
-Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão de dispersões entre grupos, o RMFCM regularizado pode melhorar a recuperação dos grupos e dos protótipos em relação ao MFCM e ao FCM adaptativo. O Auto-RMFCM pode aproximar-se do desempenho do RMFCM com a referência fixa nessas condições, evitando a busca completa. Quando uma métrica global ou por grupo descreve adequadamente as dispersões, os concorrentes adaptativos podem ser mais adequados. Em dados reais, o desempenho depende da condição de pré-processamento: sem PCA, a calibração restrita às variáveis de MAD positivo deixa de reduzir o Auto-RMFCM ao MFCM, mas a regra marginal não garante desempenho semelhante à referência fixa em todas as bases, e com PCA os concorrentes adaptativos tendem a ser superiores. A recomendação é condicional: considerar o RMFCM em estruturas de dispersão muito distintas, avaliando a escala, a dimensionalidade e a adequação de distâncias adaptativas, sem adotar a calibração automática como regra universal.
+Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão de dispersões entre grupos, o RMFCM regularizado pode melhorar a recuperação dos grupos e dos protótipos em relação ao MFCM e ao FCM adaptativo. O Auto-RMFCM pode aproximar-se do desempenho do RMFCM com a referência fixa nessas condições, evitando a busca completa. Quando uma métrica global ou por grupo descreve adequadamente as dispersões, os concorrentes adaptativos podem ser mais adequados. Em dados reais, o desempenho depende da condição de pré-processamento: sem PCA, a calibração restrita às variáveis de MAD positivo deixa de reduzir o Auto-RMFCM ao MFCM, mas a regra marginal não garante desempenho semelhante à referência fixa em todas as bases, e com PCA os concorrentes adaptativos tendem a ser superiores. Quanto ao custo, o tempo de processamento não determina o desempenho em nenhuma métrica: o Auto-RMFCM tem custo próximo ao dos métodos mais rápidos, fica na fronteira de Pareto tempo--desempenho nos cenários favoráveis e evita a busca na grade de $\lambda$, mas nos controles e em parte das condições reais os concorrentes adaptativos são melhores com custo apenas algumas vezes maior. A recomendação é condicional: considerar o RMFCM em estruturas de dispersão muito distintas, avaliando a escala, a dimensionalidade e a adequação de distâncias adaptativas, sem adotar a calibração automática como regra universal.
 
 \appendix
 \section{Comparações par a par nos sintéticos}
@@ -3577,6 +3822,52 @@ S4 & EV & Auto & MFCM & -4.7135 & $1.635\times10^{-15}$ & 96/0/4 & $1.238\times1
 S4 & EV & Auto & F-MFCM & -4.9034 & $1.635\times10^{-15}$ & 100/0/0 & $6.626\times10^{-28}$ & \textbf{1.00} & 0.00 & 0.00 \\
 S4 & EV & Auto & FCM-WD & +1.4004 & $4.815\times10^{-10}$ & 22/0/78 & $1.082\times10^{-6}$ & 0.00 & 0.00 & \textbf{1.00} \\
 S4 & EV & Auto & RM & -1.6212 & $1.291\times10^{-9}$ & 70/0/30 & 0.0027 & \textbf{1.00} & 0.00 & 0.00 \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{llrrrrrrrrr}
+\caption{Correlação de Spearman, ao longo das 100 réplicas, entre o tempo de CPU de cada método e o seu desempenho (em $E_V$, com o sinal trocado; $\rho>0$: réplicas mais demoradas com melhor desempenho). Negrito: significativa a 5\% após Holm nas 252 correlações definidas; --: métrica ou tempo constante.}\label{tab:s-within}\\
+\toprule
+Cen. & Métr. & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endfirsthead
+\toprule
+Cen. & Métr. & FCM-D & FCM-S & GK & FCM & MFCM & F-MFCM & FCM-WD & RM & Auto \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+S1 & ARI & +0.35 & +0.31 & +0.06 & +0.05 & -0.21 & +0.09 & +0.01 & -0.08 & -0.00 \\
+S1 & NMI & \textbf{+0.37} & +0.31 & +0.05 & +0.09 & -0.20 & +0.06 & +0.00 & -0.12 & -0.03 \\
+S1 & FR & +0.33 & \textbf{+0.47} & +0.19 & +0.36 & -0.20 & \textbf{+0.43} & -0.00 & -0.01 & -0.00 \\
+S1 & FARI & +0.24 & +0.31 & -0.01 & +0.09 & -0.19 & +0.13 & +0.00 & -0.02 & +0.00 \\
+S1 & FJ & +0.26 & +0.31 & -0.01 & +0.09 & -0.21 & +0.13 & +0.00 & -0.00 & +0.02 \\
+S1 & FS & \textbf{-0.39} & \textbf{-0.51} & \textbf{-0.38} & \textbf{-0.45} & -0.20 & \textbf{-0.46} & +0.14 & -0.02 & +0.05 \\
+S1 & EV & +0.18 & +0.26 & -0.16 & -0.03 & -0.27 & +0.04 & -0.00 & +0.04 & -0.02 \\
+S2 & ARI & \textbf{+0.47} & +0.28 & +0.30 & -0.06 & -0.06 & -0.05 & +0.07 & -0.00 & -0.06 \\
+S2 & NMI & \textbf{+0.47} & +0.27 & +0.30 & -0.07 & -0.09 & -0.07 & +0.08 & -0.02 & -0.06 \\
+S2 & FR & \textbf{+0.48} & +0.35 & +0.27 & +0.31 & -0.11 & +0.27 & +0.08 & +0.03 & +0.00 \\
+S2 & FARI & \textbf{+0.37} & +0.20 & +0.10 & -0.01 & -0.06 & -0.04 & +0.07 & +0.03 & -0.02 \\
+S2 & FJ & \textbf{+0.38} & +0.20 & +0.10 & -0.01 & -0.08 & -0.03 & +0.07 & +0.03 & -0.02 \\
+S2 & FS & \textbf{-0.55} & -0.35 & \textbf{-0.37} & \textbf{-0.55} & -0.14 & \textbf{-0.59} & -0.10 & +0.06 & +0.01 \\
+S2 & EV & +0.30 & +0.17 & -0.05 & -0.08 & -0.18 & -0.14 & +0.13 & +0.02 & +0.02 \\
+S3 & ARI & +0.11 & +0.03 & -0.33 & +0.03 & -0.13 & -0.13 & -0.15 & -0.11 & +0.15 \\
+S3 & NMI & +0.10 & +0.03 & -0.32 & +0.02 & -0.13 & -0.13 & -0.16 & -0.11 & +0.14 \\
+S3 & FR & +0.04 & +0.02 & \textbf{-0.57} & +0.04 & -0.20 & -0.08 & -0.19 & -0.11 & +0.13 \\
+S3 & FARI & +0.04 & +0.02 & \textbf{-0.57} & +0.04 & -0.20 & -0.07 & -0.19 & -0.11 & +0.13 \\
+S3 & FJ & +0.04 & +0.02 & \textbf{-0.57} & +0.17 & -0.20 & +0.05 & -0.18 & -0.11 & +0.13 \\
+S3 & FS & +0.02 & -0.06 & -0.14 & -0.32 & +0.06 & \textbf{-0.47} & -0.13 & -0.00 & -0.16 \\
+S3 & EV & -0.01 & +0.08 & +0.03 & -0.04 & -0.10 & +0.07 & +0.07 & +0.01 & +0.11 \\
+S4 & ARI & \textbf{-0.46} & -0.30 & +0.07 & \textbf{+0.37} & +0.00 & \textbf{+0.40} & +0.06 & +0.06 & -0.07 \\
+S4 & NMI & \textbf{-0.46} & -0.30 & +0.09 & +0.29 & +0.01 & +0.25 & +0.06 & +0.04 & -0.07 \\
+S4 & FR & \textbf{-0.60} & \textbf{-0.47} & +0.14 & \textbf{+0.49} & -0.03 & \textbf{+0.48} & +0.04 & +0.12 & -0.10 \\
+S4 & FARI & \textbf{-0.60} & \textbf{-0.52} & +0.06 & +0.35 & -0.02 & \textbf{+0.36} & +0.04 & +0.09 & -0.13 \\
+S4 & FJ & \textbf{-0.59} & \textbf{-0.52} & +0.06 & \textbf{+0.37} & -0.03 & \textbf{+0.40} & +0.06 & +0.09 & -0.13 \\
+S4 & FS & \textbf{-0.51} & \textbf{-0.48} & -0.04 & -0.11 & -0.04 & +0.01 & +0.09 & +0.05 & -0.13 \\
+S4 & EV & \textbf{-0.48} & \textbf{-0.50} & +0.06 & +0.25 & -0.03 & +0.29 & -0.15 & +0.04 & -0.05 \\
 \end{longtable}
 \endgroup
 

@@ -34,6 +34,7 @@ import pandas as pd
 from scipy import stats
 
 import statistical_tests as st
+import time_performance as tp
 from experiment_real import RESULTS_DIR as REAL_DIR, study_conditions
 from experiment_synthetic import RESULTS_DIR as SYN_DIR
 
@@ -233,6 +234,291 @@ def synthetic_comparison(df, S):
     out.append(table('Tempos médios de CPU (ms) por réplica, incluindo as 100 inicializações. Speedup em vezes. A grade '
                      'compreende 12 valores de $\\lambda$.', 'tab:s-time', 'Método & S1 & S2 & S3 & S4', rows, 'lrrrr'))
     return '\n'.join(out)
+
+
+def _spearman(x, y):
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    ok = np.isfinite(x) & np.isfinite(y)
+    if ok.sum() < 3 or np.ptp(x[ok]) == 0 or np.ptp(y[ok]) == 0:
+        return np.nan, np.nan
+    rho, p = stats.spearmanr(x[ok], y[ok])
+    return float(rho), float(p)
+
+
+def _front_txt(front):
+    return ', '.join(SHORT[m] for m in front)
+
+
+def _rho_txt(rho, p):
+    return '--' if not np.isfinite(rho) else f'{rho:+.2f} ({p:.3f})'
+
+
+def synthetic_tradeoff(df, S):
+    """Processing time versus performance in each scenario and metric. Between methods: mean CPU time
+    per replication against the mean metric of the nine main methods (Spearman over the methods and
+    Pareto front in lower time / better metric), with the fixed-lambda grid as a reference (its total
+    time and the best grid value, an oracle chosen with the labels). Within methods: Spearman, over
+    the replications, between the time and the metric of each method (Holm over all the tests)."""
+    grid = [grid_name(l) for l in GRID_SYN]
+    figs, rows, info = [], [], {}
+    within = []
+    for s in SCENARIOS.values():
+        sub = df[df.scenario == s]
+        by = {m: sub[sub.method == m].sort_values('rep') for m in set(MAIN) | set(grid)}
+        t = {m: float(by[m]['time'].mean()) for m in MAIN}
+        tgrid = float(sum(by[g]['time'].mean() for g in grid))
+        panels, extra = [], []
+        for lab, col, sign in SYN_METRICS:
+            mean = {m: ci(by[m][col]) for m in MAIN}
+            perf, err = {m: mean[m][0] for m in MAIN}, {m: mean[m][1] for m in MAIN}
+            invert = sign < 0
+            gvals = {g: float(by[g][col].mean()) for g in grid}
+            gbest = (min if invert else max)(gvals.values())
+            panels.append((lab, lab + (' (menor = melhor)' if invert else ''), t, perf, err, invert))
+            extra.append((tgrid, gbest))
+            oriented = {m: sign * perf[m] for m in MAIN}
+            front = tp.pareto_front(t, oriented)
+            rho, p = _spearman([t[m] for m in MAIN], [oriented[m] for m in MAIN])
+            info[(s, lab)] = {'front': front, 'rho': rho, 'p': p, 'grid_gain': sign * (gbest - perf['Auto_RMFCM']),
+                              'perf': perf}
+            rows.append(f'{s} & {lab} & {_rho_txt(rho, p)} & {_front_txt(front)} \\\\')
+            for m in MAIN:
+                r_, p_ = _spearman(by[m]['time'], sign * by[m][col])
+                within.append({'s': s, 'lab': lab, 'm': m, 'rho': r_, 'p': p_})
+        info[s] = {'t': t, 'tgrid': tgrid}
+        fig_name = f'tempo_desempenho_{s}.png'
+        tp.tradeoff_figure(panels, FIG_DIR / fig_name, SHORT, COMPETITORS, 'Tempo de CPU por réplica (s, log)',
+                           ncols=4, extra=extra, extra_label='Grade: tempo total, melhor $\\lambda$')
+        figs.append('\\begin{figure}[htbp]\n\\centering\n'
+                    f'\\includegraphics[width=\\textwidth]{{{FIG_SUBDIR}/{fig_name}}}\n'
+                    f'\\caption{{Tempo de CPU por réplica (100 inicializações, escala logarítmica) e desempenho médio nas '
+                    f'{S["reps"]} réplicas do cenário {s}, um painel por métrica; as barras verticais são IC de 95\\%. '
+                    f'Em $E_V$ o eixo vertical é invertido, de modo que, em todos os painéis, cima e esquerda são melhores. '
+                    f'A linha tracejada liga a fronteira de Pareto dos nove métodos principais (métodos circulados: nenhum '
+                    f'outro é ao mesmo tempo mais rápido e melhor). O losango vazado é a busca na grade de '
+                    f'{len(GRID_SYN)} valores de $\\lambda$: soma dos tempos e melhor valor médio da grade, escolhido com '
+                    f'os rótulos (oráculo), apenas como referência.}}\n\\label{{fig:tp-{s}}}\n\\end{{figure}}\n')
+    w = pd.DataFrame(within)
+    ok = w.p.notna()
+    w.loc[ok, 'p_holm'] = holm(w.loc[ok, 'p'].to_numpy())
+    S['syn_trade'], S['syn_within'] = info, w
+
+    table_ = longtable(
+        'Tempo e desempenho entre os nove métodos principais, por cenário e métrica. $\\rho$: correlação de Spearman '
+        'entre o tempo médio de CPU e o desempenho médio dos métodos (em $E_V$, com o sinal trocado, de modo que '
+        '$\\rho>0$ significa que os métodos mais lentos são os melhores em todas as métricas), com o valor $p$ sem '
+        'correção entre parênteses ($k=9$ pontos). Fronteira de Pareto: métodos que nenhum outro supera ao mesmo tempo '
+        'em tempo e desempenho, do mais rápido ao mais lento.', 'tab:s-tradeoff',
+        'Cenário & Métrica & $\\rho$ ($p$) & Fronteira de Pareto', rows, 'llrl')
+
+    cell = lambda r: ('--' if not np.isfinite(r.rho) else
+                      (f'\\textbf{{{r.rho:+.2f}}}' if r.p_holm < 0.05 else f'{r.rho:+.2f}'))
+    wrows = []
+    for s in SCENARIOS.values():
+        for lab, _, _ in SYN_METRICS:
+            sub = w[(w.s == s) & (w.lab == lab)].set_index('m')
+            wrows.append(f'{s} & {lab} & ' + ' & '.join(cell(sub.loc[m]) for m in MAIN) + ' \\\\')
+    within_tab = longtable(
+        f'Correlação de Spearman, ao longo das {S["reps"]} réplicas, entre o tempo de CPU de cada método e o seu '
+        'desempenho (em $E_V$, com o sinal trocado; $\\rho>0$: réplicas mais demoradas com melhor desempenho). Negrito: '
+        f'significativa a 5\\% após Holm nas {int(ok.sum())} correlações definidas; --: métrica ou tempo constante.',
+        'tab:s-within', 'Cen. & Métr. & ' + ' & '.join(SHORT[m] for m in MAIN), wrows, 'll' + 'r' * len(MAIN))
+    return '\n'.join(figs) + '\n' + table_, within_tab
+
+
+def synthetic_tradeoff_text(S):
+    info, w = S['syn_trade'], S['syn_within']
+    sc = list(SCENARIOS.values())
+    labs = [lab for lab, _, _ in SYN_METRICS]
+    ext = [lab for lab in labs if lab != 'FS']
+    t = {s: info[s]['t'] for s in sc}
+    ratio_rm = ', '.join(f'{s}: {t[s]["Auto_RMFCM"] / t[s]["RMFCM"]:.2f}' for s in sc)
+    ratio_fcm = ', '.join(f'{s}: {t[s]["Auto_RMFCM"] / t[s]["FCM"]:.1f}' for s in sc)
+    gk = ', '.join(f'{s}: {t[s]["GK"] / t[s]["Auto_RMFCM"]:.1f}' for s in sc)
+    slowest = {s: max(t[s], key=t[s].get) for s in sc}
+    order = {s: sorted(t[s], key=t[s].get) for s in sc}
+    pos_auto = ', '.join(f'{s}: {order[s].index("Auto_RMFCM") + 1}.\\textsuperscript{{o}}' for s in sc)
+    on = lambda m, ss, ll: sum(m in info[(s, lab)]['front'] for s in ss for lab in ll)
+    nfav = len(ext) * 2
+    out = []
+    out.append(
+        f'As Figuras~\\ref{{fig:tp-S1}}--\\ref{{fig:tp-S4}} relacionam o tempo de CPU por réplica ao desempenho em cada '
+        f'métrica, e a Tabela~\\ref{{tab:s-tradeoff}} resume, por cenário e métrica, a correlação entre tempo e '
+        f'desempenho dos nove métodos e a fronteira de Pareto. Os tempos são os da Tabela~\\ref{{tab:s-time}}. Na '
+        f'ordenação por tempo, o Auto-RMFCM ocupa as posições {pos_auto} entre os nove métodos; o método mais lento é '
+        f'{", ".join(sorted({NAMES[v] for v in slowest.values()}))} em todos os cenários, com {gk} vezes o tempo do '
+        f'automático. O Auto-RMFCM custa {ratio_fcm} vezes o FCM e, em relação ao RMFCM com $\\lambda$ fixo, a razão de '
+        f'tempos é {ratio_rm}: o cálculo de $\\lambda$ por~\\eqref{{eq:auto-lambda}} é desprezível diante das '
+        f'inicializações, e a diferença entre os dois reflete o número de iterações até a convergência com cada '
+        f'$\\lambda$.')
+    out.append(
+        f'Nos cenários favoráveis (S1 e S2), o Auto-RMFCM está na fronteira de Pareto em {on("Auto_RMFCM", ["S1", "S2"], ext)} '
+        f'e o RMFCM em {on("RMFCM", ["S1", "S2"], ext)} das {nfav} combinações de cenário e métrica externa (ARI, NMI, FR, '
+        f'FARI, FJ e $E_V$): nesses casos, os métodos mais rápidos (FCM, FCM-MFCM, FCM-S, MFCM) só são preferíveis se '
+        f'o tempo for o critério dominante, pois o ganho de desempenho dos propostos é grande diante de um custo de '
+        f'poucas vezes o do FCM. Nos controles (S3 e S4), o Auto-RMFCM está na fronteira em '
+        f'{on("Auto_RMFCM", ["S3", "S4"], ext)} e o RMFCM em {on("RMFCM", ["S3", "S4"], ext)} das {nfav} combinações, e '
+        f'as distâncias adaptativas (FCM-S, FCM-D, FCM-WD) obtêm desempenho superior com tempo igual ou menor; o '
+        f'GK, além de mais lento, está na fronteira em {on("GK", sc, labs)} das {len(sc) * len(labs)} combinações. Em FS, '
+        f'índice interno, a fronteira é ' + '; '.join(f'{s}: {_front_txt(info[(s, "FS")]["front"])}' for s in sc) +
+        ': o FCM euclidiano, o mais rápido, tem também a maior silhueta, coerente com a leitura da FS como medida de '
+        'compacidade e não de recuperação da estrutura.')
+    rhos = [(info[(s, lab)]['rho'], info[(s, lab)]['p']) for s in sc for lab in ext]
+    npos = sum(r > 0 for r, _ in rhos if np.isfinite(r))
+    nsig = sum(p < 0.05 for _, p in rhos if np.isfinite(p))
+    gain = ', '.join(f'{s}: {info[(s, "ARI")]["grid_gain"]:+.4f}' for s in sc)
+    spd = ', '.join(f'{s}: {info[s]["tgrid"] / t[s]["Auto_RMFCM"]:.1f}' for s in sc)
+    gk_best = sum(max(info[(s, lab)]['perf'], key=lambda m: info[(s, lab)]['perf'][m] * sign) == 'GK'
+                  for s in sc for lab, _, sign in SYN_METRICS if lab != 'FS')
+    trend = ('predominantemente positivas: os métodos mais rápidos (FCM e FCM-MFCM, que coincidem com $p=2$) são '
+             'também os de pior recuperação' if npos > len(rhos) / 2 else
+             'predominantemente negativas: os métodos mais lentos tendem a recuperar pior a estrutura')
+    out.append(
+        f'Entre os métodos, das {len(rhos)} correlações de Spearman nas métricas externas, {npos} são positivas e '
+        f'{nsig} têm $p<0.05$ sem correção, com $k=9$ pontos. As associações são {trend}, mas a relação não é '
+        f'monotônica: o GK, o mais lento, ' + (f'é o melhor método em {gk_best} das {len(rhos)} combinações'
+                                                    if gk_best else 'não é o melhor método em nenhuma combinação') +
+        f', e entre os '
+        f'métodos de custo intermediário a ordenação de desempenho muda com o cenário. O custo adicional só se '
+        f'traduz em desempenho no regime de dispersões para o qual cada método foi desenhado. A busca na grade de '
+        f'$\\lambda$ custa {spd} vezes o Auto-RMFCM, e a diferença entre o melhor ARI da grade, escolhido com os rótulos '
+        f'e portanto inalcançável na prática, e o ARI do automático é {gain}. Nos cenários favoráveis, a calibração '
+        f'automática obtém praticamente o desempenho do oráculo por cerca de um décimo do custo da busca; nos '
+        f'controles, nem a busca completa alcança os concorrentes adaptativos (Figuras~\\ref{{fig:tp-S3}} '
+        f'e~\\ref{{fig:tp-S4}}).')
+    ok = w.dropna(subset=['p_holm'])
+    sig = ok[ok.p_holm < 0.05]
+    big = ok.loc[ok.rho.abs().idxmax()]
+    sp = sig[sig.m.isin(PROPOSED)]
+    prop_txt = ('Para os propostos, nenhuma dessas correlações é significativa: as réplicas que demoram mais não '
+                'produzem partições sistematicamente melhores nem piores.' if sp.empty else
+                'Para os propostos, são significativas: ' + '; '.join(
+                    f'{NAMES[r.m]}, {r.lab}, {r.s} ($\\rho={r.rho:+.2f}$)' for r in sp.itertuples()) +
+                '; nas demais combinações, as réplicas que demoram mais não produzem partições sistematicamente '
+                'melhores nem piores.')
+    out.append(
+        f'Dentro de cada método, ao longo das réplicas (Tabela~\\ref{{tab:s-within}}, no Apêndice), '
+        f'{len(sig)} das {len(ok)} correlações entre tempo e desempenho são significativas após Holm'
+        + (f' ({sum(sig.rho > 0)} positivas e {sum(sig.rho < 0)} negativas)' if len(sig) else '') +
+        f', e a de maior módulo é $\\rho={big.rho:+.2f}$ ({NAMES[big.m]}, {big.lab}, {big.s}). {prop_txt} Como as '
+        f'inicializações são as mesmas, o tempo de uma réplica reflete principalmente o número de iterações que a '
+        f'amostra exige até a convergência.')
+    return '\n\n'.join(out)
+
+
+def real_tradeoff(dc, conds, S):
+    """Time versus performance in each condition (never pooled), datasets without categorical variables:
+    geometric mean of the CPU time over the datasets (the times differ by orders of magnitude between
+    datasets) against the mean rank of each metric, with the Pareto front and Spearman over the nine
+    methods; and a per-dataset comparison of the times of the Auto-RMFCM and the RMFCM."""
+    gmean = lambda v: float(np.exp(np.log(np.clip(np.asarray(v, float), 1e-3, None)).mean()))
+    grid = [grid_name(l) for l in GRID_REAL]
+    figs, rows, srows, info = [], [], [], {}
+    for c in conds:
+        P = COND_SHORT[c]
+        g = dc[dc.condition == c]
+        tt = g.pivot(index='id', columns='method', values='mean_time')
+        panels = []
+        for met, col in REAL_METRICS:
+            ids = metric_table(dc, c, col).index
+            t = {m: gmean(tt.loc[ids, m]) for m in MAIN}
+            rank = S['cond'][c]['rank'][met]
+            panels.append((f'{met} ($N={len(ids)}$)', 'Posto médio (1 = melhor)', t, rank, None, True))
+            front = tp.pareto_front(t, {m: -rank[m] for m in MAIN})
+            rho, p = _spearman([t[m] for m in MAIN], [-rank[m] for m in MAIN])
+            info[(c, met)] = {'front': front, 'rho': rho, 'p': p}
+            rows.append(f'{P} & {met} & {_rho_txt(rho, p)} & {_front_txt(front)} \\\\')
+        t_all = {m: gmean(tt[m]) for m in MAIN}
+        tgrid = gmean(tt[grid].sum(axis=1))
+        ratio = tt['RMFCM'] / tt['Auto_RMFCM']
+        faster = int((tt['Auto_RMFCM'] < tt['RMFCM']).sum())
+        order = sorted(t_all, key=t_all.get)
+        info[c] = {'t': t_all, 'tgrid': tgrid, 'faster': faster, 'n': len(tt), 'ratio': float(ratio.median()),
+                   'pos': order.index('Auto_RMFCM') + 1, 'pos_rm': order.index('RMFCM') + 1, 'fastest': order[0]}
+        srows.append(f'{P} & {len(tt)} & ' + ' & '.join(f'{t_all[m]:.2f}' for m in MAIN) +
+                     f' & {tgrid:.1f} & {faster} & {ratio.median():.1f} \\\\')
+        fig_name = f'tempo_desempenho_sem_categoricas_{P}.png'
+        tp.tradeoff_figure(panels, FIG_DIR / fig_name, SHORT, COMPETITORS,
+                           'Tempo de CPU, média geométrica (s, log)', ncols=4)
+        figs.append('\\begin{figure}[htbp]\n\\centering\n'
+                    f'\\includegraphics[width=\\textwidth]{{{FIG_SUBDIR}/{fig_name}}}\n'
+                    f'\\caption{{Tempo e desempenho na condição {P} ({cond_tt(c)}), bases sem variáveis categóricas, um '
+                    f'painel por métrica: média geométrica entre as bases do tempo de CPU das 200 inicializações (escala '
+                    f'logarítmica) e posto médio da métrica entre os nove métodos (eixo invertido: cima e esquerda são '
+                    f'melhores). A linha tracejada liga a fronteira de Pareto (métodos circulados). $N$: bases em que a '
+                    f'métrica é definida para todos os métodos.}}\n\\label{{fig:tp-{P}}}\n\\end{{figure}}\n')
+    S['real_trade'] = info
+    speed = table(
+        'Tempo de CPU por condição nas bases sem variáveis categóricas: média geométrica entre as bases do tempo das '
+        '200 inicializações (s), por método e para a grade (soma dos cinco valores fixos de $\\lambda$ em cada base); '
+        'número de bases em que o Auto-RMFCM é mais rápido que o RMFCM ($\\lambda=10^{-3}$) e mediana, entre as bases, '
+        'da razão de tempos RMFCM/Auto.', 'tab:r-speed',
+        'Cond. & $N$ & ' + ' & '.join(SHORT[m] for m in MAIN) + ' & Grade & Auto $<$ RM & RM/Auto',
+        srows, 'lr' + 'r' * (len(MAIN) + 3), '\\tiny')
+    trade = longtable(
+        'Tempo e desempenho entre os nove métodos, por condição e métrica, nas bases sem variáveis categóricas. '
+        '$\\rho$: correlação de Spearman entre a média geométrica do tempo e o desempenho (posto médio com o sinal '
+        'trocado; $\\rho>0$: os métodos mais lentos são os de melhor posto), com o valor $p$ sem correção ($k=9$). '
+        'Fronteira de Pareto: métodos que nenhum outro supera ao mesmo tempo em tempo e posto, do mais rápido ao mais '
+        'lento.', 'tab:r-tradeoff', 'Cond. & Métrica & $\\rho$ ($p$) & Fronteira de Pareto', rows, 'llrl')
+    return figs, speed, trade
+
+
+def real_tradeoff_text(S, conds):
+    info = S['real_trade']
+    p9 = conds[-1]
+    mets = [met for met, _ in REAL_METRICS]
+    ext = [met for met in mets if met != 'FS']
+    pos = ', '.join(f'{COND_SHORT[c]}: {info[c]["pos"]}' for c in conds)
+    fastest = [c for c in conds if info[c]['fastest'] == 'Auto_RMFCM']
+    ratio = ', '.join(f'{COND_SHORT[c]}: {info[c]["ratio"]:.1f}' for c in conds)
+    faster = ', '.join(f'{COND_SHORT[c]}: {info[c]["faster"]}/{info[c]["n"]}' for c in conds)
+    lam_hi = sum(S['lam_cond'][c]['med'] > REF_LAMBDA for c in conds)
+    on = lambda m, cc, mm: sum(m in info[(c, met)]['front'] for c in cc for met in mm)
+    nall = len(conds) * len(ext)
+    rhos = [(info[(c, met)]['rho'], info[(c, met)]['p']) for c in conds for met in ext]
+    npos = sum(r > 0 for r, _ in rhos if np.isfinite(r))
+    nneg = sum(r < 0 for r, _ in rhos if np.isfinite(r))
+    nsig = sum(p < 0.05 for _, p in rhos if np.isfinite(p))
+    front9 = {met: _front_txt(info[(p9, met)]['front']) for met in ext}
+    out = []
+    out.append(
+        f'As Figuras~\\ref{{fig:tp-P1}}--\\ref{{fig:tp-P9}} relacionam, em cada condição, o tempo de CPU ao posto médio '
+        f'em cada métrica, e as Tabelas~\\ref{{tab:r-speed}} e~\\ref{{tab:r-tradeoff}} resumem os tempos, a correlação '
+        f'entre tempo e desempenho e a fronteira de Pareto. Como o tempo varia em ordens de grandeza entre as bases, '
+        f'usa-se a média geométrica entre as bases, que não é dominada pelas maiores, em vez da soma da '
+        f'Tabela~\\ref{{tab:r-times}}. Na ordenação por esse tempo, o Auto-RMFCM ocupa as posições {pos} entre os nove '
+        f'métodos, e é o mais rápido em {len(fastest)} das {len(conds)} condições'
+        + (f' ({", ".join(COND_SHORT[c] for c in fastest)})' if fastest else '') +
+        f'. Ele é mais rápido que o RMFCM com $\\lambda=10^{{-3}}$ na maioria das bases ({faster}), com mediana da razão '
+        f'RMFCM/Auto de {ratio}. A mediana de $\\lambda_A$ excede $10^{{-3}}$ em {lam_hi} das {len(conds)} condições '
+        f'(Tabela~\\ref{{tab:r-lamsum}}); um $\\lambda$ maior aproxima o critério do FCM, que converge em menos '
+        f'iterações, o que é uma explicação plausível, mas não verificada, pois os arquivos de resultados não '
+        f'registram o número de iterações. O GK é o mais lento em todas as condições.')
+    out.append(
+        f'Na fronteira de Pareto, nas métricas externas (ARI, NMI, FR, FARI e FJ), o Auto-RMFCM aparece em '
+        f'{on("Auto_RMFCM", conds, ext)} das {nall} combinações de condição e métrica, o RMFCM em '
+        f'{on("RMFCM", conds, ext)}, o FCM em {on("FCM", conds, ext)} e o GK em {on("GK", conds, ext)}. A presença do '
+        f'Auto-RMFCM decorre sobretudo do seu baixo custo: em várias condições com PCA, ele é o mais rápido e entra na '
+        f'fronteira mesmo sem ter o melhor posto, ao passo que os concorrentes adaptativos de melhor posto a completam '
+        f'com custo maior. O RMFCM com $\\lambda$ fixo é, em geral, dominado: custa mais que o Auto-RMFCM sem '
+        f'compensar com posto melhor de forma consistente. Na condição sem PCA ({COND_SHORT[p9]}), a fronteira é '
+        + '; '.join(f'{met}: {front9[met]}' for met in ext) + '.')
+    trend = ('os métodos mais lentos tendem a ter postos piores, ao contrário dos sintéticos' if nneg > npos else
+             'os métodos mais lentos tendem a ter postos melhores')
+    out.append(
+        f'Entre os métodos, das {len(rhos)} correlações de Spearman nas métricas externas, {npos} são positivas e '
+        f'{nneg} negativas, e {nsig} têm $p<0.05$ sem correção: {trend}, mas a associação é fraca na maior parte das '
+        f'condições e métricas, e não há relação monotônica entre custo e desempenho; o método mais caro (GK) ' + (
+            f'tem o menor posto em {gk_top} das {nall} combinações' if (gk_top := sum(
+                min(S['cond'][c]['rank'][met], key=S['cond'][c]['rank'][met].get) == 'GK' for c in conds for met in ext))
+            else 'não tem o menor posto em nenhuma combinação') + '. Não se estima a correlação entre '
+        f'tempo e desempenho dentro de cada método ao longo das bases, pois ali o tempo é determinado principalmente '
+        f'por $n$, $p$ e $c$, que também alteram a dificuldade do agrupamento. Em resumo, nos dados reais o '
+        f'Auto-RMFCM é uma opção de baixo custo cujo desempenho depende da condição, e não um compromisso que troque '
+        f'tempo por desempenho; quando um concorrente adaptativo tem posto melhor, o custo adicional em relação ao '
+        f'automático é de poucas vezes, inferior ao da busca na grade de $\\lambda$.')
+    return '\n\n'.join(out)
 
 
 def synthetic_stats(df, S):
@@ -744,6 +1030,7 @@ def real_section(df, conds, S):
                                   'l' + 'r' * (len(grid) + 1)))
     R['app_values'] = '\n'.join(app)
     R['app_grid'] = '\n'.join(grid_app)
+    R['tp_figs'], R['tp_speed'], R['tp_table'] = real_tradeoff(dc, conds, S)
     return R
 
 
@@ -1948,6 +2235,7 @@ def build(source, out_path):
     syn = load_synthetic()
     syn_tables = synthetic_section(syn, S)
     syn_cmp = synthetic_comparison(syn, S)
+    syn_tp, syn_within = synthetic_tradeoff(syn, S)
     has_real = any((REAL_DIR / m).glob('id[0-9][0-9][0-9].txt') for m in MAIN if (REAL_DIR / m).exists())
     R, appendix = ({}, '')
     if has_real:
@@ -2042,6 +2330,8 @@ T_{{\\mathrm{{grade}}}}=\\sum_{{\\lambda\\in\\Lambda}} T_{{RMFCM}}(\\lambda),\\q
 S=\\frac{{T_{{\\mathrm{{grade}}}}}}{{T_{{Auto-RMFCM}}}}.
 \\end{{equation}}
 
+A relação entre o tempo de processamento e o desempenho é analisada separadamente para cada métrica, em cada cenário sintético e em cada condição real. Entre os métodos, cada um é representado pelo par (tempo, desempenho): nos sintéticos, o tempo médio por réplica e a média da métrica; nos reais, a média geométrica do tempo entre as bases, que varia em ordens de grandeza entre elas, e o posto médio da métrica na condição. Um método pertence à fronteira de Pareto quando nenhum outro é, ao mesmo tempo, não mais lento e não pior, sendo estritamente melhor em pelo menos um dos dois; a correlação de Spearman entre tempo e desempenho dos nove métodos indica se os métodos mais caros tendem a ser os melhores. Nos sintéticos, calcula-se também, para cada método, a correlação ao longo das réplicas entre o tempo e a métrica, com correção de Holm.
+
 """
     params = """\\begin{table}[htbp]
 \\centering
@@ -2080,6 +2370,12 @@ A Tabela~\\ref{{tab:paired}} compara o Auto-RMFCM com o concorrente de maior ARI
 {syn_cmp}
 {synthetic_text(S)}
 \\clearpage
+\\subsection{{Tempo de processamento e desempenho}}
+\\label{{sec:syn-time}}
+{synthetic_tradeoff_text(S)}
+
+{syn_tp}
+\\clearpage
 """
     real = ''
     if has_real:
@@ -2117,6 +2413,14 @@ A Tabela~\\ref{{tab:r-lambda}} registra $\\lambda_A$ por base e condição, e a 
 {R['times']}
 {R['assoc']}
 \\clearpage
+\\subsection{{Tempo de processamento e desempenho}}
+\\label{{sec:real-time}}
+{real_tradeoff_text(S, conds)}
+
+{R['tp_speed']}
+{R['tp_table']}
+{''.join(R['tp_figs'])}
+\\clearpage
 \\subsection{{Estudos de caso na condição {S['case']['P']}: coerência com os sintéticos}}
 \\label{{sec:cases}}
 Para verificar se as conclusões dos sintéticos se mantêm em dados reais, escolhem-se, na condição {S['case']['P']}, as duas bases sem variáveis categóricas em que o melhor dos dois propostos mais supera o melhor dos sete concorrentes em {CASE_METRIC} e as duas em que mais fica abaixo dele. As métricas comuns aos dois experimentos (ARI, NMI, FR, FARI, FJ e FS; o $E_V$ só existe nos sintéticos) são lidas cada uma separadamente, sem combinação entre métricas nem entre bases. Em seguida, calculam-se para essas bases e para os cenários S1--S4 as mesmas estatísticas dos dados (classes, dispersão por grupo e variável, separação por variável, correlação, forma das marginais, empates, escala da regularização e a regra de decisão de cada geometria com os centros verdadeiros), cada uma ligada a uma parte da formulação dos propostos (Tabelas~\\ref{{tab:case-map}} e~\\ref{{tab:case-stats}}).
@@ -2141,10 +2445,11 @@ A contribuição do RMFCM é a ligação explícita entre a pertinência por var
 As principais ameaças à validade são: a seleção exploratória dos cenários sintéticos, com dois grupos e duas dimensões; a sensibilidade a unidades; a restrição da calibração às variáveis de MAD positivo, introduzida depois de observado o colapso da regra anterior nos mesmos dados reais e, portanto, sem validação independente; a redução por PCA a duas ou cinco componentes em oito das nove condições reais, que altera a heterogeneidade marginal usada pela calibração; a exclusão das seis bases de maior custo; nos estudos de caso, a escolha de quatro bases pelos extremos do desempenho e descritores calculados com os rótulos, apenas descritivos; os critérios de parada distintos entre as implementações concorrentes e as propostas; a definição comum de protótipos induzidos para $E_V$; e a comparação com um conjunto limitado de concorrentes. O benchmark fixa $m=2$ e conhece $c$. Os tempos dependem da implementação, da tolerância e da grade de busca.
 
 \\section{Conclusão}
-Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão de dispersões entre grupos, o RMFCM regularizado pode melhorar a recuperação dos grupos e dos protótipos em relação ao MFCM e ao FCM adaptativo. O Auto-RMFCM pode aproximar-se do desempenho do RMFCM com a referência fixa nessas condições, evitando a busca completa. Quando uma métrica global ou por grupo descreve adequadamente as dispersões, os concorrentes adaptativos podem ser mais adequados. Em dados reais, o desempenho depende da condição de pré-processamento: sem PCA, a calibração restrita às variáveis de MAD positivo deixa de reduzir o Auto-RMFCM ao MFCM, mas a regra marginal não garante desempenho semelhante à referência fixa em todas as bases, e com PCA os concorrentes adaptativos tendem a ser superiores. A recomendação é condicional: considerar o RMFCM em estruturas de dispersão muito distintas, avaliando a escala, a dimensionalidade e a adequação de distâncias adaptativas, sem adotar a calibração automática como regra universal.
+Os resultados sustentam que, em estruturas de forte heterogeneidade e inversão de dispersões entre grupos, o RMFCM regularizado pode melhorar a recuperação dos grupos e dos protótipos em relação ao MFCM e ao FCM adaptativo. O Auto-RMFCM pode aproximar-se do desempenho do RMFCM com a referência fixa nessas condições, evitando a busca completa. Quando uma métrica global ou por grupo descreve adequadamente as dispersões, os concorrentes adaptativos podem ser mais adequados. Em dados reais, o desempenho depende da condição de pré-processamento: sem PCA, a calibração restrita às variáveis de MAD positivo deixa de reduzir o Auto-RMFCM ao MFCM, mas a regra marginal não garante desempenho semelhante à referência fixa em todas as bases, e com PCA os concorrentes adaptativos tendem a ser superiores. Quanto ao custo, o tempo de processamento não determina o desempenho em nenhuma métrica: o Auto-RMFCM tem custo próximo ao dos métodos mais rápidos, fica na fronteira de Pareto tempo--desempenho nos cenários favoráveis e evita a busca na grade de $\\lambda$, mas nos controles e em parte das condições reais os concorrentes adaptativos são melhores com custo apenas algumas vezes maior. A recomendação é condicional: considerar o RMFCM em estruturas de dispersão muito distintas, avaliando a escala, a dimensionalidade e a adequação de distâncias adaptativas, sem adotar a calibração automática como regra universal.
 
 """
-    app = ('\\appendix\n\\section{Comparações par a par nos sintéticos}\n\\label{app:syn}\n' + S['syn_app'] + '\n')
+    app = ('\\appendix\n\\section{Comparações par a par nos sintéticos}\n\\label{app:syn}\n' + S['syn_app'] + '\n'
+           + syn_within + '\n')
     if has_real:
         app += ('\\section{Valores por base, condição e métrica em dados reais}\n\\label{app:real}\nAs tabelas '
                 'registram o valor de cada método em cada base, separadamente por condição e métrica, e a grade fixa de '
