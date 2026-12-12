@@ -1,0 +1,86 @@
+﻿{
+    "registered":  "2026-12-11, before the pilot and before any confirmatory run",
+    "manuscript_reference":  "C:/Users/bappi/Downloads/main.tex (sections RMFCM, Auto-RMFCM, Interpretacao, Protocolo experimental); the prompt names it main(2).tex",
+    "fuzzifier":  2.0,
+    "seed_blocks":  {
+                        "sanity":  "smoke",
+                        "pilot":  "pilot",
+                        "confirmation":  "confirm"
+                    },
+    "seed_streams":  "md5 of (stream name, block, replica, ...): latent noise per group (\u0027latent\u0027), extra columns (\u0027extra\u0027), contamination (\u0027contam\u0027), dependence permutation (\u0027dep\u0027), initial prototype indices (\u0027init\u0027), np.random state of FCM-D/FCM-WD/GK initial memberships (\u0027nprand\u0027, block, replica, init index)",
+    "initialization":  "R index sets of c distinct objects drawn without replacement from all n objects; identical for every method and for paired conditions with the same n; never label-informed",
+    "selection":  "per method and configuration, the run with the lowest objective of that method; never an external index",
+    "stopping":  {
+                     "RMFCM_family":  "relative 1e-6, max 300 updates (manuscript)",
+                     "competitors":  "native rules of the repository implementations (absolute tolerance, 100 iterations; GK 1e-6 absolute)"
+                 },
+    "hard_partition":  "argmax of aggregated memberships, ties to the lowest index",
+    "methods_main":  [
+                         "FCM",
+                         "FCM_S",
+                         "FCM_D",
+                         "GK",
+                         "MFCM (repository, eps 1e-7)",
+                         "FCM_WD",
+                         "MFCM0 = RMFCM lambda 0 (same optimizer; structural-ablation control)",
+                         "RMFCM (lambda 1e-3)",
+                         "RMFCM_Upper (lambda p^-m, control only)",
+                         "Auto_RMFCM (lambda H p^-m)",
+                         "FCM_MFCM only when p \u003e 2 (equals FCM for p = 2, eta = 0.5)"
+                     ],
+    "rule_n_inits":  "From the pilot (R = 20): if, for every main method, the best objective is reached by at least 25% of the 20 initializations in at least 95% of the (condition, replica) cells, use R = 20 in the confirmation (probability of missing a basin hit by 25% of starts \u003c= 0.75^20 = 0.3%); otherwise use R = 50; R = 100 if R = 50 would still fail the rule extrapolated by frac_best. The same R for every method.",
+    "rule_n_replicas":  "B = 100 per confirmatory condition. Precision target: Monte Carlo SE of the mean paired ARI difference (Auto_RMFCM - MFCM0) \u003c= 0.01. If the pilot SD of that difference exceeds 0.10 in a family, B is raised to min(200, ceil((SD/0.01)^2)) for every condition of that family, budget permitting; the rule depends only on variance, never on sign or significance.",
+    "primary_metric":  "ARI",
+    "secondary_metrics":  [
+                              "NMI (arithmetic)",
+                              "FR (legacy definition, reported per c)",
+                              "EV_nat and EV_ind (prototype error, original and normalized)",
+                              "EU (aggregated memberships vs true posterior, diagnostic)",
+                              "minority precision/recall/F1"
+                          ],
+    "fuzzy_metrics_status":  "FARI/FJ legacy (a = (sum N^2 - n)/2) can be negative for fuzzy memberships (test_legacy_fuzzy_pair_count_can_be_negative). The co-association extension FARI_co/FJ_co is reported as a control. No conclusion is drawn from FARI/FJ.",
+    "primary_hypotheses":  {
+                               "H1":  "effect of introducing common anisotropy: C01 vs C00",
+                               "H2":  "effect of shape heterogeneity with preserved dominant axis: C02 vs C01",
+                               "H3":  "effect of swapping the dominant axis: C03 vs C01",
+                               "H4":  "pure imbalance effect: C04 vs C01 (and C05 vs C03)",
+                               "H5":  "interaction imbalance x geometry: (Y_C05 - Y_C03) - (Y_C04 - Y_C01)",
+                               "H6":  "effect of separation direction: C06 vs C01, C07 vs C03",
+                               "H7":  "modulation by H relative to p^-m: Auto_RMFCM vs RMFCM_Upper, replicas with non-empty J+"
+                           },
+    "response_for_contrasts":  "Y_s = ARI(method) - ARI(MFCM0) per replica (paired), for method in {Auto_RMFCM, RMFCM}; also absolute ARI of each method and differences to FCM, FCM_S, FCM_D, GK",
+    "tests":  "paired mean and median, 95% bootstrap CI over replicas (10000 resamples, percentile), MC SE, Wilcoxon signed-rank (sign test when \u003e50% ties), Holm within each family (primary H1-H7; each secondary family separately)",
+    "noninferiority":  "Auto_RMFCM vs RMFCM_Grid, margin 0.02 ARI (justification: half of the smallest difference considered practically relevant in the previous study, 0.04), concluded only if the lower 95% CI bound of (Auto - Grid) \u003e -0.02",
+    "grid":  "beta in {0} U {10^t : t = -4, -3.5, ..., 2} plus beta = 1 and lambda = 1e-3, lambda = beta p^-m; deduplication: values equal after rounding to 12 significant digits",
+    "grid_selection_internal":  "Xie-Beni (Euclidean, induced prototypes of the aggregated partition, lower better; NaN when two prototypes coincide -\u003e excluded; ties -\u003e smallest lambda). Sensitivity: fuzzy silhouette (higher better). Neither is chosen by ARI.",
+    "grid_edge_rule":  "if the oracle is at an end of the grid it is reported as such; no extension in the confirmatory analysis",
+    "gain_retention_tolerance":  0.01,
+    "subsets":  {
+                    "grid":  "motivating C00-C15 (+F, T variants), E08",
+                    "msens":  "C01, C03, C05, C04"
+                },
+    "priority_order":  [
+                           "deterministic tests and audit",
+                           "C00-C15 paired contrasts",
+                           "main factorial",
+                           "E08 and fixed-prototype controls",
+                           "structural and automatic ablations",
+                           "dimensionality and dependence",
+                           "other extensions"
+                       ],
+    "pilot_decision":  "Applied 2026-12-11 by pilot_report.py: R = 100 (rule: frac_best \u003e= 0.25 in \u003e= 95% of cells failed for MFCM, FCM_WD, MFCM0, RMFCM, Auto_RMFCM, FCM_S, FCM_D); B = 100 for every family (max pilot SD of Auto - MFCM0 = 0.088 \u003c 0.10). Pilot replicas (block \u0027pilot\u0027) are not part of the confirmation.",
+    "amendment_E09":  "2026-12-11, after the pilot and during the confirmation, at the author\u0027s request: exploratory family E09 (21 conditions, block \u0027explore\u0027, R = 100, B = 100, main + grid stages) varying one factor at a time around the S1/S2 mechanism (rare group, raw scale, variance ratio, Y separation, order of Y variances, n). Defined before running it; reported separately as exploratory, never pooled with confirmatory contrasts. Factors and levels fixed in design.e09().",
+    "E09_hypotheses":  {
+                           "status":  "Registered 2026-12-11 before any E09 result was inspected (explore runs had started but were not read). E09 is analysed confirmatorily with its own Holm family; block \u0027explore\u0027.",
+                           "comparator":  "best competitor per replica = max ARI over {FCM, FCM_S, FCM_D, GK, MFCM, FCM_WD} (rule fixed now); also each of GK, FCM_D, FCM_S separately",
+                           "H9_1":  "Anchor S1 (E09_S1) and S2 (E09_S2): Auto_RMFCM and RMFCM exceed the best competitor (paired mean difference \u003e 0, CI excluding 0)",
+                           "H9_2":  "Regularization is necessary: Auto_RMFCM \u003e MFCM0 in S1 and S2",
+                           "H9_3":  "Rarity causes the advantage: in the 2^5 factorial, main effect of pm (0.09 vs 0.5) on D = Auto - best competitor is positive",
+                           "H9_4":  "Small n causes the advantage: main effect of n (200 vs 1000) on D is positive",
+                           "H9_5":  "Separation carried by the low-variance variable causes the advantage: main effect of sy (5.37 vs 2) on D is positive",
+                           "H9_6":  "Inverted order of the Y variances (k = 4 vs 1) increases D",
+                           "H9_7":  "X separation (1.9 vs 0) changes D (two-sided)",
+                           "H9_8":  "Raw scale is necessary: z-scoring S1 (E09_S1_standard) reduces D; adding two irrelevant N(0,1) columns reduces D",
+                           "analysis":  "Factorial effects estimated by OLS of D on the five factors and their two-way interactions with replica-cluster-robust SE (latent noise shared by replica); one-factor sweeps reported as conditional effect curves; mediation examined only by the fixed-prototype experiment (diagnostics.fixed_prototypes on E09_S1 and the factorial cells), not by observational regression."
+                       }
+}
